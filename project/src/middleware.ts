@@ -9,6 +9,7 @@ const publicPaths = [
   "/forgot-password",
   "/reset-password",
   "/signup",
+  "/auth/callback",
   "/hsrm-login",
   "/hsrm-register",
   "/about",
