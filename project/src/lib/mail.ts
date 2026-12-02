@@ -1,5 +1,12 @@
 import nodemailer from "nodemailer";
 
+export {
+  sendEmail,
+  buildContactNotificationEmail,
+  buildContactAutoReplyEmail,
+  type SendMailParams,
+} from "./mail-sender";
+
 // Using a standard test SMTP (Ethereal) for development/demonstration
 // In production, configure SMTP settings in environment variables
 export async function sendReceptionistInvoiceEmail(bookingId: string, roomName: string, totalPrice: number, balanceDue: number) {
