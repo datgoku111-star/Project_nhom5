@@ -24,6 +24,7 @@ const CarCard: FC<CarCardProps> = ({
 }) => {
   const { formatPrice } = useCurrency();
   const {
+    id,
     featuredImage,
     title,
     href,
@@ -59,7 +60,12 @@ const CarCard: FC<CarCardProps> = ({
             </div>
           )}
         </div>
-        <BtnLikeIcon isLiked={like} className="absolute right-3 top-3 z-[1]" />
+        <BtnLikeIcon
+          itemId={String(id)}
+          itemType="car"
+          isLiked={like}
+          className="absolute right-3 top-3 z-[1]"
+        />
         {saleOff && <SaleOffBadge className="absolute left-3 top-3" />}
       </div>
     );

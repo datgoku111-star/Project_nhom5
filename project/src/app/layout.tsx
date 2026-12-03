@@ -8,6 +8,7 @@ import "rc-slider/assets/index.css";
 import Footer from "@/components/Footer";
 import FooterNav from "@/components/FooterNav";
 import { AuthProvider } from "@/lib/auth-context";
+import { WishlistProvider } from "@/lib/wishlist-context";
 import I18nProvider from "@/components/I18nProvider";
 
 const poppins = Poppins({
@@ -28,11 +29,13 @@ export default function RootLayout({
       <body className="bg-white text-base dark:bg-neutral-900 text-neutral-900 dark:text-neutral-200">
         <I18nProvider>
           <AuthProvider>
-            <ClientCommons />
-            <SiteHeader />
-            {children}
-            <FooterNav />
-            <Footer />
+            <WishlistProvider>
+              <ClientCommons />
+              <SiteHeader />
+              {children}
+              <FooterNav />
+              <Footer />
+            </WishlistProvider>
           </AuthProvider>
         </I18nProvider>
       </body>
