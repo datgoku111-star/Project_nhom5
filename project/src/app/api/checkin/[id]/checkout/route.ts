@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/auth-server";
+import { createNotification, NOTIFICATION_CONTENT } from "@/lib/notifications";
 
 export async function POST(
   request: Request,
@@ -22,7 +23,7 @@ export async function POST(
     // 1. Verify booking exists and is CHECKED_IN
     const { data: booking, error: bError } = await supabaseServer
       .from("bookings")
-      .select("id, status, room_id")
+      .select("id, user_id, status, room_id")
       .eq("id", bookingId)
       .single();
 
@@ -80,6 +81,12 @@ export async function POST(
       entity_type: "BOOKING",
       entity_id: bookingId,
       details: { payment_method, amount, transaction_ref }
+    });
+
+    await createNotification({
+      userId: booking.user_id,
+      ...NOTIFICATION_CONTENT.PAYMENT_COMPLETED,
+      link: `/bookings/${bookingId}`,
     });
 
     return NextResponse.json({ message: "Checkout successful" });

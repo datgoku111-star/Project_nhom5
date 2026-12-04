@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/auth-server";
+import { createNotification, NOTIFICATION_CONTENT } from "@/lib/notifications";
 
 export async function POST(
   request: Request,
@@ -15,6 +16,8 @@ export async function POST(
     const { searchParams } = new URL(request.url);
     const serviceOrderId = searchParams.get("serviceOrderId");
     const bookingId = params.id;
+    let bookingWasConfirmed = false;
+    let paymentWasCompleted = false;
 
     // 1. Confirm room/experience booking
     const { data: booking, error: bError } = await supabaseServer
@@ -29,10 +32,12 @@ export async function POST(
       }
 
       // Update booking status to CONFIRMED
-      await supabaseServer
+      const { error: bookingUpdateError } = await supabaseServer
         .from("bookings")
         .update({ status: "CONFIRMED", updated_at: new Date().toISOString() })
         .eq("id", bookingId);
+      if (bookingUpdateError) throw bookingUpdateError;
+      bookingWasConfirmed = booking.status !== "CONFIRMED";
 
       // Check if this is an experience booking
       let isExp = false;
@@ -131,7 +136,7 @@ export async function POST(
           .eq("status", "COMPLETED");
 
         if (!existingPayment || existingPayment.length === 0) {
-          await supabaseServer
+          const { error: paymentError } = await supabaseServer
             .from("payments")
             .insert({
               booking_id: bookingId,
@@ -140,6 +145,8 @@ export async function POST(
               status: "COMPLETED",
               transaction_ref: `EXP_OWN_DEP_${booking.id.split("-")[0].toUpperCase()}`
             });
+          if (paymentError) throw paymentError;
+          paymentWasCompleted = true;
         }
       } else {
         // Standard Room booking confirm payment flow
@@ -150,7 +157,7 @@ export async function POST(
           .eq("status", "COMPLETED");
 
         if (!existingPayment || existingPayment.length === 0) {
-          await supabaseServer
+          const { error: paymentError } = await supabaseServer
             .from("payments")
             .insert({
               booking_id: bookingId,
@@ -159,6 +166,8 @@ export async function POST(
               status: "COMPLETED",
               transaction_ref: `CONFIRM_FALLBACK_${Math.floor(100000 + Math.random() * 900000)}`
             });
+          if (paymentError) throw paymentError;
+          paymentWasCompleted = true;
         }
       }
     }
@@ -186,7 +195,7 @@ export async function POST(
           .like("transaction_ref", `%service_${serviceOrderId}%`);
 
         if (!existingOrderPayment || existingOrderPayment.length === 0) {
-          await supabaseServer
+          const { error: paymentError } = await supabaseServer
             .from("payments")
             .insert({
               booking_id: bookingId,
@@ -195,8 +204,26 @@ export async function POST(
               status: "COMPLETED",
               transaction_ref: `SERVICE_CONFIRM_${serviceOrderId}`
             });
+          if (paymentError) throw paymentError;
+          paymentWasCompleted = true;
         }
       }
+    }
+
+    if (booking?.user_id && bookingWasConfirmed) {
+      await createNotification({
+        userId: booking.user_id,
+        ...NOTIFICATION_CONTENT.BOOKING_CONFIRMED,
+        link: `/bookings/${bookingId}`,
+      });
+    }
+
+    if (booking?.user_id && paymentWasCompleted) {
+      await createNotification({
+        userId: booking.user_id,
+        ...NOTIFICATION_CONTENT.PAYMENT_COMPLETED,
+        link: `/bookings/${bookingId}`,
+      });
     }
 
     return NextResponse.json({ success: true });

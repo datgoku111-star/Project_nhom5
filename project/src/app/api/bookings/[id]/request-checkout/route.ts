@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/auth-server";
+import {
+  createNotificationsForRoles,
+  NOTIFICATION_CONTENT,
+} from "@/lib/notifications";
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   try {
@@ -46,6 +50,11 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     if (updateError) {
       return NextResponse.json({ error: updateError.message }, { status: 400 });
     }
+
+    await createNotificationsForRoles(["ADMIN", "RECEPTIONIST"], {
+      ...NOTIFICATION_CONTENT.CHECKOUT_REQUESTED,
+      link: `/dashboard/receptionist?bookingId=${id}`,
+    });
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

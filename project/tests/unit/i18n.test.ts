@@ -58,6 +58,37 @@ describe("i18n locale contract", () => {
     });
   });
 
+  it("contains complete notification-center copy in both languages", () => {
+    const requiredKeys = [
+      "notificationCenterTitle",
+      "notificationMarkAllRead",
+      "notificationLoading",
+      "notificationLoadError",
+      "notificationEmpty",
+      "notificationBookingConfirmedTitle",
+      "notificationBookingConfirmedMessage",
+      "notificationBookingCancelledTitle",
+      "notificationBookingCancelledMessage",
+      "notificationPaymentCompletedTitle",
+      "notificationPaymentCompletedMessage",
+      "notificationCheckoutRequestedTitle",
+      "notificationCheckoutRequestedMessage",
+      "notificationOrderPendingTitle",
+      "notificationOrderPendingMessage",
+      "notificationOrderInProgressTitle",
+      "notificationOrderInProgressMessage",
+      "notificationOrderCompletedTitle",
+      "notificationOrderCompletedMessage",
+      "notificationOrderCancelledTitle",
+      "notificationOrderCancelledMessage",
+    ] as const;
+
+    requiredKeys.forEach((key) => {
+      expect(en[key]).toBeTruthy();
+      expect(vn[key]).toBeTruthy();
+    });
+  });
+
   it("defines every statically detectable translation key used by source", () => {
     const availableKeys = new Set(flattenKeys(en));
     const missingKeys = new Set<string>();

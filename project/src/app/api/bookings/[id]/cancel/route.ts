@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/auth-server";
+import { createNotification, NOTIFICATION_CONTENT } from "@/lib/notifications";
 
 export async function PATCH(
   request: Request,
@@ -68,6 +69,12 @@ export async function PATCH(
         { status: 500 }
       );
     }
+
+    await createNotification({
+      userId: booking.user_id,
+      ...NOTIFICATION_CONTENT.BOOKING_CANCELLED,
+      link: `/bookings/${bookingId}`,
+    });
 
     return NextResponse.json(updatedBooking);
   } catch (error) {
