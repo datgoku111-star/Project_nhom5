@@ -291,7 +291,7 @@ function CheckInContent() {
       setError("");
       try {
         const amountToPay = customAmount !== null ? customAmount : getAmountToSettle();
-        const payOSRes = await fetch("http://localhost:5000/api/payment/create-embedded-link", {
+        const payOSRes = await fetch("/api/payment/create-embedded-link", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -323,8 +323,10 @@ function CheckInContent() {
     setError("");
     setSuccess("");
     try {
+      let checkoutTransactionRef = transactionRef || "TXN-COUNTER-" + Date.now();
       if (paymentMethod === "BANK_TRANSFER") {
         if (!payosOrderCode) throw new Error(t("checkinCreateQRFirst"));
+        checkoutTransactionRef = payosOrderCode.toString();
         const checkRes = await fetch(`/api/payment/check/${payosOrderCode}`);
         const checkData = await checkRes.json();
         if (!checkRes.ok) throw new Error(checkData.error || t("checkinPaymentStatusError"));
@@ -339,7 +341,7 @@ function CheckInContent() {
         body: JSON.stringify({
           payment_method: paymentMethod === "BANK_TRANSFER" ? "TRANSFER" : paymentMethod,
           amount: customAmount !== null ? customAmount : getAmountToSettle(),
-          transaction_ref: transactionRef || "TXN-COUNTER-" + Date.now(),
+          transaction_ref: checkoutTransactionRef,
         }),
       });
 

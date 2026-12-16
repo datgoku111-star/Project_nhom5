@@ -30,15 +30,65 @@ export async function POST(
     if (bError || !booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
     if (booking.status !== "CHECKED_IN") return NextResponse.json({ error: `Cannot checkout booking with status ${booking.status}` }, { status: 400 });
 
-    // 2. Create payment record
-    const { error: pError } = await supabaseServer.from("payments").insert({
-      booking_id: bookingId,
-      amount,
-      method: payment_method,
-      status: "COMPLETED",
-      transaction_ref
-    });
-    if (pError) throw pError;
+    // 2. Complete the pending PayOS payment, or create a counter payment.
+    let completedPendingPayment = false;
+    if (payment_method === "TRANSFER") {
+      if (!transaction_ref || !/^\d+$/.test(String(transaction_ref))) {
+        return NextResponse.json({ error: "A valid PayOS order code is required" }, { status: 400 });
+      }
+
+      const clientId = process.env.PAYOS_CLIENT_ID;
+      const apiKey = process.env.PAYOS_API_KEY;
+      if (!clientId || !apiKey) {
+        return NextResponse.json({ error: "PayOS credentials not configured" }, { status: 500 });
+      }
+
+      const payOSResponse = await fetch(
+        `https://api-merchant.payos.vn/v2/payment-requests/${transaction_ref}`,
+        {
+          headers: {
+            "x-client-id": clientId,
+            "x-api-key": apiKey,
+          },
+        }
+      );
+      const payOSData = await payOSResponse.json();
+      if (!payOSResponse.ok || payOSData.code !== "00" || !payOSData.data) {
+        return NextResponse.json({ error: "Could not verify PayOS payment" }, { status: 502 });
+      }
+      if (
+        payOSData.data.status !== "PAID" ||
+        Number(payOSData.data.amountPaid) < Number(amount)
+      ) {
+        return NextResponse.json({ error: "Payment has not been completed" }, { status: 409 });
+      }
+
+      const { data: updatedPayment, error: updatePaymentError } = await supabaseServer
+        .from("payments")
+        .update({ status: "COMPLETED" })
+        .eq("booking_id", bookingId)
+        .eq("transaction_ref", transaction_ref)
+        .eq("status", "PENDING")
+        .select("id")
+        .maybeSingle();
+
+      if (updatePaymentError) throw updatePaymentError;
+      completedPendingPayment = Boolean(updatedPayment);
+      if (!completedPendingPayment) {
+        return NextResponse.json({ error: "Pending payment not found" }, { status: 409 });
+      }
+    }
+
+    if (!completedPendingPayment) {
+      const { error: pError } = await supabaseServer.from("payments").insert({
+        booking_id: bookingId,
+        amount,
+        method: payment_method,
+        status: "COMPLETED",
+        transaction_ref
+      });
+      if (pError) throw pError;
+    }
 
     // 3. Update booking status
     const { error: ubError } = await supabaseServer
