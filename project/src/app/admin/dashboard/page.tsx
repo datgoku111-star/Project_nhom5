@@ -263,14 +263,13 @@ export default function AdminDashboardPage() {
                       </span>
                     </div>
                     <span className="font-extrabold text-neutral-900 dark:text-white">
-                      {Math.round(
-                        (entry.value /
-                          roleDistribution.reduce(
-                            (a: number, b: any) => a + b.value,
-                            0,
-                          )) *
-                          100,
-                      )}
+                      {(() => {
+                        const total = roleDistribution.reduce(
+                          (a: number, b: any) => a + b.value,
+                          0,
+                        );
+                        return total > 0 ? Math.round((entry.value / total) * 100) : 0;
+                      })()}
                       %
                     </span>
                   </div>
