@@ -1,5 +1,4 @@
 import React from "react";
-import SectionSubscribe2 from "@/components/SectionSubscribe2";
 import BackgroundSection from "@/components/BackgroundSection";
 import BgGlassmorphism from "@/components/BgGlassmorphism";
 import { TaxonomyType } from "@/data/types";
@@ -94,8 +93,6 @@ function PageHome3() {
 
         <SectionGridFeaturePlaces />
 
-        {/* SECTION */}
-        <SectionSubscribe2 />
       </div>
     </main>
   );

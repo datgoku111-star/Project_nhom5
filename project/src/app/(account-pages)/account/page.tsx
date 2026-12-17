@@ -1,28 +1,172 @@
 "use client";
 
-import React, { FC } from "react";
+import React, { useEffect, useState } from "react";
 import Label from "@/components/Label";
-import Avatar from "@/shared/Avatar";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import Input from "@/shared/Input";
 import Select from "@/shared/Select";
 import Textarea from "@/shared/Textarea";
+import { useAuth } from "@/lib/auth-context";
+import { supabaseBrowser } from "@/lib/supabase";
 import { useTranslation } from "react-i18next";
 
 export interface AccountPageProps {}
 
+interface AccountProfile {
+  full_name: string;
+  gender: string;
+  username: string;
+  email: string;
+  date_of_birth: string;
+  address: string;
+  phone: string;
+  about: string;
+}
+
+const EMPTY_PROFILE: AccountProfile = {
+  full_name: "",
+  gender: "",
+  username: "",
+  email: "",
+  date_of_birth: "",
+  address: "",
+  phone: "",
+  about: "",
+};
+
 const AccountPage = () => {
   const { t } = useTranslation();
+  const { user, isLoading, updateUser: updateAuthUser } = useAuth();
+  const [profile, setProfile] = useState<AccountProfile>(EMPTY_PROFILE);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saveSuccess, setSaveSuccess] = useState(false);
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    let cancelled = false;
+    const loadProfile = async () => {
+      const { data } = await supabaseBrowser.auth.getUser();
+      if (cancelled) return;
+
+      const metadata = data.user?.user_metadata || {};
+      setProfile({
+        full_name: user?.full_name || metadata.full_name || "",
+        gender: metadata.gender || "",
+        username: metadata.username || "",
+        email: user?.email || data.user?.email || "",
+        date_of_birth: metadata.date_of_birth || "",
+        address: metadata.address || "",
+        phone: user?.phone || metadata.phone || "",
+        about: metadata.about || "",
+      });
+    };
+
+    void loadProfile();
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoading, user]);
+
+  const updateProfileField = (field: keyof AccountProfile, value: string) => {
+    setProfile((current) => ({ ...current, [field]: value }));
+  };
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaveError("");
+    setSaveSuccess(false);
+
+    if (!user) {
+      setSaveError(t("accountPageSessionExpired"));
+      return;
+    }
+
+    const fullName = profile.full_name.trim();
+    const phone = profile.phone.trim();
+    if (!fullName) {
+      setSaveError(t("accountPageNameRequired"));
+      return;
+    }
+
+    setIsSaving(true);
+    let coreProfileSaved = false;
+    try {
+      const { data: authData } = await supabaseBrowser.auth.getUser();
+
+      const response = await fetch("/api/account/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ full_name: fullName, phone }),
+      });
+      if (!response.ok) {
+        throw new Error("Could not update the account record");
+      }
+      coreProfileSaved = true;
+
+      if (authData.user) {
+        const { error: metadataError } = await supabaseBrowser.auth.updateUser({
+          data: {
+            ...authData.user.user_metadata,
+            full_name: fullName,
+            gender: profile.gender,
+            username: profile.username.trim(),
+            date_of_birth: profile.date_of_birth,
+            address: profile.address.trim(),
+            phone,
+            about: profile.about.trim(),
+          },
+        });
+        if (metadataError) {
+          updateAuthUser({ full_name: fullName, phone });
+          setSaveError(t("accountPagePartialSaveError"));
+          return;
+        }
+      } else {
+        const hasExtendedDetails = [
+          profile.gender,
+          profile.username,
+          profile.date_of_birth,
+          profile.address,
+          profile.about,
+        ].some((value) => value.trim());
+
+        if (hasExtendedDetails) {
+          updateAuthUser({ full_name: fullName, phone });
+          setSaveError(t("accountPageExtendedFieldsRequireSupabase"));
+          return;
+        }
+      }
+
+      updateAuthUser({ full_name: fullName, phone });
+      setSaveSuccess(true);
+    } catch (error) {
+      console.error("Account profile update failed:", error);
+      setSaveError(
+        t(coreProfileSaved ? "accountPagePartialSaveError" : "accountPageSaveError")
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (isLoading) {
+    return <div className="py-10">{t("loading")}</div>;
+  }
 
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* HEADING */}
       <h2 className="text-3xl font-semibold">{t("accountPageTitle")}</h2>
       <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
-      <div className="flex flex-col md:flex-row">
+      <form onSubmit={handleSubmit} className="flex flex-col md:flex-row">
         <div className="flex-shrink-0 flex items-start">
           <div className="relative rounded-full overflow-hidden flex">
-            <Avatar sizeClass="w-32 h-32" />
+            <div
+              className="w-32 h-32 rounded-full bg-neutral-200 dark:bg-neutral-700"
+              aria-hidden="true"
+            />
             <div className="absolute inset-0 bg-black bg-opacity-60 flex flex-col items-center justify-center text-neutral-50 cursor-pointer">
               <svg
                 width="30"
@@ -49,14 +193,35 @@ const AccountPage = () => {
           </div>
         </div>
         <div className="flex-grow mt-10 md:mt-0 md:pl-16 max-w-3xl space-y-6">
+          {saveError && (
+            <div role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+              {saveError}
+            </div>
+          )}
+          {saveSuccess && (
+            <div role="status" className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
+              {t("accountPageSaveSuccess")}
+            </div>
+          )}
           <div>
             <Label>{t("accountPageName")}</Label>
-            <Input className="mt-1.5" defaultValue="Eden Tuan" />
+            <Input
+              className="mt-1.5"
+              value={profile.full_name}
+              maxLength={255}
+              required
+              onChange={(event) => updateProfileField("full_name", event.target.value)}
+            />
           </div>
           {/* ---- */}
           <div>
             <Label>{t("accountPageGender")}</Label>
-            <Select className="mt-1.5">
+            <Select
+              className="mt-1.5"
+              value={profile.gender}
+              onChange={(event) => updateProfileField("gender", event.target.value)}
+            >
+              <option value=""></option>
               <option value="Male">{t("accountPageGenderMale")}</option>
               <option value="Female">{t("accountPageGenderFemale")}</option>
               <option value="Other">{t("accountPageGenderOther")}</option>
@@ -65,38 +230,63 @@ const AccountPage = () => {
           {/* ---- */}
           <div>
             <Label>{t("accountPageUsername")}</Label>
-            <Input className="mt-1.5" defaultValue="@eden_tuan" />
+            <Input
+              className="mt-1.5"
+              value={profile.username}
+              onChange={(event) => updateProfileField("username", event.target.value)}
+            />
           </div>
           {/* ---- */}
           <div>
             <Label>{t("accountPageEmail")}</Label>
-            <Input className="mt-1.5" defaultValue="example@email.com" />
+            <Input className="mt-1.5" value={profile.email} readOnly />
           </div>
           {/* ---- */}
           <div className="max-w-lg">
             <Label>{t("accountPageDateOfBirth")}</Label>
-            <Input className="mt-1.5" type="date" defaultValue="1990-07-22" />
+            <Input
+              className="mt-1.5"
+              type="date"
+              value={profile.date_of_birth}
+              onChange={(event) => updateProfileField("date_of_birth", event.target.value)}
+            />
           </div>
           {/* ---- */}
           <div>
             <Label>{t("accountPageAddress")}</Label>
-            <Input className="mt-1.5" defaultValue="New york, USA" />
+            <Input
+              className="mt-1.5"
+              value={profile.address}
+              onChange={(event) => updateProfileField("address", event.target.value)}
+            />
           </div>
           {/* ---- */}
           <div>
             <Label>{t("accountPagePhone")}</Label>
-            <Input className="mt-1.5" defaultValue="003 888 232" />
+            <Input
+              className="mt-1.5"
+              type="tel"
+              maxLength={20}
+              value={profile.phone}
+              onChange={(event) => updateProfileField("phone", event.target.value)}
+            />
           </div>
           {/* ---- */}
           <div>
             <Label>{t("accountPageAbout")}</Label>
-            <Textarea className="mt-1.5" defaultValue="..." />
+            <Textarea
+              className="mt-1.5"
+              value={profile.about}
+              onChange={(event) => updateProfileField("about", event.target.value)}
+            />
           </div>
           <div className="pt-2">
-            <ButtonPrimary>{t("accountPageUpdate")}</ButtonPrimary>
+            <ButtonPrimary type="submit" loading={isSaving} disabled={isSaving}>
+              {t("accountPageUpdate")}
+            </ButtonPrimary>
           </div>
         </div>
-      </div>
+      </form>
     </div>
   );
 };

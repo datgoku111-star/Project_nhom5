@@ -1,6 +1,5 @@
 import SectionSliderNewCategories from "@/components/SectionSliderNewCategories";
 import React from "react";
-import SectionSubscribe2 from "@/components/SectionSubscribe2";
 import SectionOurFeatures from "@/components/SectionOurFeatures";
 import SectionHowItWork from "@/components/SectionHowItWork";
 import BackgroundSection from "@/components/BackgroundSection";
@@ -179,14 +178,6 @@ function PageHome2() {
           <SectionGridAuthorBox boxCard="box2" />
         </div>
 
-        <SectionSliderNewCategories
-          heading="Explore by types of stays"
-          subHeading="Explore houses based on 10 types of stays"
-          categoryCardType="card5"
-          itemPerRow={5}
-        />
-
-        <SectionSubscribe2 />
       </div>
     </main>
   );
