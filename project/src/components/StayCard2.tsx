@@ -40,8 +40,12 @@ const StayCard2: FC<StayCard2Props> = ({
     availableRooms,
   } = data;
 
-  const imgUrl = typeof galleryImgs[0] === "string" ? galleryImgs[0] : (galleryImgs[0] as any).src || "";
-  const dynamicHref = `${href}?title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace('$', '').split(' ')[0])}&img=${encodeURIComponent(imgUrl)}&category=${encodeURIComponent(listingCategory.name)}&address=${encodeURIComponent(address)}&beds=${bedrooms}&gallery=${encodeURIComponent(galleryImgs.join(','))}` as any;
+  const imgUrl =
+    typeof galleryImgs[0] === "string"
+      ? galleryImgs[0]
+      : (galleryImgs[0] as any).src || "";
+  const dynamicHref =
+    `${href}?title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace("$", "").split(" ")[0])}&img=${encodeURIComponent(imgUrl)}&category=${encodeURIComponent(listingCategory.name)}&address=${encodeURIComponent(address)}&beds=${bedrooms}&gallery=${encodeURIComponent(galleryImgs.join(","))}` as any;
 
   const renderSliderGallery = () => {
     return (
@@ -53,7 +57,12 @@ const StayCard2: FC<StayCard2Props> = ({
           imageClass="rounded-lg"
           href={dynamicHref}
         />
-        <BtnLikeIcon isLiked={like} className="absolute right-3 top-3 z-[1]" />
+        <BtnLikeIcon
+          itemId={String(id)}
+          itemType="stay"
+          isLiked={like}
+          className="absolute right-3 top-3 z-[1]"
+        />
         {saleOff && <SaleOffBadge className="absolute left-3 top-3" />}
       </div>
     );
@@ -105,7 +114,10 @@ const StayCard2: FC<StayCard2Props> = ({
         <div className="w-14 border-b border-neutral-100 dark:border-neutral-800"></div>
         <div className="flex justify-between items-center">
           <span className="text-base font-semibold">
-            {formatPrice(parseFloat(price.toString().replace('$', '')) || 0, 'USD')}
+            {formatPrice(
+              parseFloat(price.toString().replace("$", "")) || 0,
+              "USD",
+            )}
             {` `}
             {size === "default" && (
               <span className="text-sm text-neutral-500 dark:text-neutral-400 font-normal">

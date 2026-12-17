@@ -44,8 +44,12 @@ const StayCard: FC<StayCardProps> = ({
     availableRooms,
   } = data;
 
-  const imgUrl = typeof galleryImgs[0] === "string" ? galleryImgs[0] : (galleryImgs[0] as any).src || "";
-  const dynamicHref = `${href}?title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace('$', '').split(' ')[0])}&img=${encodeURIComponent(imgUrl)}&category=${encodeURIComponent(listingCategory.name)}&address=${encodeURIComponent(address)}&beds=${bedrooms}&gallery=${encodeURIComponent(galleryImgs.join(','))}` as any;
+  const imgUrl =
+    typeof galleryImgs[0] === "string"
+      ? galleryImgs[0]
+      : (galleryImgs[0] as any).src || "";
+  const dynamicHref =
+    `${href}?title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace("$", "").split(" ")[0])}&img=${encodeURIComponent(imgUrl)}&category=${encodeURIComponent(listingCategory.name)}&address=${encodeURIComponent(address)}&beds=${bedrooms}&gallery=${encodeURIComponent(galleryImgs.join(","))}` as any;
 
   const renderSliderGallery = () => {
     return (
@@ -57,7 +61,12 @@ const StayCard: FC<StayCardProps> = ({
           href={dynamicHref}
           galleryClass={size === "default" ? undefined : ""}
         />
-        <BtnLikeIcon isLiked={like} className="absolute right-3 top-3 z-[1]" />
+        <BtnLikeIcon
+          itemId={String(id)}
+          itemType="stay"
+          isLiked={like}
+          className="absolute right-3 top-3 z-[1]"
+        />
         {saleOff && <SaleOffBadge className="absolute left-3 top-3" />}
       </div>
     );
@@ -68,15 +77,15 @@ const StayCard: FC<StayCardProps> = ({
       <div className={size === "default" ? "p-4 space-y-4" : "p-3 space-y-1"}>
         <div className={size === "default" ? "space-y-2" : "space-y-1"}>
           <div className="flex flex-wrap items-center justify-between gap-1 text-sm text-neutral-500 dark:text-neutral-400">
-            <span>
-              {listingCategory.name}
-            </span>
+            <span>{listingCategory.name}</span>
             {availableRooms !== undefined && (
-              <span className={`px-2 py-0.5 text-[11px] font-semibold rounded-md ${
-                availableRooms > 0 
-                  ? "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300" 
-                  : "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300"
-              }`}>
+              <span
+                className={`px-2 py-0.5 text-[11px] font-semibold rounded-md ${
+                  availableRooms > 0
+                    ? "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300"
+                    : "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300"
+                }`}
+              >
                 {availableRooms > 0
                   ? t("listingRoomsRemaining", { count: availableRooms })
                   : t("listingSoldOut")}
@@ -121,7 +130,10 @@ const StayCard: FC<StayCardProps> = ({
         <div className="w-14 border-b border-neutral-100 dark:border-neutral-800"></div>
         <div className="flex justify-between items-center">
           <span className="text-base font-semibold">
-            {formatPrice(parseFloat(price.toString().replace('$', '')) || 0, 'USD')}
+            {formatPrice(
+              parseFloat(price.toString().replace("$", "")) || 0,
+              "USD",
+            )}
             {` `}
             {size === "default" && (
               <span className="text-sm text-neutral-500 dark:text-neutral-400 font-normal">
