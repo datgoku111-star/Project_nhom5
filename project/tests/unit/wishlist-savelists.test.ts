@@ -272,8 +272,8 @@ describe("Wishlist Savelists Mapper & Sync Unit Tests", () => {
     ] as const;
 
     it("should have matching non-empty EN and VN translations for all wishlist keys", () => {
-      const enRecord = enCommon as Record<string, string>;
-      const vnRecord = vnCommon as Record<string, string>;
+      const enRecord = enCommon as unknown as Record<string, string>;
+      const vnRecord = vnCommon as unknown as Record<string, string>;
 
       for (const key of requiredKeys) {
         expect(typeof enRecord[key]).toBe("string");
