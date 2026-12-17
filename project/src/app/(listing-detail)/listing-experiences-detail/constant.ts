@@ -22,11 +22,11 @@ export const PHOTOS: string[] = [
 ];
 
 export const includes_demo = [
-  { name: "Set Menu Lunch on boat" },
-  { name: "Express Bus From Hanoi To Halong and Return" },
-  { name: "Mineral Water On Express Bus" },
-  { name: "Kayak or Bamboo Boat. Life Jacket." },
-  { name: "Halong Bay Entrance Ticket" },
+  { nameKey: "expIncludeLunch" },
+  { nameKey: "expIncludeBus" },
+  { nameKey: "expIncludeWater" },
+  { nameKey: "expIncludeKayak" },
+  { nameKey: "expIncludeTicket" },
 ];
 
 export const imageGallery: ListingGalleryImage[] = [...PHOTOS].map(

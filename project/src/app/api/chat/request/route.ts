@@ -2,9 +2,22 @@ import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase";
 import nodemailer from "nodemailer";
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export async function POST(request: Request) {
   try {
-    const { name, phone, requestDetails } = await request.json();
+    const body = await request.json();
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
+    const requestDetails =
+      typeof body?.requestDetails === "string" ? body.requestDetails.trim() : "";
 
     if (!name || !phone) {
       return NextResponse.json(
@@ -13,23 +26,31 @@ export async function POST(request: Request) {
       );
     }
 
-    // 1. Save request to Supabase customer_requests table
-    const { data: dbData, error: dbError } = await supabaseServer
-      .from("customer_requests")
-      .insert([
-        {
-          name,
-          phone,
-          request_details: requestDetails || "",
-          status: "PENDING",
-        },
-      ])
-      .select()
-      .single();
+    // 1. Save request to Supabase customer_requests table (non-fatal if email succeeds)
+    let savedId: string | null = null;
+    let dbSaved = false;
+    try {
+      const { data: dbData, error: dbError } = await supabaseServer
+        .from("customer_requests")
+        .insert([
+          {
+            name,
+            phone,
+            request_details: requestDetails,
+            status: "PENDING",
+          },
+        ])
+        .select()
+        .single();
 
-    if (dbError) {
-      console.error("Supabase insert error:", dbError);
-      throw new Error(`Lỗi lưu cơ sở dữ liệu: ${dbError.message}`);
+      if (dbError) {
+        console.error("Supabase insert error:", dbError);
+      } else {
+        dbSaved = true;
+        savedId = dbData?.id ?? null;
+      }
+    } catch (dbException) {
+      console.error("Supabase insert exception:", dbException);
     }
 
     // 2. Prepare nodemailer transporter
@@ -42,35 +63,34 @@ export async function POST(request: Request) {
     // Clean space from Gmail app passwords if any
     const smtpPass = smtpPassRaw.replace(/\s+/g, "");
 
-    if (!smtpHost || !smtpUser || !smtpPass || !adminEmail) {
-      console.warn("SMTP credentials or ADMIN_EMAIL is not fully configured in env.");
-      // Even if email configuration is missing, we already saved to DB, so we return success but with a warning.
-      return NextResponse.json({
-        success: true,
-        message: "Lưu cơ sở dữ liệu thành công, nhưng cấu hình gửi email chưa hoàn thiện.",
-        id: dbData.id,
-      });
-    }
+    let emailSent = false;
+    if (smtpHost && smtpUser && smtpPass && adminEmail) {
+      try {
+        const port = parseInt(smtpPortStr, 10);
+        const secure = port === 465; // SSL if port is 465
 
-    const port = parseInt(smtpPortStr, 10);
-    const secure = port === 465; // SSL if port is 465
+        const transporter = nodemailer.createTransport({
+          host: smtpHost,
+          port,
+          secure,
+          auth: {
+            user: smtpUser,
+            pass: smtpPass,
+          },
+        });
 
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: port,
-      secure: secure,
-      auth: {
-        user: smtpUser,
-        pass: smtpPass,
-      },
-    });
+        const currentTime = new Date().toLocaleString("vi-VN", {
+          timeZone: "Asia/Ho_Chi_Minh",
+        });
 
-    const currentTime = new Date().toLocaleString("vi-VN", {
-      timeZone: "Asia/Ho_Chi_Minh",
-    });
+        const safeName = escapeHtml(name);
+        const safePhone = escapeHtml(phone);
+        const safeDetails = escapeHtml(
+          requestDetails || "Không có nội dung chi tiết (Khách chỉ gửi thông tin liên hệ)."
+        );
 
-    // 3. Define HTML content for the administrator email
-    const mailHtml = `
+        // 3. Define HTML content for the administrator email
+        const mailHtml = `
       <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e0e0e0; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
         <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 24px; text-align: center; color: white;">
           <h2 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.5px;">Fis</h2>
@@ -85,12 +105,12 @@ export async function POST(request: Request) {
           <table style="width: 100%; border-collapse: collapse; margin-top: 16px;">
             <tr>
               <td style="padding: 8px 0; color: #64748b; font-size: 14px; width: 130px; font-weight: 600;">Họ và tên:</td>
-              <td style="padding: 8px 0; color: #0f172a; font-size: 14px; font-weight: 700;">${name}</td>
+              <td style="padding: 8px 0; color: #0f172a; font-size: 14px; font-weight: 700;">${safeName}</td>
             </tr>
             <tr>
               <td style="padding: 8px 0; color: #64748b; font-size: 14px; font-weight: 600;">Số điện thoại:</td>
               <td style="padding: 8px 0; color: #0088cc; font-size: 14px; font-weight: 700;">
-                <a href="tel:${phone}" style="color: #0284c7; text-decoration: none;">${phone}</a>
+                <a href="tel:${safePhone}" style="color: #0284c7; text-decoration: none;">${safePhone}</a>
               </td>
             </tr>
             <tr>
@@ -101,7 +121,7 @@ export async function POST(request: Request) {
           
           <div style="margin-top: 24px; padding: 16px; background-color: #f8fafc; border-left: 4px solid #0284c7; border-radius: 4px;">
             <p style="margin: 0 0 8px 0; color: #475569; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Nội dung yêu cầu:</p>
-            <p style="margin: 0; color: #1e293b; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">${requestDetails || "Không có nội dung chi tiết (Khách chỉ gửi thông tin liên hệ)."}</p>
+            <p style="margin: 0; color: #1e293b; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">${safeDetails}</p>
           </div>
           
           <div style="margin-top: 32px; text-align: center;">
@@ -119,18 +139,36 @@ export async function POST(request: Request) {
       </div>
     `;
 
-    // 4. Send the mail
-    await transporter.sendMail({
-      from: `"Fis Chatbot" <${smtpUser}>`,
-      to: adminEmail,
-      subject: `[Yêu cầu hỗ trợ] Khách hàng ${name} - SĐT: ${phone}`,
-      html: mailHtml,
-    });
+        // 4. Send the mail
+        await transporter.sendMail({
+          from: `"Fis Chatbot" <${smtpUser}>`,
+          to: adminEmail,
+          subject: `[Yêu cầu hỗ trợ] Khách hàng ${name} - SĐT: ${phone}`,
+          html: mailHtml,
+        });
+        emailSent = true;
+      } catch (mailError) {
+        console.error("Failed to send support notification email:", mailError);
+      }
+    } else {
+      console.warn("SMTP credentials or ADMIN_EMAIL is not fully configured in env.");
+    }
+
+    if (!dbSaved && !emailSent) {
+      return NextResponse.json(
+        { error: "Không thể lưu yêu cầu hoặc gửi email thông báo lúc này." },
+        { status: 503 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
-      id: dbData.id,
-      message: "Thông tin liên hệ đã được lưu và gửi tới email Quản trị viên.",
+      id: savedId,
+      dbSaved,
+      emailSent,
+      message: emailSent
+        ? "Thông tin liên hệ đã được lưu và gửi tới email Quản trị viên."
+        : "Lưu cơ sở dữ liệu thành công, nhưng gửi email thông báo đang tạm gián đoạn.",
     });
   } catch (error: any) {
     console.error("API error at /api/chat/request:", error);

@@ -6,6 +6,7 @@ import NcInputNumber from "@/components/NcInputNumber";
 import { UserPlusIcon } from "@heroicons/react/24/outline";
 import ClearDataButton from "@/app/(client-components)/(HeroSearchForm)/ClearDataButton";
 import { GuestsObject } from "@/app/(client-components)/type";
+import { useTranslation } from "react-i18next";
 
 export interface GuestsInputProps {
   className?: string;
@@ -18,6 +19,7 @@ const GuestsInput: FC<GuestsInputProps> = ({
   defaultValue,
   onChange,
 }) => {
+  const { t } = useTranslation();
   const [guestAdultsInputValue, setGuestAdultsInputValue] = useState(defaultValue?.guestAdults ?? 2);
   const [guestChildrenInputValue, setGuestChildrenInputValue] = useState(defaultValue?.guestChildren ?? 1);
   const [guestInfantsInputValue, setGuestInfantsInputValue] = useState(defaultValue?.guestInfants ?? 1);
@@ -63,10 +65,10 @@ const GuestsInput: FC<GuestsInputProps> = ({
               </div>
               <div className="flex-grow">
                 <span className="block xl:text-lg font-semibold">
-                  {totalGuests || ""} Guests
+                  {totalGuests || ""} {t("listingDetailGuestsLabel")}
                 </span>
                 <span className="block mt-1 text-sm text-neutral-400 leading-none font-light">
-                  {totalGuests ? "Guests" : "Add guests"}
+                  {totalGuests ? t("listingDetailGuestsLabel") : t("listingDetailAddGuests")}
                 </span>
               </div>
 
@@ -99,16 +101,16 @@ const GuestsInput: FC<GuestsInputProps> = ({
                 onChange={(value) => handleChangeData(value, "guestAdults")}
                 max={10}
                 min={1}
-                label="Adults"
-                desc="Ages 13 or above"
+                label={t("listingDetailAdultsLabel")}
+                desc={t("listingDetailAdultsDesc")}
               />
               <NcInputNumber
                 className="w-full mt-6"
                 defaultValue={guestChildrenInputValue}
                 onChange={(value) => handleChangeData(value, "guestChildren")}
                 max={4}
-                label="Children"
-                desc="Ages 2–12"
+                label={t("listingDetailChildrenLabel")}
+                desc={t("listingDetailChildrenDesc")}
               />
 
               <NcInputNumber
@@ -116,8 +118,8 @@ const GuestsInput: FC<GuestsInputProps> = ({
                 defaultValue={guestInfantsInputValue}
                 onChange={(value) => handleChangeData(value, "guestInfants")}
                 max={4}
-                label="Infants"
-                desc="Ages 0–2"
+                label={t("listingDetailInfantsLabel")}
+                desc={t("listingDetailInfantsDesc")}
               />
             </Popover.Panel>
           </Transition>

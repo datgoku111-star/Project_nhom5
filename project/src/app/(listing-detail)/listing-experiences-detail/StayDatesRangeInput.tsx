@@ -6,6 +6,7 @@ import { CalendarIcon } from "@heroicons/react/24/outline";
 import DatePickerCustomHeaderTwoMonth from "@/components/DatePickerCustomHeaderTwoMonth";
 import DatePickerCustomDay from "@/components/DatePickerCustomDay";
 import DatePicker from "react-datepicker";
+import { useTranslation } from "react-i18next";
 import ClearDataButton from "@/app/(client-components)/(HeroSearchForm)/ClearDataButton";
 
 export interface StayDatesRangeInputProps {
@@ -21,6 +22,8 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
   endDate,
   onChangeDate,
 }) => {
+  const { t, i18n } = useTranslation();
+  const dateLocale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
 
   const renderInput = () => {
     return (
@@ -30,20 +33,20 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
         </div>
         <div className="flex-grow text-left">
           <span className="block xl:text-lg font-semibold">
-            {startDate?.toLocaleDateString("en-US", {
+            {startDate?.toLocaleDateString(dateLocale, {
               month: "short",
               day: "2-digit",
-            }) || "Add dates"}
+            }) || t("listingDetailAddDates")}
             {endDate
               ? " - " +
-                endDate?.toLocaleDateString("en-US", {
+                endDate?.toLocaleDateString(dateLocale, {
                   month: "short",
                   day: "2-digit",
                 })
               : ""}
           </span>
           <span className="block mt-1 text-sm text-neutral-400 leading-none font-light">
-            {"Check in - Check out"}
+            {t("listingDetailCheckInCheckOut")}
           </span>
         </div>
       </>

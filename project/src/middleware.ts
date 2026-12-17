@@ -24,6 +24,7 @@ const publicPaths = [
   "/api/rooms",
   "/api/services",
   "/api/contact",
+  "/api/chat",
 ];
 
 // Paths that match multi-listing templates (we treat these as public)

@@ -1,5 +1,6 @@
 import React, { FC, Fragment, useState } from "react";
 import DatePicker from "react-datepicker";
+import { useTranslation } from "react-i18next";
 import DatePickerCustomHeaderTwoMonth from "@/components/DatePickerCustomHeaderTwoMonth";
 import DatePickerCustomDay from "@/components/DatePickerCustomDay";
 
@@ -8,6 +9,7 @@ interface SectionDateRangeProps {
 }
 
 const SectionDateRange: FC<SectionDateRangeProps> = ({ excludeDateIntervals }) => {
+  const { t } = useTranslation();
   const [startDate, setStartDate] = useState<Date | null>(
     new Date()
   );
@@ -23,9 +25,9 @@ const SectionDateRange: FC<SectionDateRangeProps> = ({ excludeDateIntervals }) =
       <div className="listingSection__wrap overflow-hidden">
         {/* HEADING */}
         <div>
-          <h2 className="text-2xl font-semibold">Availability</h2>
+          <h2 className="text-2xl font-semibold">{t("listingDetailAvailability")}</h2>
           <span className="block mt-2 text-neutral-500 dark:text-neutral-400">
-            Prices may increase on weekends or holidays
+            {t("listingDetailPricesMayIncrease")}
           </span>
         </div>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>

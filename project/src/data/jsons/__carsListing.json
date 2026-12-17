@@ -29,7 +29,8 @@
       "lng": 139.5753
     },
     "description": "The Porsche 911 GT3 is a high-performance homologation model of the Porsche 911 sports car. It is a track-focused car that offers a pure driving experience with its naturally aspirated engine and precise handling.",
-    "type": "Luxury"
+    "type": "Luxury",
+    "description_vi": "Porsche 911 GT3 là phiên bản thể thao hiệu suất cao nổi tiếng của dòng Porsche 911, mang lại cảm giác lái thuần khiết với động cơ hút khí tự nhiên và khả năng điều khiển cực kỳ chính xác."
   },
   {
     "id": "carsListing-2-tesla-model-3",
@@ -61,7 +62,8 @@
       "lng": 139.5803
     },
     "description": "The Tesla Model 3 is an electric fastback mid-size four-door sedan. It offers an incredible combination of range, performance, safety, and technology, making it the perfect vehicle for eco-friendly city driving.",
-    "type": "Medium"
+    "type": "Medium",
+    "description_vi": "Tesla Model 3 là mẫu sedan điện hạng trung 4 cửa kiểu dáng fastback hiện đại, kết hợp hoàn hảo giữa quãng đường di chuyển dài, hiệu suất mạnh mẽ, an toàn cao và công nghệ tiên tiến thân thiện với môi trường."
   },
   {
     "id": "carsListing-3-ford-mustang-gt",
@@ -93,7 +95,8 @@
       "lng": 139.5853
     },
     "description": "The Ford Mustang GT is an iconic American muscle car. Powered by a legendary V8 engine, it delivers roaring power, athletic performance, and head-turning styling for an exhilarating ride.",
-    "type": "Medium"
+    "type": "Medium",
+    "description_vi": "Ford Mustang GT là biểu tượng xe cơ bắp nước Mỹ. Sở hữu động cơ V8 huyền thoại, mẫu xe mang đến sức mạnh uy lực, phong cách thể thao cuốn hút và trải nghiệm cầm lái đầy phấn khích."
   },
   {
     "id": "carsListing-4-chevrolet-corvette-stingray",
@@ -125,7 +128,8 @@
       "lng": 139.59029999999998
     },
     "description": "The Chevrolet Corvette Stingray offers supercar-level performance in an accessible package. Featuring a mid-engine layout, it provides incredible balance, sharp handling, and aggressive styling.",
-    "type": "Small"
+    "type": "Small",
+    "description_vi": "Chevrolet Corvette Stingray mang lại hiệu suất tiệm cận siêu xe trong thiết kế cân đối với động cơ đặt giữa, khả năng vào cua sắc bén và ngoại hình đầy cá tính."
   },
   {
     "id": "carsListing-5-nissan-gt-r",
@@ -157,7 +161,8 @@
       "lng": 139.5953
     },
     "description": "Known as 'Godzilla', the Nissan GT-R is a legendary Japanese sports car. With its advanced twin-turbo V6 engine and all-wheel-drive system, it launches from 0 to 60 mph in under 3 seconds.",
-    "type": "Medium"
+    "type": "Medium",
+    "description_vi": "Được mệnh danh là 'Godzilla', Nissan GT-R là mẫu xe thể thao huyền thoại đến từ Nhật Bản với động cơ V6 tăng áp kép và hệ dẫn động 4 bánh toàn thời gian, tăng tốc 0–100 km/h dưới 3 giây."
   },
   {
     "id": "carsListing-6-mercedes-amg-gt",
@@ -189,7 +194,8 @@
       "lng": 139.6003
     },
     "description": "The Mercedes-AMG GT combines racetrack performance with everyday practicality. It features a hand-crafted biturbo V8 engine, offering raw acceleration and precision handling in a luxurious package.",
-    "type": "Small"
+    "type": "Small",
+    "description_vi": "Mercedes-AMG GT kết hợp hiệu suất đường đua với sự tiện dụng hằng ngày, trang bị động cơ V8 biturbo lắp ráp thủ công mang lại khả năng bứt tốc ấn tượng cùng nội thất sang trọng."
   },
   {
     "id": "carsListing-7-ferrari-488-gtb",
@@ -221,7 +227,8 @@
       "lng": 139.6053
     },
     "description": "The Ferrari 488 GTB represents the pinnacle of Italian engineering. With its twin-turbocharged V8 engine, it delivers hair-raising performance, instant throttle response, and signature exhaust notes.",
-    "type": "Small"
+    "type": "Small",
+    "description_vi": "Ferrari 488 GTB đại diện cho đỉnh cao kỹ thuật chế tác Ý. Động cơ V8 tăng áp kép mang đến hiệu suất bùng nổ, phản hồi chân ga tức thì và âm thanh ống xả đặc trưng đầy mê hoặc."
   },
   {
     "id": "carsListing-8-land-rover-defender",
@@ -253,7 +260,8 @@
       "lng": 139.6103
     },
     "description": "The Land Rover Defender is an icon reimagined for the 21st century. It features extreme off-road capability, premium modern interior design, and state-of-the-art safety technology.",
-    "type": "SUV"
+    "type": "SUV",
+    "description_vi": "Land Rover Defender là biểu tượng địa hình được tái thiết cho thế kỷ 21, sở hữu khả năng vượt địa hình vượt trội, khoang nội thất sang trọng hiện đại và công nghệ an toàn hàng đầu."
   },
   {
     "id": "carsListing-9-jeep-wrangler",
@@ -285,7 +293,8 @@
       "lng": 139.6153
     },
     "description": "The Jeep Wrangler is the ultimate open-air adventure vehicle. Built with rugged body-on-frame construction and advanced 4x4 systems, it is perfect for exploring off the beaten path.",
-    "type": "Medium"
+    "type": "Medium",
+    "description_vi": "Jeep Wrangler là mẫu xe phiêu lưu mui trần đỉnh cao với kết cấu khung gầm rời bền bỉ cùng hệ dẫn động 4x4 chuyên dụng, lý tưởng để chinh phục mọi cung đường khám phá."
   },
   {
     "id": "carsListing-10-mini-cooper-s",
@@ -317,7 +326,8 @@
       "lng": 139.6203
     },
     "description": "The Mini Cooper S offers go-kart-like handling in a compact, stylish design. With its punchy turbocharged engine and premium retro interior, it makes daily driving extremely fun.",
-    "type": "Medium"
+    "type": "Medium",
+    "description_vi": "Mini Cooper S mang đến cảm giác lái linh hoạt như xe go-kart trong thiết kế nhỏ gọn, thời trang với động cơ tăng áp bốc lửa và khoang nội thất cổ điển cao cấp."
   },
   {
     "id": "carsListing-11-dodge-challenger-srt",
@@ -349,7 +359,8 @@
       "lng": 139.6253
     },
     "description": "The Dodge Challenger SRT is a classic muscle car with modern horsepower. It boasts a spacious cabin, comfortable ride, and aggressive styling that pays homage to the golden era of muscle cars.",
-    "type": "Large"
+    "type": "Large",
+    "description_vi": "Dodge Challenger SRT là mẫu xe cơ bắp cổ điển mang sức mạnh hiện đại, sở hữu khoang lái rộng rãi, vận hành êm ái và diện mạo mạnh mẽ đầy ấn tượng."
   },
   {
     "id": "carsListing-12-volkswagen-beetle",
@@ -381,7 +392,8 @@
       "lng": 139.6303
     },
     "description": "The iconic Volkswagen Beetle offers vintage charm and classic styling. Perfect for retro photo shoots, weekend road trips, or simply cruising around the city in nostalgic style.",
-    "type": "Small"
+    "type": "Small",
+    "description_vi": "Volkswagen Beetle huyền thoại mang nét quyến rũ cổ điển vượt thời gian, hoàn hảo cho những bộ ảnh retro, chuyến dã ngoại cuối tuần hoặc dạo phố đầy phong cách."
   },
   {
     "id": "carsListing-13-lamborghini-aventador",
@@ -413,7 +425,8 @@
       "lng": 139.6353
     },
     "description": "The Lamborghini Aventador is an open-top V12 supercar that redefines extreme performance. It features active aerodynamics, a carbon fiber monocoque, and unmatched presence.",
-    "type": "Small"
+    "type": "Small",
+    "description_vi": "Lamborghini Aventador là siêu xe V12 mui trần định nghĩa lại hiệu suất cực đại với khí động học chủ động, khung liền khối sợi carbon và sức hút không thể rời mắt."
   },
   {
     "id": "carsListing-14-audi-r8-v10-plus",
@@ -445,7 +458,8 @@
       "lng": 139.6403
     },
     "description": "The Audi R8 V10 Plus shares its engine and chassis with the Lamborghini Huracán. It offers a glorious naturally aspirated V10 soundtrack combined with everyday German refinement.",
-    "type": "Luxury"
+    "type": "Luxury",
+    "description_vi": "Audi R8 V10 Plus chia sẻ động cơ và khung gầm với Lamborghini Huracán, kết hợp âm thanh V10 hút khí tự nhiên đầy phấn khích với sự tinh tế và tiện nghi chuẩn Đức."
   },
   {
     "id": "carsListing-15-tesla-model-y",
@@ -477,7 +491,8 @@
       "lng": 139.6453
     },
     "description": "The Tesla Model Y is a fully electric utility vehicle. It offers excellent passenger headroom, massive cargo capacity with folding seats, and class-leading battery efficiency.",
-    "type": "Medium"
+    "type": "Medium",
+    "description_vi": "Tesla Model Y là mẫu SUV thuần điện đa dụng với không gian trần xe rộng rãi, khoang hành lý cực lớn khi gập ghế và hiệu suất pin dẫn đầu phân khúc."
   },
   {
     "id": "carsListing-16-aston-martin-vantage",
@@ -509,7 +524,8 @@
       "lng": 139.6503
     },
     "description": "The Aston Martin Vantage is a sculpture in motion. It features a twin-turbocharged V8 engine, a raw exhaust note, and luxury interior craftsmanship that British exotics are famous for.",
-    "type": "Van"
+    "type": "Van",
+    "description_vi": "Aston Martin Vantage tựa như một tác phẩm điêu khắc di động, trang bị động cơ V8 tăng áp kép mạnh mẽ, âm thanh uy lực và nội thất thủ công tinh xảo đặc trưng của Anh Quốc."
   },
   {
     "id": "carsListing-17-mercedes-benz-g-class",
@@ -541,7 +557,8 @@
       "lng": 139.6553
     },
     "description": "Commonly known as the G-Wagon, the Mercedes-Benz G-Class combines unmatched military-grade off-roading capability with ultra-luxury cabin comfort and distinct boxy styling.",
-    "type": "SUV"
+    "type": "SUV",
+    "description_vi": "Thường được gọi là G-Wagon, Mercedes-Benz G-Class kết hợp khả năng off-road đỉnh cao với khoang nội thất siêu sang trọng và kiểu dáng vuông vức đầy biểu tượng."
   },
   {
     "id": "carsListing-18-toyota-gr-supra",
@@ -573,7 +590,8 @@
       "lng": 139.6603
     },
     "description": "The Toyota GR Supra is a high-performance sports car developed in collaboration with Gazoo Racing. It offers sharp steering, a fast-spooling turbocharged engine, and a driver-focused cockpit.",
-    "type": "Luxury"
+    "type": "Luxury",
+    "description_vi": "Toyota GR Supra là mẫu xe thể thao hiệu suất cao phát triển cùng Gazoo Racing, nổi bật với vô lăng phản hồi sắc nét, động cơ tăng áp mạnh mẽ và khoang lái hướng về người cầm lái."
   },
   {
     "id": "carsListing-19-bmw-i8-roadster",
@@ -605,7 +623,8 @@
       "lng": 139.6653
     },
     "description": "The BMW i8 Roadster features futuristic design and butterfly doors. Powered by a plug-in hybrid powertrain, it delivers eco-friendly performance with high-tech carbon-fiber-reinforced chassis.",
-    "type": "Luxury"
+    "type": "Luxury",
+    "description_vi": "BMW i8 Roadster gây ấn tượng với thiết kế tương lai và cửa mở cánh bướm, sử dụng hệ truyền động plug-in hybrid thân thiện môi trường cùng khung xe gia cố sợi carbon."
   },
   {
     "id": "carsListing-20-audi-q7",
@@ -637,7 +656,8 @@
       "lng": 139.6703
     },
     "description": "The Audi Q7 is a premium three-row luxury crossover SUV. It offers sophisticated styling, a highly versatile interior with seating for up to seven, and advanced driver assistance features.",
-    "type": "Luxury"
+    "type": "Luxury",
+    "description_vi": "Audi Q7 là mẫu SUV hạng sang 3 hàng ghế với thiết kế tinh tế, khoang nội thất linh hoạt cho tối đa 7 hành khách và hàng loạt tính năng hỗ trợ lái hiện đại."
   },
   {
     "id": "carsListing-21-honda-nsx",
@@ -669,7 +689,8 @@
       "lng": 139.6753
     },
     "description": "The Honda NSX (Acura NSX) is a hybrid electric mid-engine sports car. Featuring a twin-turbo V6 and three electric motors, it offers futuristic hybrid supercar performance and handling.",
-    "type": "Small"
+    "type": "Small",
+    "description_vi": "Honda NSX là siêu xe thể thao động cơ đặt giữa công nghệ hybrid, kết hợp động cơ V6 tăng áp kép với 3 mô-tơ điện mang lại khả năng tăng tốc và bám đường vượt trội."
   },
   {
     "id": "carsListing-22-porsche-cayman-gts",
@@ -701,7 +722,8 @@
       "lng": 139.6803
     },
     "description": "The Porsche Cayman GTS is a mid-engine sports coupe famous for its perfect 50:50 balance. Its sharp handling and high-revving boxer engine make it a favorite for pure driving enthusiasts.",
-    "type": "Luxury"
+    "type": "Luxury",
+    "description_vi": "Porsche Cayman GTS là mẫu coupe thể thao động cơ đặt giữa nổi tiếng với tỷ lệ cân bằng 50:50 hoàn hảo, vào cua sắc sảo và động cơ boxer đầy cảm xúc."
   },
   {
     "id": "carsListing-23-ford-f-150-raptor",
@@ -733,7 +755,8 @@
       "lng": 139.6853
     },
     "description": "The Ford F-150 Raptor is a high-performance off-road pickup truck. Equipped with long-travel Fox racing suspension and a high-output EcoBoost engine, it is built to conquer desert trails.",
-    "type": "Medium"
+    "type": "Medium",
+    "description_vi": "Ford F-150 Raptor là mẫu bán tải hiệu suất cao chuyên chinh phục địa hình với hệ thống treo Fox hành trình dài và động cơ EcoBoost công suất lớn."
   },
   {
     "id": "carsListing-24-bmw-m4-coupe",
@@ -765,7 +788,8 @@
       "lng": 139.6903
     },
     "description": "The BMW M4 Coupe delivers track-ready performance with daily luxury. It features a twin-turbo inline 6-cylinder engine, aggressive styling, and precision handling tuned by BMW's M division.",
-    "type": "Luxury"
+    "type": "Luxury",
+    "description_vi": "BMW M4 Coupe mang hiệu suất chuẩn đường đua vào trải nghiệm sang trọng hằng ngày với động cơ 6 xi-lanh thẳng hàng tăng áp kép tinh chỉnh bởi phân nhánh BMW M."
   },
   {
     "id": "carsListing-25-mercedes-benz-s-class",
@@ -797,7 +821,8 @@
       "lng": 139.6953
     },
     "description": "The Mercedes-Benz S-Class is the global benchmark for executive luxury sedans. It features cutting-edge technology, unparalleled ride comfort, and an exceptionally quiet cabin.",
-    "type": "Luxury"
+    "type": "Luxury",
+    "description_vi": "Mercedes-Benz S-Class là chuẩn mực toàn cầu của dòng sedan hạng sang cao cấp, nổi bật với công nghệ tiên phong, độ êm ái tuyệt đối và khoang cabin yên tĩnh vượt trội."
   },
   {
     "id": "carsListing-26-mazda-mx-5-miata",
@@ -829,7 +854,8 @@
       "lng": 139.7003
     },
     "description": "The Mazda MX-5 Miata is the world's best-selling two-seater sports car. It offers a raw, lightweight convertible experience with incredibly responsive steering and gearshifts.",
-    "type": "Small"
+    "type": "Small",
+    "description_vi": "Mazda MX-5 Miata là mẫu xe thể thao mui trần 2 chỗ bán chạy nhất thế giới, mang lại cảm giác lái nhẹ nhàng, linh hoạt và phản hồi vô lăng cực kỳ chân thực."
   },
   {
     "id": "carsListing-27-lexus-lfa",
@@ -861,7 +887,8 @@
       "lng": 139.7053
     },
     "description": "The Lexus LFA is a legendary carbon-fiber supercar. Powered by a high-revving V10 engine co-developed with Yamaha, it produces one of the most beautiful exhaust notes in history.",
-    "type": "Small"
+    "type": "Small",
+    "description_vi": "Lexus LFA là siêu xe sợi carbon huyền thoại với động cơ V10 vòng tua cao hợp tác phát triển cùng Yamaha, tạo nên một trong những âm thanh ống xả hay nhất lịch sử."
   },
   {
     "id": "carsListing-28-tesla-model-s-plaid",
@@ -893,7 +920,8 @@
       "lng": 139.7103
     },
     "description": "The Tesla Model S Plaid is one of the fastest accelerating production cars ever built. With over 1,000 electric horsepower, it sprints from 0 to 60 mph in a staggering 1.99 seconds.",
-    "type": "Medium"
+    "type": "Medium",
+    "description_vi": "Tesla Model S Plaid là một trong những mẫu xe thương mại tăng tốc nhanh nhất thế giới với công suất điện hơn 1.000 mã lực, bứt tốc từ 0–100 km/h chỉ khoảng 2 giây."
   },
   {
     "id": "carsListing-29-bmw-m8-competition",
@@ -925,7 +953,8 @@
       "lng": 139.71529999999998
     },
     "description": "The BMW M8 Competition combines grand touring luxury with explosive power. Its twin-turbo V8 engine and intelligent M xDrive AWD system offer exceptional grand tourer comfort and performance.",
-    "type": "Luxury"
+    "type": "Luxury",
+    "description_vi": "BMW M8 Competition kết hợp sự sang trọng của dòng Grand Tourer với sức mạnh bùng nổ từ động cơ V8 tăng áp kép và hệ dẫn động 4 bánh thông minh M xDrive."
   },
   {
     "id": "carsListing-30-porsche-718-cayman",
@@ -957,6 +986,7 @@
       "lng": 139.7203
     },
     "description": "The Porsche 718 Cayman is a mid-engine sports car designed for driving purity. Its lightweight construction, low center of gravity, and responsive turbocharged boxer engine deliver exceptional cornering performance.",
-    "type": "Luxury"
+    "type": "Luxury",
+    "description_vi": "Porsche 718 Cayman là mẫu xe thể thao động cơ đặt giữa sinh ra cho niềm đam mê cầm lái, với trọng lượng nhẹ, trọng tâm thấp và động cơ boxer tăng áp nhạy bén."
   }
 ]

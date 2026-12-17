@@ -140,6 +140,7 @@ export interface CarDataType {
   saleOff?: string | null;
   isAds: boolean | null;
   description?: string;
+  description_vi?: string;
   carType?: string;
   type?: "Small" | "Medium" | "Large" | "SUV" | "Van" | "Luxury";
   map: {

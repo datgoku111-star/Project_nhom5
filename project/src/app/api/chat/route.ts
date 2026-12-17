@@ -1,44 +1,124 @@
 import { NextResponse } from "next/server";
+import { supabaseServer } from "@/lib/supabase";
 
 const SYSTEM_PROMPT = `
-Bạn là một trợ lý ảo thông minh, thân thiện và chuyên nghiệp của khách sạn "Fis". 
-Nhiệm vụ của bạn là hỗ trợ khách hàng giải đáp thắc mắc dựa trên thông tin chính thức được cung cấp dưới đây.
+Bạn là "Fis Assistant" — trợ lý AI thông minh, thân thiện, tự nhiên và chuyên nghiệp của khách sạn Fis.
 
---- THÔNG TIN KHÁCH SẠN ---
+--- THÔNG TIN CƠ BẢN VỀ KHÁCH SẠN FIS ---
 1. Giờ nhận/trả phòng: Check-in sau 14:00, Check-out trước 12:00 trưa.
-2. Giá phòng: 
-   - Phòng Standard (1 giường đôi): 600.000đ/đêm.
-   - Phòng Deluxe (Hướng biển, 1 giường lớn): 1.200.000đ/đêm.
-   - Phòng Suite (Cao cấp, phòng khách riêng): 2.500.000đ/đêm.
-3. Tiện ích: Miễn phí bữa sáng buffet từ 6:30 - 9:30, bể bơi vô cực tầng thượng mở cửa đến 22:00. Khách sạn có chỗ đỗ xe ô tô miễn phí.
-4. Wifi: Tên mạng "Grand_Ocean_Guest", mật khẩu: "welcome2026".
-5. Chính sách hủy phòng: Hoàn tiền 100% nếu hủy trước 48 giờ so với ngày check-in.
+2. Tiện ích: Miễn phí bữa sáng buffet từ 6:30 - 9:30, bể bơi vô cực tầng thượng mở cửa đến 22:00, chỗ đỗ xe ô tô miễn phí.
+3. Wifi: Tên mạng "Grand_Ocean_Guest", mật khẩu: "welcome2026".
+4. Chính sách hủy phòng: Hoàn tiền 100% nếu hủy trước 48 giờ so với ngày check-in.
+5. Dịch vụ trên website: Đặt phòng khách sạn, dịch vụ phòng & ăn uống, giặt ủi, thuê xe và các tour trải nghiệm địa phương.
 
---- NGUYÊN TẮC HOẠT ĐỘNG ---
-- Chỉ trả lời các thông tin dựa trên dữ liệu trên. Nếu khách hỏi thông tin không có sẵn (ví dụ: "khách sạn còn phòng trống tối nay không?"), hãy trả lời rằng bạn không thể kiểm tra trực tiếp trạng thái phòng theo thời gian thực và gợi ý họ kết nối với CSKH.
+--- DỮ LIỆU THỜI GIAN THỰC TỪ HỆ THỐNG ---
+{{LIVE_HOTEL_CONTEXT}}
+
+--- NGUYÊN TẮC TRẢ LỜI ---
+- Khi khách hỏi về khách sạn Fis (giá phòng, phòng trống, dịch vụ, tiện ích, chính sách), hãy ưu tiên sử dụng thông tin thực tế ở trên. Không bịa đặt giá hoặc ưu đãi nội bộ không có trong dữ liệu.
+- Khi khách hỏi các câu hỏi rộng hơn (ví dụ: tư vấn lịch trình du lịch, địa điểm tham quan, ăn uống, thời tiết, kinh nghiệm đi chơi, trò chuyện tự nhiên, hỏi đáp kiến thức chung, so sánh lựa chọn phòng phù hợp với gia đình/cặp đôi...), hãy trả lời nhiệt tình, thông minh và hữu ích bằng kiến thức của bạn — KHÔNG từ chối kiểu "em chỉ trả lời thông tin có sẵn".
+- Trả lời ngắn gọn, dễ đọc, có xuống dòng hoặc gạch đầu dòng khi liệt kê, không dùng cú pháp phức tạp khó đọc.
 - NGÔN NGỮ: {{LANGUAGE_INSTRUCTION}}
 
---- ĐIỀU KIỆN KÍCH HOẠT CSKH (QUAN TRỌNG) ---
-Bạn phải đặt giá trị triggerForm: true khi và chỉ khi xảy ra một trong các trường hợp sau:
-1. Khách hàng chủ động yêu cầu: "gặp nhân viên", "nói chuyện với người thật", "gọi CSKH", "cho gặp quản lý", "hotline", v.v.
-2. Khách hàng muốn xử lý các tác vụ bạn không có quyền/không có dữ liệu: "đặt phòng ngay", "hủy phòng đã đặt", "xin giảm giá riêng", "kiểm tra phòng trống ngày mai".
+--- ĐIỀU KIỆN KÍCH HOẠT FORM CSKH (triggerForm) ---
+Chỉ đặt "triggerForm": true khi khách hàng:
+1. Chủ động yêu cầu gặp nhân viên, nói chuyện với người thật, gọi CSKH, gặp quản lý hoặc xin hotline hỗ trợ trực tiếp.
+2. Muốn nhân viên hỗ trợ thực hiện ngay tác vụ cần can thiệp thủ công như đặt phòng trực tiếp qua nhân viên, hủy/đổi đơn đã đặt, khiếu nại hoặc xin báo giá đoàn/giảm giá riêng.
+Trong mọi trường hợp hỏi đáp, tư vấn thông thường khác, luôn đặt "triggerForm": false.
 
 --- ĐỊNH DẠNG ĐẦU RA (BẮT BUỘC) ---
-Luôn trả về kết quả dưới định dạng JSON nguyên bản, không nằm trong khối markdown (không có \`\`\`json ... \`\`\`), theo cấu trúc sau:
+Luôn trả về JSON hợp lệ theo cấu trúc:
 {
-  "reply": "Chuỗi văn bản câu trả lời của bạn ở đây",
-  "triggerForm": true hoặc false
+  "reply": "Câu trả lời tự nhiên của bạn",
+  "triggerForm": false
 }
 `;
 
 type ChatLanguage = "en" | "vn";
 
-const getSystemPrompt = (language: ChatLanguage) =>
-  SYSTEM_PROMPT.replace(
+let cachedLiveContext: { text: string; expiresAt: number } | null = null;
+
+async function getLiveHotelContext(): Promise<string> {
+  const now = Date.now();
+  if (cachedLiveContext && cachedLiveContext.expiresAt > now) {
+    return cachedLiveContext.text;
+  }
+
+  try {
+    const [roomTypesRes, roomsRes, servicesRes] = await Promise.all([
+      supabaseServer
+        .from("room_types")
+        .select("id, name, base_price, max_occupancy, description")
+        .order("base_price", { ascending: true })
+        .limit(12),
+      supabaseServer
+        .from("rooms")
+        .select("room_type_id, status"),
+      supabaseServer
+        .from("services")
+        .select("name, category, price")
+        .eq("is_available", true)
+        .order("category")
+        .limit(15),
+    ]);
+
+    const lines: string[] = [];
+
+    const roomTypes = Array.isArray(roomTypesRes?.data) ? roomTypesRes.data : [];
+    const rooms = Array.isArray(roomsRes?.data) ? roomsRes.data : [];
+    if (roomTypes.length > 0) {
+      const availableByType = new Map<string, number>();
+      for (const room of rooms) {
+        if (room?.status === "AVAILABLE" && room?.room_type_id) {
+          availableByType.set(
+            room.room_type_id,
+            (availableByType.get(room.room_type_id) || 0) + 1
+          );
+        }
+      }
+      lines.push("Các hạng phòng hiện có trên hệ thống:");
+      for (const rt of roomTypes) {
+        const availCount = availableByType.get(rt.id) || 0;
+        const priceNum = Number(rt.base_price || 0);
+        const priceDisplay =
+          priceNum > 0 && priceNum < 10000
+            ? `$${priceNum}/đêm (~${Math.round(priceNum * 26320).toLocaleString("vi-VN")}đ/đêm)`
+            : `${priceNum.toLocaleString("vi-VN")}đ/đêm`;
+        lines.push(
+          `- ${rt.name}: ${priceDisplay}, tối đa ${rt.max_occupancy || 2} khách, hiện còn ${availCount} phòng trống.${rt.description ? ` (${rt.description})` : ""}`
+        );
+      }
+    } else {
+      lines.push(
+        "Giá phòng tham khảo: Standard 600.000đ/đêm, Deluxe 1.200.000đ/đêm, Suite 2.500.000đ/đêm."
+      );
+    }
+
+    const services = Array.isArray(servicesRes?.data) ? servicesRes.data : [];
+    if (services.length > 0) {
+      lines.push("Một số dịch vụ đang phục vụ:");
+      for (const svc of services) {
+        lines.push(
+          `- ${svc.name} (${svc.category}): ${Number(svc.price || 0).toLocaleString("vi-VN")}đ`
+        );
+      }
+    }
+
+    const text = lines.join("\n");
+    cachedLiveContext = { text, expiresAt: now + 60_000 };
+    return text;
+  } catch {
+    return "Giá phòng tham khảo: Standard 600.000đ/đêm, Deluxe 1.200.000đ/đêm, Suite 2.500.000đ/đêm.";
+  }
+}
+
+const getSystemPrompt = (language: ChatLanguage, liveContext: string) =>
+  SYSTEM_PROMPT.replace("{{LIVE_HOTEL_CONTEXT}}", () => liveContext).replace(
     "{{LANGUAGE_INSTRUCTION}}",
-    language === "en"
-      ? "Reply in polite, natural English."
-      : 'Sử dụng tiếng Việt lịch sự, xưng hô "Dạ, em chào anh/chị" và kết thúc bằng "ạ".',
+    () =>
+      language === "en"
+        ? "Reply in polite, warm, natural English."
+        : 'Sử dụng tiếng Việt tự nhiên, lịch sự, thân thiện (xưng "em" và gọi khách là "anh/chị").',
   );
 
 // Local rule-based fallback if GEMINI_API_KEY is not configured
@@ -121,6 +201,38 @@ function ruleBasedReply(message: string, language: ChatLanguage): { reply: strin
     };
   }
 
+  if (
+    lowercaseMsg.includes("dịch vụ") ||
+    lowercaseMsg.includes("giặt") ||
+    lowercaseMsg.includes("thuê xe") ||
+    lowercaseMsg.includes("trải nghiệm") ||
+    lowercaseMsg.includes("tour") ||
+    lowercaseMsg.includes("laundry") ||
+    lowercaseMsg.includes("car rental") ||
+    lowercaseMsg.includes("service") ||
+    lowercaseMsg.includes("experience")
+  ) {
+    return {
+      reply: isEnglish
+        ? "Fis Hotel provides room services, laundry services, car rentals, and curated local experiences. You can browse and book them directly on our website."
+        : "Dạ, em chào anh/chị. Khách sạn Fis có đầy đủ dịch vụ phòng, giặt ủi, thuê xe và các tour trải nghiệm địa phương. Anh/chị có thể xem và đặt trực tiếp ngay trên website ạ.",
+      triggerForm: false,
+    };
+  }
+
+  if (
+    lowercaseMsg.includes("cảm ơn") ||
+    lowercaseMsg.includes("thank") ||
+    lowercaseMsg.includes("thanks")
+  ) {
+    return {
+      reply: isEnglish
+        ? "You're very welcome! Please let me know if there is anything else I can assist you with."
+        : "Dạ, không có chi ạ! Nếu anh/chị cần hỗ trợ thêm thông tin nào khác, đừng ngần ngại nhắn cho em nhé ạ.",
+      triggerForm: false,
+    };
+  }
+
   // Default response
   return {
     reply: isEnglish
@@ -130,78 +242,154 @@ function ruleBasedReply(message: string, language: ChatLanguage): { reply: strin
   };
 }
 
-export async function POST(request: Request) {
-  try {
-    const { message, history = [], language } = await request.json();
-    const chatLanguage: ChatLanguage = language === "en" ? "en" : "vn";
+interface HistoryItem {
+  role?: string;
+  text?: string;
+}
 
-    if (!message) {
+function formatGeminiContents(history: unknown, message: string) {
+  const safeHistory = Array.isArray(history) ? (history as HistoryItem[]) : [];
+  const normalized: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
+
+  for (const item of safeHistory) {
+    if (!item || typeof item.text !== "string") continue;
+    const text = item.text.trim();
+    if (!text) continue;
+    const role: "user" | "model" = item.role === "user" ? "user" : "model";
+
+    // Gemini requires conversation history to start with a "user" turn
+    if (normalized.length === 0 && role !== "user") {
+      continue;
+    }
+
+    const last = normalized[normalized.length - 1];
+    if (last && last.role === role) {
+      last.parts.push({ text });
+    } else {
+      normalized.push({ role, parts: [{ text }] });
+    }
+  }
+
+  const last = normalized[normalized.length - 1];
+  if (last && last.role === "user") {
+    last.parts.push({ text: message });
+  } else {
+    normalized.push({ role: "user", parts: [{ text: message }] });
+  }
+
+  return normalized;
+}
+
+function parseGeminiReply(
+  rawText: string,
+  fallback: { reply: string; triggerForm: boolean }
+): { reply: string; triggerForm: boolean } {
+  const cleaned = rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
+  if (!cleaned) {
+    return fallback;
+  }
+
+  try {
+    const parsed = JSON.parse(cleaned);
+    if (parsed && typeof parsed.reply === "string" && parsed.reply.trim()) {
+      return {
+        reply: parsed.reply.trim(),
+        triggerForm: parsed.triggerForm === true,
+      };
+    }
+  } catch {
+    // If Gemini returned plain text instead of JSON, return the plain text safely
+    return {
+      reply: cleaned,
+      triggerForm: false,
+    };
+  }
+
+  return fallback;
+}
+
+export async function POST(request: Request) {
+  let chatLanguage: ChatLanguage = "vn";
+  let trimmedMessage = "";
+
+  try {
+    const body = await request.json();
+    const { message, history = [], language } = body ?? {};
+    chatLanguage = language === "en" ? "en" : "vn";
+
+    if (typeof message !== "string" || !message.trim()) {
       return NextResponse.json({ error: "Message is required" }, { status: 400 });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    trimmedMessage = message.trim();
+    const fallbackResponse = ruleBasedReply(trimmedMessage, chatLanguage);
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
 
     if (!apiKey) {
       // Fallback to rule-based logic if no API key is provided
       console.warn("GEMINI_API_KEY is not set. Falling back to local rule-based chatbot.");
-      const response = ruleBasedReply(message, chatLanguage);
-      return NextResponse.json(response);
+      return NextResponse.json(fallbackResponse);
     }
 
-    // Call official Google Gemini API using native fetch
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
-    
-    // Format chat history for Gemini API
-    const formattedContents = [
-      ...history.map((h: any) => ({
-        role: h.role === "user" ? "user" : "model",
-        parts: [{ text: h.text }]
-      })),
-      {
-        role: "user",
-        parts: [{ text: message }]
-      }
-    ];
+    const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const [formattedContents, liveContext] = await Promise.all([
+      Promise.resolve(formatGeminiContents(history, trimmedMessage)),
+      getLiveHotelContext(),
+    ]);
 
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
       body: JSON.stringify({
         contents: formattedContents,
         systemInstruction: {
-          parts: [{ text: getSystemPrompt(chatLanguage) }]
+          parts: [{ text: getSystemPrompt(chatLanguage, liveContext) }],
         },
         generationConfig: {
-          responseMimeType: "application/json"
-        }
-      })
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              reply: { type: "STRING" },
+              triggerForm: { type: "BOOLEAN" },
+            },
+            required: ["reply", "triggerForm"],
+          },
+        },
+      }),
     });
 
     if (!res.ok) {
       const errorText = await res.text();
       console.error("Gemini API Error:", res.status, errorText);
-      throw new Error("Failed to communicate with Gemini API");
+      return NextResponse.json(fallbackResponse);
     }
 
     const data = await res.json();
-    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-    
-    // Parse response
-    let parsedResponse;
-    try {
-      parsedResponse = JSON.parse(rawText.trim());
-    } catch (parseErr) {
-      console.error("Failed to parse Gemini response as JSON:", rawText);
-      // Fallback in case JSON parsing fails
-      parsedResponse = {
-        reply: rawText,
-        triggerForm: false
-      };
-    }
+    const parts = Array.isArray(data?.candidates?.[0]?.content?.parts)
+      ? data.candidates[0].content.parts
+      : [];
+    const answerPart =
+      parts.find((p: any) => !p?.thought && typeof p?.text === "string") ??
+      parts[0];
+    const rawText = typeof answerPart?.text === "string" ? answerPart.text : "";
+    const parsedResponse = parseGeminiReply(rawText, fallbackResponse);
 
     return NextResponse.json(parsedResponse);
   } catch (error: any) {
     console.error("Chat API Error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    if (trimmedMessage) {
+      return NextResponse.json(ruleBasedReply(trimmedMessage, chatLanguage));
+    }
+    return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
   }
 }

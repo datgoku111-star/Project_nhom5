@@ -31,7 +31,24 @@ export interface ListingStayDetailPageProps {}
 
 const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
   const { formatPrice } = useCurrency();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dateLocale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
+  const formatRoomStatus = (status: string) => {
+    switch (status) {
+      case "AVAILABLE":
+        return t("listingDetailStatusAvailable");
+      case "IN_USE":
+        return t("listingDetailStatusInUse");
+      case "DIRTY":
+        return t("listingDetailStatusDirty");
+      case "CLEANING":
+        return t("listingDetailStatusCleaning");
+      case "MAINTENANCE":
+        return t("listingDetailStatusMaintenance");
+      default:
+        return status;
+    }
+  };
   const searchParams = useSearchParams();
   const titleParam = searchParams.get("title") || "Beach House in Collingwood";
   const priceParam = searchParams.get("price") || "119";
@@ -406,11 +423,15 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
   };
 
   const getStayDescription = () => {
-    const p1 = `Welcome to ${titleParam}, a delightful ${categoryParam.toLowerCase()} nestled in ${addressParam}. Offering a harmonious blend of modern convenience and local charm, this property provides the perfect escape. Experience excellent amenities and warm hospitality starting from $${priceParam} per night.`;
-
-    const p2 = `This well-appointed space accommodates guests comfortably with its ${bedsParam} beds, making it ideal for both short getaways and extended stays. Each unit is equipped with a private bathroom, clean linens, a hairdryer, and complimentary toiletries to ensure a seamless and restful stay.`;
-
-    const p3 = `Guests at ${titleParam} can enjoy access to unique property highlights such as a scenic terrace, a cozy shared lounge, and a tranquil garden area. Conveniently located near local attractions, it serves as the perfect base for exploring the rich culture and activities nearby.`;
+    const formattedNightPrice = formatPrice(Number(priceParam) || 119, "USD");
+    const p1 = t("stayDescP1", {
+      title: titleParam,
+      category: categoryParam.toLowerCase(),
+      address: displayAddress,
+      price: formattedNightPrice,
+    });
+    const p2 = t("stayDescP2", { beds: bedsParam });
+    const p3 = t("stayDescP3", { title: titleParam });
 
     return { p1, p2, p3 };
   };
@@ -447,9 +468,9 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
         {/* 6 */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 text-sm text-neutral-700 dark:text-neutral-300 ">
           {Amenities_demos.filter((_, i) => i < 12).map((item) => (
-            <div key={item.name} className="flex items-center space-x-3">
+            <div key={item.nameKey} className="flex items-center space-x-3">
               <i className={`text-3xl las ${item.icon}`}></i>
-              <span className=" ">{item.name}</span>
+              <span className=" ">{t(item.nameKey)}</span>
             </div>
           ))}
         </div>
@@ -507,25 +528,25 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                 <div className="inline-flex pb-2 flex-col w-full text-left align-middle transition-all transform overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 dark:border dark:border-neutral-700 dark:text-neutral-100 shadow-xl h-full">
                   <div className="relative flex-shrink-0 px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 text-center">
                     <h3
-                      className="text-lg font-medium leading-6 text-gray-900"
+                      className="text-lg font-medium leading-6 text-gray-900 dark:text-neutral-100"
                       id="headlessui-dialog-title-70"
                     >
-                      Amenities
+                      {t("listingDetailAmenities")}
                     </h3>
                     <span className="absolute left-3 top-3">
                       <ButtonClose onClick={closeModalAmenities} />
                     </span>
                   </div>
-                  <div className="px-8 overflow-auto text-neutral-700 dark:text-neutral-300 divide-y divide-neutral-200">
-                    {Amenities_demos.filter((_, i) => i < 1212).map((item) => (
+                  <div className="px-8 overflow-auto text-neutral-700 dark:text-neutral-300 divide-y divide-neutral-200 dark:divide-neutral-800">
+                    {Amenities_demos.map((item) => (
                       <div
-                        key={item.name}
+                        key={item.nameKey}
                         className="flex items-center py-2.5 sm:py-4 lg:py-5 space-x-5 lg:space-x-8"
                       >
                         <i
                           className={`text-4xl text-neutral-6000 las ${item.icon}`}
                         ></i>
-                        <span>{item.name}</span>
+                        <span>{t(item.nameKey)}</span>
                       </div>
                     ))}
                   </div>
@@ -543,9 +564,9 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
       <div className="listingSection__wrap">
         {/* HEADING */}
         <div>
-          <h2 className="text-2xl font-semibold">Room Rates </h2>
+          <h2 className="text-2xl font-semibold">{t("listingDetailRoomRates")}</h2>
           <span className="block mt-2 text-neutral-500 dark:text-neutral-400">
-            Prices may increase on weekends or holidays
+            {t("listingDetailPricesMayIncrease")}
           </span>
         </div>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
@@ -553,28 +574,24 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
         <div className="flow-root">
           <div className="text-sm sm:text-base text-neutral-6000 dark:text-neutral-300 -mb-4">
             <div className="p-4 bg-neutral-100 dark:bg-neutral-800 flex justify-between items-center space-x-4 rounded-lg">
-              <span>Monday - Thursday</span>
-              <span>$199</span>
+              <span>{t("listingDetailMonThu")}</span>
+              <span>{formatPrice(199, "USD")}</span>
             </div>
-            <div className="p-4  flex justify-between items-center space-x-4 rounded-lg">
-              <span>Monday - Thursday</span>
-              <span>$199</span>
-            </div>
-            <div className="p-4 bg-neutral-100 dark:bg-neutral-800 flex justify-between items-center space-x-4 rounded-lg">
-              <span>Friday - Sunday</span>
-              <span>$219</span>
+            <div className="p-4 bg-neutral-100 dark:bg-neutral-800 flex justify-between items-center space-x-4 rounded-lg mt-2">
+              <span>{t("listingDetailFriSun")}</span>
+              <span>{formatPrice(219, "USD")}</span>
             </div>
             <div className="p-4 flex justify-between items-center space-x-4 rounded-lg">
-              <span>Rent by month</span>
+              <span>{t("listingDetailRentByMonth")}</span>
               <span>-8.34 %</span>
             </div>
             <div className="p-4 bg-neutral-100 dark:bg-neutral-800 flex justify-between items-center space-x-4 rounded-lg">
-              <span>Minimum number of nights</span>
-              <span>1 night</span>
+              <span>{t("listingDetailMinNights")}</span>
+              <span>{t("listingDetailOneNight")}</span>
             </div>
             <div className="p-4 flex justify-between items-center space-x-4 rounded-lg">
-              <span>Max number of nights</span>
-              <span>90 nights</span>
+              <span>{t("listingDetailMaxNights")}</span>
+              <span>{t("listingDetailNinetyNights")}</span>
             </div>
           </div>
         </div>
@@ -586,9 +603,9 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
     return (
       <div className="listingSection__wrap !space-y-6">
         <div>
-          <h2 className="text-2xl font-semibold">Availability & Schedule</h2>
+          <h2 className="text-2xl font-semibold">{t("listingDetailAvailabilitySchedule")}</h2>
           <span className="block mt-2 text-neutral-500 dark:text-neutral-400">
-            View the detailed list of rooms and upcoming booked periods to easily plan your stay
+            {t("listingDetailAvailabilityScheduleSub")}
           </span>
         </div>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700" />
@@ -597,10 +614,10 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
           <table className="min-w-full divide-y divide-neutral-200 dark:divide-neutral-800 text-left text-sm text-neutral-500 dark:text-neutral-400">
             <thead className="bg-neutral-50 dark:bg-neutral-800/80 text-xs font-semibold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider">
               <tr>
-                <th scope="col" className="px-6 py-4">ROOM / FLOOR</th>
-                <th scope="col" className="px-6 py-4">ROOM TYPE</th>
-                <th scope="col" className="px-6 py-4">TODAY</th>
-                <th scope="col" className="px-6 py-4">UPCOMING BOOKINGS</th>
+                <th scope="col" className="px-6 py-4">{t("listingDetailColRoomFloor")}</th>
+                <th scope="col" className="px-6 py-4">{t("listingDetailColRoomType")}</th>
+                <th scope="col" className="px-6 py-4">{t("listingDetailColToday")}</th>
+                <th scope="col" className="px-6 py-4">{t("listingDetailColUpcomingBookings")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 bg-white dark:bg-neutral-900/40">
@@ -616,7 +633,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                   return (
                     <tr key={room.id} className="hover:bg-neutral-50/50 dark:hover:bg-neutral-800/20 transition-colors">
                       <td className="px-6 py-4 whitespace-nowrap font-medium text-neutral-900 dark:text-neutral-100">
-                        <span className="font-bold text-neutral-900 dark:text-white">Room {room.room_number}</span> <span className="text-xs text-neutral-400">(Floor {room.floor})</span>
+                        <span className="font-bold text-neutral-900 dark:text-white">{t("listingDetailRoomLabel", { number: room.room_number })}</span> <span className="text-xs text-neutral-400">({t("listingDetailFloorLabel", { floor: room.floor })})</span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200">
@@ -629,7 +646,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                             return (
                               <span className="inline-flex items-center text-xs font-semibold text-purple-600 dark:text-purple-400">
                                 <span className="w-1.5 h-1.5 rounded-full bg-purple-600 dark:bg-purple-400 mr-1.5 animate-pulse"></span>
-                                CLEANING
+                                {formatRoomStatus('CLEANING')}
                               </span>
                             );
                           }
@@ -637,7 +654,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                             return (
                               <span className="inline-flex items-center text-xs font-semibold text-red-600 dark:text-red-400">
                                 <span className="w-1.5 h-1.5 rounded-full bg-red-600 dark:bg-red-400 mr-1.5 animate-pulse"></span>
-                                DIRTY
+                                {formatRoomStatus('DIRTY')}
                               </span>
                             );
                           }
@@ -645,7 +662,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                             return (
                               <span className="inline-flex items-center text-xs font-semibold text-amber-600 dark:text-amber-400">
                                 <span className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-amber-400 mr-1.5"></span>
-                                MAINTENANCE
+                                {formatRoomStatus('MAINTENANCE')}
                               </span>
                             );
                           }
@@ -653,14 +670,14 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                             return (
                               <span className="inline-flex items-center text-xs font-semibold text-blue-600 dark:text-blue-400">
                                 <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 mr-1.5 animate-pulse"></span>
-                                IN_USE
+                                {formatRoomStatus('IN_USE')}
                               </span>
                             );
                           }
                           return (
                             <span className="inline-flex items-center text-xs font-semibold text-green-600 dark:text-green-400">
                               <span className="w-1.5 h-1.5 rounded-full bg-green-600 dark:bg-green-400 mr-1.5"></span>
-                              AVAILABLE
+                              {formatRoomStatus('AVAILABLE')}
                             </span>
                           );
                         })()}
@@ -669,11 +686,11 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                         <div className="flex flex-wrap gap-1.5">
                           {room.bookedRanges && room.bookedRanges.length > 0 ? (
                             room.bookedRanges.map((b: any, idx: number) => {
-                              const checkInFormatted = new Date(b.checkIn).toLocaleDateString("vi-VN", {
+                              const checkInFormatted = new Date(b.checkIn).toLocaleDateString(dateLocale, {
                                 day: "2-digit",
                                 month: "2-digit"
                               });
-                              const checkOutFormatted = new Date(b.checkOut).toLocaleDateString("vi-VN", {
+                              const checkOutFormatted = new Date(b.checkOut).toLocaleDateString(dateLocale, {
                                 day: "2-digit",
                                 month: "2-digit"
                               });
@@ -688,7 +705,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                             })
                           ) : (
                             <span className="text-xs text-neutral-400 dark:text-neutral-500 italic">
-                              ✓ Available (No upcoming bookings)
+                              {t("listingDetailNoUpcomingBookings")}
                             </span>
                           )}
                         </div>
@@ -699,7 +716,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
               ) : (
                 <tr>
                   <td colSpan={4} className="px-6 py-10 text-center text-sm text-neutral-400 dark:text-neutral-500">
-                    Loading room schedule...
+                    {t("listingDetailLoadingSchedule")}
                   </td>
                 </tr>
               )}
@@ -714,7 +731,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
     return (
       <div className="listingSection__wrap">
         {/* HEADING */}
-        <h2 className="text-2xl font-semibold">Host Information</h2>
+        <h2 className="text-2xl font-semibold">{t("listingDetailHostInfo")}</h2>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
 
         {/* host */}
@@ -732,16 +749,14 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
             <div className="mt-1.5 flex items-center text-sm text-neutral-500 dark:text-neutral-400">
               <StartRating />
               <span className="mx-2">·</span>
-              <span> 12 places</span>
+              <span> {t("listingDetailPlacesCount", { count: 12 })}</span>
             </div>
           </div>
         </div>
 
         {/* desc */}
         <span className="block text-neutral-6000 dark:text-neutral-300">
-          Providing lake views, The Symphony 9 Tam Coc in Ninh Binh provides
-          accommodation, an outdoor swimming pool, a bar, a shared lounge, a
-          garden and barbecue facilities...
+          {t("listingDetailHostDesc")}
         </span>
 
         {/* info */}
@@ -761,7 +776,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                 d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
               />
             </svg>
-            <span>Joined in March 2016</span>
+            <span>{t("listingDetailJoinedDate")}</span>
           </div>
           <div className="flex items-center space-x-3">
             <svg
@@ -778,7 +793,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                 d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"
               />
             </svg>
-            <span>Response rate - 100%</span>
+            <span>{t("listingDetailResponseRate")}</span>
           </div>
           <div className="flex items-center space-x-3">
             <svg
@@ -796,14 +811,14 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
               />
             </svg>
 
-            <span>Fast response - within a few hours</span>
+            <span>{t("listingDetailFastResponse")}</span>
           </div>
         </div>
 
         {/* == */}
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
         <div>
-          <ButtonSecondary href="/author">See host profile</ButtonSecondary>
+          <ButtonSecondary href="/author">{t("listingDetailSeeHostProfile")}</ButtonSecondary>
         </div>
       </div>
     );
@@ -814,7 +829,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
       <div className="listingSection__wrap">
         {/* HEADING */}
         <h2 className="text-2xl font-semibold">
-          Reviews ({feedbacks.length} reviews)
+          {t("listingDetailReviewsTitle", { count: feedbacks.length })}
         </h2>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
 
@@ -833,8 +848,8 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
               rounded="rounded-3xl"
               placeholder={
                 user
-                  ? "Share your thoughts ..."
-                  : "Đăng nhập để viết đánh giá..."
+                  ? t("listingDetailShareThoughts")
+                  : t("listingDetailLoginToReview")
               }
               value={commentInput}
               onChange={(e) => setCommentInput(e.target.value)}
@@ -862,9 +877,9 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                   name:
                     item.user?.full_name ||
                     item.user?.email?.split("@")[0] ||
-                    "Người dùng",
+                    t("accountMenuUser"),
                   avatar: "",
-                  date: new Date(item.created_at).toLocaleDateString("vi-VN", {
+                  date: new Date(item.created_at).toLocaleDateString(dateLocale, {
                     day: "numeric",
                     month: "long",
                     year: "numeric",
@@ -876,8 +891,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
             ))
           ) : (
             <p className="text-neutral-500 dark:text-neutral-400 py-8 text-sm">
-              Chưa có đánh giá nào. Hãy là người đầu tiên chia sẻ cảm nghĩ của
-              bạn!
+              {t("listingDetailNoReviewsYet")}
             </p>
           )}
         </div>
@@ -890,7 +904,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
       <div className="listingSection__wrap">
         {/* HEADING */}
         <div>
-          <h2 className="text-2xl font-semibold">Location</h2>
+          <h2 className="text-2xl font-semibold">{t("listingDetailLocation")}</h2>
           <span className="block mt-2 text-neutral-500 dark:text-neutral-400">
             {displayAddress}
           </span>
@@ -919,33 +933,30 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
     return (
       <div className="listingSection__wrap">
         {/* HEADING */}
-        <h2 className="text-2xl font-semibold">Things to know</h2>
+        <h2 className="text-2xl font-semibold">{t("listingDetailThingsToKnow")}</h2>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700" />
 
         {/* CONTENT */}
         <div>
-          <h4 className="text-lg font-semibold">Cancellation policy</h4>
+          <h4 className="text-lg font-semibold">{t("listingDetailCancellationPolicy")}</h4>
           <span className="block mt-3 text-neutral-500 dark:text-neutral-400">
-            Refund 50% of the booking value when customers cancel the room
-            within 48 hours after successful booking and 14 days before the
-            check-in time. <br />
-            Then, cancel the room 14 days before the check-in time, get a 50%
-            refund of the total amount paid (minus the service fee).
+            {t("listingDetailStayCancelText1")} <br />
+            {t("listingDetailStayCancelText2")}
           </span>
         </div>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700" />
 
         {/* CONTENT */}
         <div>
-          <h4 className="text-lg font-semibold">Check-in time</h4>
+          <h4 className="text-lg font-semibold">{t("listingDetailCheckInTimeTitle")}</h4>
           <div className="mt-3 text-neutral-500 dark:text-neutral-400 max-w-md text-sm sm:text-base">
             <div className="flex space-x-10 justify-between p-3 bg-neutral-100 dark:bg-neutral-800 rounded-lg">
-              <span>Check-in</span>
-              <span>08:00 am - 12:00 am</span>
+              <span>{t("listingDetailCheckInLabel")}</span>
+              <span>14:00 - 22:00</span>
             </div>
             <div className="flex space-x-10 justify-between p-3">
-              <span>Check-out</span>
-              <span>02:00 pm - 04:00 pm</span>
+              <span>{t("listingDetailCheckOutLabel")}</span>
+              <span>07:00 - 12:00</span>
             </div>
           </div>
         </div>
@@ -953,15 +964,11 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
 
         {/* CONTENT */}
         <div>
-          <h4 className="text-lg font-semibold">Special Note</h4>
+          <h4 className="text-lg font-semibold">{t("listingDetailSpecialNote")}</h4>
           <div className="prose sm:prose">
             <ul className="mt-3 text-neutral-500 dark:text-neutral-400 space-y-2">
-              <li>
-                Ban and I will work together to keep the landscape and
-                environment green and clean by not littering, not using
-                stimulants and respecting people around.
-              </li>
-              <li>Do not sing karaoke past 11:30</li>
+              <li>{t("listingDetailStayNote1")}</li>
+              <li>{t("listingDetailStayNote2")}</li>
             </ul>
           </div>
         </div>
@@ -990,7 +997,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
           <span className="text-3xl font-semibold">
             {formatPrice(priceVal, "USD")}
             <span className="ml-1 text-base font-normal text-neutral-500 dark:text-neutral-400">
-              /night
+              {t("listingDetailPerNight")}
             </span>
           </span>
           <StartRating />
@@ -1016,16 +1023,16 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
         {/* SUM */}
         <div className="flex flex-col space-y-4">
           <div className="flex justify-between text-neutral-6000 dark:text-neutral-300">
-            <span>{formatPrice(priceVal, "USD")} x {nights} night{nights > 1 ? "s" : ""}</span>
+            <span>{formatPrice(priceVal, "USD")} x {t("listingDetailNightsCount", { count: nights })}</span>
             <span>{formatPrice(subtotal, "USD")}</span>
           </div>
           <div className="flex justify-between text-neutral-6000 dark:text-neutral-300">
-            <span>Service charge</span>
+            <span>{t("listingDetailServiceCharge")}</span>
             <span>{formatPrice(0, "USD")}</span>
           </div>
           <div className="border-b border-neutral-200 dark:border-neutral-700"></div>
           <div className="flex justify-between font-semibold">
-            <span>Total</span>
+            <span>{t("listingDetailTotal")}</span>
             <span>{formatPrice(total, "USD")}</span>
           </div>
         </div>
@@ -1035,23 +1042,23 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
           {checkingAvailability ? (
             <div className="flex items-center justify-center space-x-2 py-1 text-neutral-500">
               <div className="animate-spin rounded-full h-4 w-4 border-2 border-primary-6000 border-t-transparent"></div>
-              <span>Checking availability...</span>
+              <span>{t("listingDetailCheckingAvailability")}</span>
             </div>
           ) : (() => {
             const maxAvailable = hotelRoomData ? Math.min(hotelRoomData.available_rooms, availableRooms.length) : availableRooms.length;
             return (
               <div className="space-y-3">
                 <div className="flex justify-between items-center text-green-600 font-semibold">
-                  <span>✓ Available</span>
+                  <span>{t("listingDetailAvailableStatus")}</span>
                   <span className="bg-green-50 dark:bg-green-900/20 text-xs px-2.5 py-1 rounded-lg">
-                    {maxAvailable} rooms ready
+                    {t("listingDetailRoomsReady", { count: maxAvailable })}
                   </span>
                 </div>
 
                 {allRoomsOfCategory.length > 0 && (
                   <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 space-y-2 mt-2">
                     <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                      Please select a room:
+                      {t("listingDetailSelectRoomPrompt")}
                     </span>
                     <div className="max-h-72 overflow-y-auto overscroll-contain space-y-2 pr-2">
                       {allRoomsOfCategory.map((room) => {
@@ -1076,21 +1083,15 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                               />
                               <div className="text-sm">
                                 <div className="font-semibold text-neutral-800 dark:text-neutral-200">
-                                  Room {room.room_number} (Floor {room.floor})
+                                  {t("listingDetailRoomLabel", { number: room.room_number })} ({t("listingDetailFloorLabel", { floor: room.floor })})
                                   {isUnavailableForDates && (
                                     <span className="ml-2 text-[10px] font-semibold text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-red-200">
-                                      Fully booked
+                                      {t("listingDetailFullyBooked")}
                                     </span>
                                   )}
                                 </div>
                                 <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                                  {room.notes === 'SINGLE' ? 'Single' : 'Double'} - Status: {
-                                    room.status === 'AVAILABLE' ? 'AVAILABLE' :
-                                    room.status === 'IN_USE' ? 'IN_USE' :
-                                    room.status === 'DIRTY' ? 'DIRTY' :
-                                    room.status === 'CLEANING' ? 'CLEANING' :
-                                    room.status === 'MAINTENANCE' ? 'MAINTENANCE' : room.status
-                                  }
+                                  {room.notes === 'SINGLE' ? t("listingDetailRoomSingle") : t("listingDetailRoomDouble")} - {t("listingDetailRoomStatusLabel")}: {formatRoomStatus(room.status)}
                                 </div>
                               </div>
                             </div>
@@ -1114,7 +1115,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                 disabled 
                 className="w-full py-3 bg-neutral-100 dark:bg-neutral-800 text-neutral-400 dark:text-neutral-500 rounded-3xl font-semibold cursor-not-allowed text-center text-sm"
               >
-                Please select check-in/check-out dates
+                {t("listingDetailSelectDatesBtn")}
               </button>
             );
           }
@@ -1126,7 +1127,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                 disabled 
                 className="w-full py-3 bg-neutral-100 dark:bg-neutral-800 text-neutral-400 dark:text-neutral-500 rounded-3xl font-semibold cursor-not-allowed text-center text-sm"
               >
-                Please select a room
+                {t("listingDetailSelectRoomBtn")}
               </button>
             );
           }
@@ -1140,14 +1141,14 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                 disabled 
                 className="w-full py-3 bg-red-100 dark:bg-red-900/30 text-red-500 dark:text-red-400 rounded-3xl font-semibold cursor-not-allowed text-center text-sm"
               >
-                Room is fully booked for the selected dates
+                {t("listingDetailRoomUnavailableBtn")}
               </button>
             );
           }
 
           return (
             <ButtonPrimary href={`/checkout?title=${encodeURIComponent(titleParam)}&price=${encodeURIComponent(priceParam)}&img=${encodeURIComponent(imgParam)}&category=${encodeURIComponent(categoryParam)}&address=${encodeURIComponent(addressParam)}&beds=${bedsParam}&checkIn=${startDate.toISOString().split('T')[0]}&checkOut=${endDate.toISOString().split('T')[0]}&adults=${guests.guestAdults}&children=${guests.guestChildren}&infants=${guests.guestInfants}&roomId=${selectedRoomId}` as any}>
-              Reserve
+              {t("listingDetailReserve")}
             </ButtonPrimary>
           );
         })()}
@@ -1204,7 +1205,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
           >
             <Squares2X2Icon className="w-5 h-5" />
             <span className="ml-2 text-neutral-800 text-sm font-medium">
-              Show all photos
+              {t("listingDetailShowAllPhotos")}
             </span>
           </button>
         </div>

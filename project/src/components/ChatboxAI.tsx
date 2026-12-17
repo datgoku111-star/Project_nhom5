@@ -65,10 +65,10 @@ export default function ChatboxAI() {
     setLoading(true);
 
     try {
-      // Map history to match api requirements
-      const history = messages.map(m => ({
+      // Map history excluding the initial assistant greeting at index 0
+      const history = messages.slice(1).map((m) => ({
         role: m.role,
-        text: m.text
+        text: m.text,
       }));
 
       const res = await fetch("/api/chat", {
@@ -76,18 +76,22 @@ export default function ChatboxAI() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: userText,
-          history: history.slice(0, -1), // Exclude the greeting
+          history,
           language,
         }),
       });
 
-      if (!res.ok) throw new Error("API failed");
+      if (!res.ok) throw new Error(`API failed with status ${res.status}`);
 
       const data = await res.json();
+      const replyText =
+        typeof data?.reply === "string" && data.reply.trim()
+          ? data.reply
+          : t("chatConnectionError");
 
-      setMessages((prev) => [...prev, { role: "assistant", text: data.reply }]);
+      setMessages((prev) => [...prev, { role: "assistant", text: replyText }]);
       
-      if (data.triggerForm) {
+      if (data?.triggerForm) {
         setShowForm(true);
       }
     } catch (err) {
@@ -192,7 +196,7 @@ export default function ChatboxAI() {
                       ? "bg-blue-600 text-white rounded-tr-none" 
                       : "bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 border border-neutral-100 dark:border-neutral-700/30 rounded-tl-none shadow-sm"
                   }`}>
-                    {msg.text.split("\n").map((line, lIdx) => (
+                    {String(msg.text || "").split("\n").map((line, lIdx) => (
                       <p key={lIdx}>{line}</p>
                     ))}
                   </div>

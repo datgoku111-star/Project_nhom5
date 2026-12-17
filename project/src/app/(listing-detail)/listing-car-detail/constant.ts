@@ -34,28 +34,23 @@ export const PHOTOS: string[] = [
 ];
 
 export const includes_demo = [
-  { name: "Free cancellation up to 48 hours before pick-up" },
-  { name: "Collision Damage Waiver with $214 deductible" },
-  { name: "Theft Protection with $19,999 excess" },
-  { name: "Unlimited mileage" },
-  {
-    name: "Car interiors and exteriors cleaned with disinfectant before pick-up",
-  },
-  { name: "Masks are required at the pick-up location" },
+  { nameKey: "carIncludeCancel" },
+  { nameKey: "carIncludeCdw" },
+  { nameKey: "carIncludeTheft" },
+  { nameKey: "carIncludeMileage" },
+  { nameKey: "carIncludeSanitized" },
+  { nameKey: "carIncludeMasks" },
 ];
 
 export const Amenities_demos = [
-  { name: "59 MPG Combined, 58 City/60 Hwy", icon: carUtilities1 },
-  {
-    name: "Forward Collision-Avoidance Assist with Pedestrian Detection (FCA-Ped)",
-    icon: carUtilities2,
-  },
-  { name: "139-hp gas/electric combined", icon: carUtilities3 },
-  { name: "Proximity Key with push button start", icon: carUtilities4 },
-  { name: "8-inch color touchscreen display audio", icon: carUtilities5 },
-  { name: "Smart Cruise Control with Stop & Go (SCC)", icon: carUtilities6 },
-  { name: "LED Daytime Running Lights (DRL)", icon: carUtilities7 },
-  { name: "Blind-Spot Collision Warning (BCW)", icon: carUtilities8 },
+  { nameKey: "carAmenityMpg", icon: carUtilities1 },
+  { nameKey: "carAmenityFca", icon: carUtilities2 },
+  { nameKey: "carAmenityPower", icon: carUtilities3 },
+  { nameKey: "carAmenityKey", icon: carUtilities4 },
+  { nameKey: "carAmenityTouchscreen", icon: carUtilities5 },
+  { nameKey: "carAmenityCruise", icon: carUtilities6 },
+  { nameKey: "carAmenityLed", icon: carUtilities7 },
+  { nameKey: "carAmenityBlindSpot", icon: carUtilities8 },
 ];
 
 export const imageGallery: ListingGalleryImage[] = [...PHOTOS].map(

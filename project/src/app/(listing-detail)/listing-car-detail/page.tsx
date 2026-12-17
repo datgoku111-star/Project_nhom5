@@ -17,6 +17,7 @@ import Image from "next/image";
 import { Amenities_demos, includes_demo, PHOTOS } from "./constant";
 import LikeSaveBtns from "@/components/LikeSaveBtns";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTranslation } from "react-i18next";
 import SectionDateRange from "../SectionDateRange";
 import RentalCarDatesRangeInput from "./RentalCarDatesRangeInput";
 import { Route } from "next";
@@ -26,6 +27,9 @@ export interface ListingCarDetailPageProps {}
 
 const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
   const { formatPrice } = useCurrency();
+  const { t, i18n } = useTranslation();
+  const isEnglish = i18n.resolvedLanguage === "en";
+  const dateLocale = isEnglish ? "en-US" : "vi-VN";
   // USE STATE
   const [startDate, setStartDate] = useState<Date | null>(new Date());
   const [endDate, setEndDate] = useState<Date | null>(new Date(Date.now() + 5 * 24 * 60 * 60 * 1000));
@@ -103,24 +107,24 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
 
   const handleConfirmCarBooking = async () => {
     if (!user) {
-      alert("Vui lòng đăng nhập để thuê xe!");
+      alert(t("listingDetailCarLoginAlert"));
       router.push("/hsrm-login" as any);
       return;
     }
     if (!selectedBookingId) {
-      alert("Bạn cần phải có một phòng đặt đang hoạt động (Đã xác nhận hoặc Đang ở) để sử dụng dịch vụ thuê xe!");
+      alert(t("listingDetailCarNeedBookingAlert"));
       return;
     }
     if (!gplxFileName && !gplxFile) {
-      alert("Bạn phải có GPLX để thuê xe.");
+      alert(t("listingDetailCarGplxAlert"));
       return;
     }
     if (!gplxCccd.trim()) {
-      alert("Vui lòng nhập số CCCD trên GPLX của bạn!");
+      alert(t("listingDetailCarCccdAlert"));
       return;
     }
     if (!startDate || !endDate) {
-      alert("Vui lòng chọn thời gian nhận xe và trả xe!");
+      alert(t("listingDetailCarDatesAlert"));
       return;
     }
 
@@ -142,13 +146,13 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
 
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.error || "Đặt xe thất bại.");
+        throw new Error(err.error || t("listingDetailCarBookingFail"));
       }
 
-      alert("🎉 Yêu cầu thuê xe đã được gửi! Lễ tân sẽ đối chiếu CCCD và phê duyệt sớm nhất. Bạn có thể kiểm tra trạng thái trong mục My Bookings.");
+      alert(t("listingDetailCarBookingSuccess"));
       router.push("/bookings" as any);
     } catch (err: any) {
-      alert(err.message || "Đã xảy ra lỗi khi đăng ký thuê xe.");
+      alert(err.message || t("listingDetailCarBookingError"));
     } finally {
       setBookingLoading(false);
     }
@@ -171,11 +175,11 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
 
   const handleSubmitFeedback = async () => {
     if (!user) {
-      alert("Vui lòng đăng nhập để gửi nhận xét!");
+      alert(t("listingDetailLoginToComment"));
       return;
     }
     if (!commentInput.trim()) {
-      alert("Vui lòng nhập nội dung nhận xét!");
+      alert(t("listingDetailCommentRequired"));
       return;
     }
 
@@ -193,14 +197,14 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
 
       if (!res.ok) {
         const errData = await res.json();
-        throw new Error(errData.error || "Gửi nhận xét thất bại.");
+        throw new Error(errData.error || t("listingDetailCommentSubmitError"));
       }
 
       const newFeedback = await res.json();
       setFeedbacks((prev) => [newFeedback, ...prev]);
       setCommentInput("");
     } catch (err: any) {
-      alert(err.message || "Đã xảy ra lỗi khi gửi nhận xét.");
+      alert(err.message || t("listingDetailCommentGeneralError"));
     } finally {
       setSubmitLoading(false);
     }
@@ -223,11 +227,14 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
   };
 
   const renderSection1 = () => {
+    const localizedGearshift = gearshiftParam.toLowerCase().includes("manual")
+      ? t("listingDetailCarManualGearbox")
+      : t("listingDetailCarAutoGearbox");
     return (
       <div className="listingSection__wrap !space-y-6">
         {/* 1 */}
         <div className="flex justify-between items-center">
-          <Badge color="pink" name="Car Rental" />
+          <Badge color="pink" name={t("listingDetailCarRentalBadge")} />
           <LikeSaveBtns />
         </div>
 
@@ -250,7 +257,7 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
         <div className="flex items-center">
           <Avatar hasChecked sizeClass="h-10 w-10" radius="rounded-full" imgUrl={currentCar?.author?.avatar} />
           <span className="ml-2.5 text-neutral-500 dark:text-neutral-400">
-            Car owner{" "}
+            {t("listingDetailCarOwnerLabel")}{" "}
             <span className="text-neutral-900 dark:text-neutral-200 font-medium">
               {currentCar?.author?.displayName || "Kevin Francis"}
             </span>
@@ -264,15 +271,15 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
         <div className="flex items-center justify-between xl:justify-start space-x-8 xl:space-x-12 text-sm text-neutral-700 dark:text-neutral-300">
           <div className="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 text-center sm:text-left sm:space-x-3 ">
             <i className="las la-user-friends text-2xl"></i>
-            <span className="">{seatsParam} seats</span>
+            <span className="">{t("listingDetailCarSeats", { count: Number(seatsParam) || 4 })}</span>
           </div>
           <div className="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 text-center sm:text-left sm:space-x-3 ">
             <i className="las la-dharmachakra text-2xl"></i>
-            <span className=""> {gearshiftParam}</span>
+            <span className=""> {localizedGearshift}</span>
           </div>
           <div className="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 text-center sm:text-left sm:space-x-3 ">
             <i className="las la-suitcase text-2xl"></i>
-            <span className=""> 2 bags</span>
+            <span className=""> {t("listingDetailCarBags")}</span>
           </div>
         </div>
       </div>
@@ -285,22 +292,22 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
       <div className="listingSection__wrap">
         <div>
           <h2 className="text-2xl font-semibold">
-            Vehicle parameters & utilities{" "}
+            {t("listingDetailCarUtilitiesTitle")}
           </h2>
           <span className="block mt-2 text-neutral-500 dark:text-neutral-400">
-            Questions are at the heart of making things great.
+            {t("listingDetailCarUtilitiesSub")}
           </span>
         </div>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
         {/* 6 */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-y-6 gap-x-10 text-sm text-neutral-700 dark:text-neutral-300 ">
           {/* TIEN ICH 1 */}
-          {Amenities_demos.map((item, index) => (
-            <div key={index} className="flex items-center space-x-4 ">
+          {Amenities_demos.map((item) => (
+            <div key={item.nameKey} className="flex items-center space-x-4 ">
               <div className="w-10 flex-shrink-0">
                 <Image src={item.icon} alt="" />
               </div>
-              <span>{item.name}</span>
+              <span>{t(item.nameKey)}</span>
             </div>
           ))}
         </div>
@@ -309,10 +316,13 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
   };
 
   const renderSection2 = () => {
-    const desc = currentCar?.description || `Until the all-new ${titleParam} hits the dealer showrooms you can check it out in our Showroom Walkaround video. Watch the video and join our product specialist as he gives you an up-close look of our latest vehicle.`;
+    const desc =
+      (!isEnglish && currentCar?.description_vi) ||
+      (isEnglish && currentCar?.description) ||
+      t("carDescFallback", { title: titleParam });
     return (
       <div className="listingSection__wrap">
-        <h2 className="text-2xl font-semibold">Car descriptions</h2>
+        <h2 className="text-2xl font-semibold">{t("listingDetailCarDescriptionTitle")}</h2>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
         <div className="text-neutral-6000 dark:text-neutral-300">
           <p className="whitespace-pre-line">
@@ -327,9 +337,9 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
     return (
       <div className="listingSection__wrap">
         <div>
-          <h2 className="text-2xl font-semibold">Include </h2>
+          <h2 className="text-2xl font-semibold">{t("listingDetailIncludeTitle")}</h2>
           <span className="block mt-2 text-neutral-500 dark:text-neutral-400">
-            Included in the price
+            {t("listingDetailIncludedInPrice")}
           </span>
         </div>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
@@ -338,9 +348,9 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
           {includes_demo
             .filter((_, i) => i < 12)
             .map((item) => (
-              <div key={item.name} className="flex items-center space-x-3">
+              <div key={item.nameKey} className="flex items-center space-x-3">
                 <i className="las la-check-circle text-2xl"></i>
-                <span>{item.name}</span>
+                <span>{t(item.nameKey)}</span>
               </div>
             ))}
         </div>
@@ -352,7 +362,7 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
     return (
       <div className="listingSection__wrap">
         {/* HEADING */}
-        <h2 className="text-2xl font-semibold">Car Owner</h2>
+        <h2 className="text-2xl font-semibold">{t("listingDetailCarOwnerTitle")}</h2>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
 
         {/* host */}
@@ -371,14 +381,14 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
             <div className="mt-1.5 flex items-center text-sm text-neutral-500 dark:text-neutral-400">
               <StartRating />
               <span className="mx-2">·</span>
-              <span> {currentCar?.author?.count || 12} places</span>
+              <span> {t("listingDetailPlacesCount", { count: currentCar?.author?.count || 12 })}</span>
             </div>
           </div>
         </div>
 
         {/* desc */}
         <span className="block text-neutral-6000 dark:text-neutral-300">
-          {currentCar?.author?.desc || "Providing lake views, The Symphony 9 Tam Coc in Ninh Binh provides accommodation, an outdoor swimming pool, a bar, a shared lounge, a garden and barbecue facilities..."}
+          {t("listingDetailHostDesc")}
         </span>
 
         {/* info */}
@@ -398,7 +408,7 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
                 d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
               />
             </svg>
-            <span>Joined in March 2016</span>
+            <span>{t("listingDetailJoinedDate")}</span>
           </div>
           <div className="flex items-center space-x-3">
             <svg
@@ -415,7 +425,7 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
                 d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"
               />
             </svg>
-            <span>Response rate - 100%</span>
+            <span>{t("listingDetailResponseRate")}</span>
           </div>
           <div className="flex items-center space-x-3">
             <svg
@@ -433,14 +443,14 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
               />
             </svg>
 
-            <span>Fast response - within a few hours</span>
+            <span>{t("listingDetailFastResponse")}</span>
           </div>
         </div>
 
         {/* == */}
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
         <div>
-          <ButtonSecondary href="/author">See host profile</ButtonSecondary>
+          <ButtonSecondary href="/author">{t("listingDetailSeeHostProfile")}</ButtonSecondary>
         </div>
       </div>
     );
@@ -450,7 +460,7 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
     return (
       <div className="listingSection__wrap">
         {/* HEADING */}
-        <h2 className="text-2xl font-semibold">Reviews ({feedbacks.length} reviews)</h2>
+        <h2 className="text-2xl font-semibold">{t("listingDetailReviewsTitle", { count: feedbacks.length })}</h2>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
 
         {/* Content */}
@@ -466,7 +476,7 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
               fontClass=""
               sizeClass="h-16 px-4 py-3"
               rounded="rounded-3xl"
-              placeholder={user ? "Share your thoughts ..." : "Đăng nhập để viết đánh giá..."}
+              placeholder={user ? t("listingDetailShareThoughts") : t("listingDetailLoginToReview")}
               value={commentInput}
               onChange={(e) => setCommentInput(e.target.value)}
               disabled={!user || submitLoading}
@@ -490,9 +500,9 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
                 key={item.id}
                 className="py-8"
                 data={{
-                  name: item.user?.full_name || item.user?.email?.split("@")[0] || "Người dùng",
+                  name: item.user?.full_name || item.user?.email?.split("@")[0] || t("accountMenuUser"),
                   avatar: "",
-                  date: new Date(item.created_at).toLocaleDateString("vi-VN", {
+                  date: new Date(item.created_at).toLocaleDateString(dateLocale, {
                     day: "numeric",
                     month: "long",
                     year: "numeric"
@@ -503,7 +513,7 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
               />
             ))
           ) : (
-            <p className="text-neutral-500 dark:text-neutral-400 py-8 text-sm">Chưa có đánh giá nào. Hãy là người đầu tiên chia sẻ cảm nghĩ của bạn!</p>
+            <p className="text-neutral-500 dark:text-neutral-400 py-8 text-sm">{t("listingDetailNoReviewsYet")}</p>
           )}
         </div>
       </div>
@@ -511,13 +521,14 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
   };
 
   const renderSection7 = () => {
+    const carAddr = currentCar?.address || "Hanoi, Vietnam";
     return (
       <div className="listingSection__wrap">
         {/* HEADING */}
         <div>
-          <h2 className="text-2xl font-semibold">Location</h2>
+          <h2 className="text-2xl font-semibold">{t("listingDetailLocation")}</h2>
           <span className="block mt-2 text-neutral-500 dark:text-neutral-400">
-            {currentCar?.address || "Tokyo, Japan"}
+            {carAddr}
           </span>
         </div>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700" />
@@ -531,7 +542,7 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
               loading="lazy"
               allowFullScreen
               referrerPolicy="no-referrer-when-downgrade"
-              src="https://www.google.com/maps/embed/v1/place?key=AIzaSyAGVJfZMAKYfZ71nzL_v5i3LjTTWnCYwTY&q=Eiffel+Tower,Paris+France"
+              src={`https://maps.google.com/maps?q=${encodeURIComponent(carAddr)}&output=embed`}
             ></iframe>
           </div>
         </div>
@@ -543,24 +554,23 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
     return (
       <div className="listingSection__wrap">
         {/* HEADING */}
-        <h2 className="text-2xl font-semibold">Things to know</h2>
+        <h2 className="text-2xl font-semibold">{t("listingDetailThingsToKnow")}</h2>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700" />
 
         {/* CONTENT */}
         <div>
-          <h4 className="text-lg font-semibold">Cancellation policy</h4>
+          <h4 className="text-lg font-semibold">{t("listingDetailCancellationPolicy")}</h4>
           <span className="block mt-3 text-neutral-500 dark:text-neutral-400">
-            Lock in this fantastic price today, cancel free of charge anytime.
-            Reserve now and pay at pick-up.
+            {t("listingDetailCarCancelText")}
           </span>
         </div>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700" />
 
         {/* CONTENT */}
         <div>
-          <h4 className="text-lg font-semibold">Special Note</h4>
+          <h4 className="text-lg font-semibold">{t("listingDetailSpecialNote")}</h4>
           <span className="block mt-3 text-neutral-500 dark:text-neutral-400">
-            This {titleParam} is fully cleaned and sanitized before every rental. It is equipped with advanced safety features and premium amenities to ensure your absolute comfort and security during the trip.
+            {t("listingDetailCarSpecialNote", { title: titleParam })}
           </span>
         </div>
       </div>
@@ -575,7 +585,7 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
           <span className="text-3xl font-semibold">
             {formatPrice(priceParam, "USD")}
             <span className="ml-1 text-base font-normal text-neutral-500 dark:text-neutral-400">
-              /day
+              {t("listingDetailPerDay")}
             </span>
           </span>
           <StartRating />
@@ -598,7 +608,7 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
         {/* ROOM SELECTION LINK */}
         <div className="flex flex-col space-y-2">
           <label className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
-            Chọn phòng lưu trú liên kết:
+            {t("listingDetailCarLinkBookingLabel")}
           </label>
           {activeBookings.length > 0 ? (
             <select
@@ -608,13 +618,13 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
             >
               {activeBookings.map((b) => (
                 <option key={b.id} value={b.id}>
-                  Phòng {b.room?.room_number} ({new Date(b.check_in_date).toLocaleDateString("vi-VN")} - {new Date(b.check_out_date).toLocaleDateString("vi-VN")})
+                  {t("listingDetailRoomLabel", { number: b.room?.room_number })} ({new Date(b.check_in_date).toLocaleDateString(dateLocale)} - {new Date(b.check_out_date).toLocaleDateString(dateLocale)})
                 </option>
               ))}
             </select>
           ) : (
             <div className="p-3 bg-red-50 dark:bg-red-950/20 border border-red-100 dark:border-red-900 rounded-2xl text-xs text-red-600 dark:text-red-400 font-semibold leading-relaxed">
-              ⚠️ Bạn cần có phòng đặt hoạt động (Đã xác nhận hoặc Đang lưu trú) tại khách sạn để đăng ký thuê xe!
+              {t("listingDetailCarNeedBookingAlert")}
             </div>
           )}
         </div>
@@ -622,7 +632,7 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
         {/* GPLX UPLOAD */}
         <div className="flex flex-col space-y-2 border-t border-neutral-100 dark:border-neutral-800 pt-4">
           <label className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
-            Tải lên GPLX (Bắt buộc):
+            {t("listingDetailCarUploadGplxLabel")}
           </label>
           <div className="flex items-center space-x-2">
             <input
@@ -678,10 +688,10 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
               htmlFor="gplx-file-picker"
               className="cursor-pointer px-4 py-2.5 bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-xl hover:bg-neutral-200 dark:hover:bg-neutral-700 text-xs font-bold transition-all whitespace-nowrap shadow-sm border border-neutral-200 dark:border-neutral-700"
             >
-              📁 Chọn ảnh GPLX
+              {t("listingDetailCarChooseGplxBtn")}
             </label>
             <span className="text-xs text-neutral-500 dark:text-neutral-400 truncate max-w-[170px]" title={gplxFileName}>
-              {gplxFileName || "Chưa tải lên file"}
+              {gplxFileName || t("listingDetailCarNoFile")}
             </span>
           </div>
         </div>
@@ -689,13 +699,13 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
         {/* CCCD INPUT */}
         <div className="flex flex-col space-y-2">
           <label className="text-sm font-bold text-neutral-700 dark:text-neutral-300">
-            Số CCCD ghi trên GPLX:
+            {t("listingDetailCarCccdLabel")}
           </label>
           <input
             type="text"
             value={gplxCccd}
             onChange={(e) => setGplxCccd(e.target.value)}
-            placeholder="Nhập 12 số căn cước"
+            placeholder={t("listingDetailCarCccdPlaceholder")}
             maxLength={12}
             className="w-full text-sm rounded-2xl border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 focus:ring-primary-500 focus:border-primary-500 py-2.5 px-4"
           />
@@ -704,16 +714,16 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
         {/* SUM */}
         <div className="flex flex-col space-y-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
           <div className="flex justify-between text-sm text-neutral-6000 dark:text-neutral-300 font-medium">
-            <span>{formatPrice(priceParam, "USD")} x {daysCount} ngày</span>
+            <span>{formatPrice(priceParam, "USD")} x {t("listingDetailDaysCount", { count: daysCount })}</span>
             <span>{formatPrice(priceParam * daysCount, "USD")}</span>
           </div>
           <div className="flex justify-between text-sm text-neutral-500 font-medium">
-            <span>Bảo hiểm & Phí dịch vụ:</span>
+            <span>{t("listingDetailCarInsuranceFee")}</span>
             <span>{formatPrice(15, "USD")}</span>
           </div>
           <div className="border-b border-neutral-100 dark:border-neutral-800"></div>
           <div className="flex justify-between font-bold text-base text-neutral-900 dark:text-white">
-            <span>Tổng cộng:</span>
+            <span>{t("listingDetailTotal")}:</span>
             <span>{formatPrice(priceParam * daysCount + 15, "USD")}</span>
           </div>
         </div>
@@ -725,17 +735,23 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
           disabled={bookingLoading}
           className="w-full h-12 text-sm font-extrabold shadow-lg"
         >
-          Xác nhận thuê xe
+          {t("listingDetailCarConfirmBtn")}
         </ButtonPrimary>
       </div>
     );
   };
 
   const renderSidebarDetail = () => {
+    const startLabel = startDate
+      ? startDate.toLocaleDateString(dateLocale, { weekday: "long", month: "long", day: "numeric" })
+      : "—";
+    const endLabel = endDate
+      ? endDate.toLocaleDateString(dateLocale, { weekday: "long", month: "long", day: "numeric" })
+      : "—";
     return (
       <div className="listingSection__wrap lg:shadow-xl">
         <span className="text-2xl font-semibold block">
-          Pick up and drop off
+          {t("listingDetailCarPickupDropoff")}
         </span>
         <div className="mt-8 flex">
           <div className="flex-shrink-0 flex flex-col items-center py-2">
@@ -746,18 +762,18 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
           <div className="ml-4 space-y-14 text-sm">
             <div className="flex flex-col space-y-2">
               <span className=" text-neutral-500 dark:text-neutral-400">
-                Monday, August 12 · 10:00
+                {startLabel} · 10:00
               </span>
               <span className=" font-semibold">
-                Saint Petersburg City Center
+                {t("listingDetailCarPickupPoint")}
               </span>
             </div>
             <div className="flex flex-col space-y-2">
               <span className=" text-neutral-500 dark:text-neutral-400">
-                Monday, August 16 · 10:00
+                {endLabel} · 10:00
               </span>
               <span className=" font-semibold">
-                Saint Petersburg City Center
+                {t("listingDetailCarPickupPoint")}
               </span>
             </div>
           </div>
@@ -836,7 +852,7 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
             <Squares2X2Icon className="h-5 w-5" />
 
             <span className="ml-2 text-neutral-800 text-sm font-medium">
-              Show all photos
+              {t("listingDetailShowAllPhotos")}
             </span>
           </div>
         </div>
