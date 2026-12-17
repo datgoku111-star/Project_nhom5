@@ -45,6 +45,12 @@ export interface PostDataType {
   title: string;
   featuredImage: StaticImageData | string;
   desc?: string;
+  content?: {
+    intro: string;
+    sections: { heading: string; paragraphs: string[] }[];
+    quote: string;
+    takeaways: string[];
+  };
   commentCount: number;
   viewdCount: number;
   readingTime: number;

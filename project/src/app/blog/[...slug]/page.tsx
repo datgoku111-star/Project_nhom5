@@ -15,48 +15,56 @@ import { Route } from "@/routers/types";
 
 const Page = ({
   params,
-  searchParams,
 }: {
-  params: { stepIndex: string };
+  params: { slug?: string[] };
   searchParams?: { [key: string]: string | string[] | undefined };
 }) => {
+  const slugId = params?.slug?.[0];
+  const currentPost =
+    DEMO_POSTS.find((p) => String(p.id) === slugId) || DEMO_POSTS[0];
+  const primaryCategory = currentPost.categories?.[0];
+
   const renderHeader = () => {
     return (
       <header className="container rounded-xl">
         <div className="max-w-screen-md mx-auto space-y-5">
-          <Badge href="/blog" color="purple" name="Traveler" />
+          <Badge
+            href={(primaryCategory?.href || "/blog") as Route}
+            color="purple"
+            name={primaryCategory?.name || "Traveler"}
+          />
           <h1
             className=" text-neutral-900 font-semibold text-3xl md:text-4xl md:!leading-[120%] lg:text-4xl dark:text-neutral-100 max-w-4xl "
-            title="Quiet ingenuity: 120,000 lunches and counting"
+            title={currentPost.title}
           >
-            Keep up the spirit of the desire to travel around the world
+            {currentPost.title}
           </h1>
           <span className="block text-base text-neutral-500 md:text-lg dark:text-neutral-400 pb-1">
-            We’re an online magazine dedicated to covering the best in
-            international product design. We started as a little blog back in
-            2002 covering student work and over time
+            {currentPost.desc}
           </span>
 
           <div className="w-full border-b border-neutral-100 dark:border-neutral-800"></div>
           <div className="flex flex-col items-baseline sm:flex-row sm:justify-between">
             <div className="nc-PostMeta2 flex items-center flex-wrap text-neutral-700 text-left dark:text-neutral-200 text-sm leading-none flex-shrink-0">
               <Avatar
+                imgUrl={currentPost.author?.avatar}
+                userName={currentPost.author?.displayName}
                 containerClassName="flex-shrink-0"
                 sizeClass="w-8 h-8 sm:h-11 sm:w-11 "
               />
               <div className="ml-3">
                 <div className="flex items-center">
                   <a className="block font-semibold" href="/">
-                    Fones Mimi
+                    {currentPost.author?.displayName || "Ban biên tập"}
                   </a>
                 </div>
                 <div className="text-xs mt-[6px]">
                   <span className="text-neutral-700 dark:text-neutral-300">
-                    May 20, 2021
+                    {currentPost.date}
                   </span>
                   <span className="mx-2 font-semibold">·</span>
                   <span className="text-neutral-700 dark:text-neutral-300">
-                    6 min read
+                    {currentPost.readingTime} min read
                   </span>
                 </div>
               </div>
@@ -71,90 +79,50 @@ const Page = ({
   };
 
   const renderContent = () => {
+    const content = currentPost.content;
     return (
       <div
         id="single-entry-content"
         className="prose dark:prose-invert prose-sm !max-w-screen-md sm:prose lg:prose-lg mx-auto dark:prose-dark"
       >
-        <p>
-          Lorem ipsum dolor, sit amet consectetur adipisicing elit. Iure vel
-          officiis ipsum placeat itaque neque dolorem modi perspiciatis dolor
-          distinctio veritatis sapiente, minima corrupti dolores necessitatibus
-          suscipit accusantium dignissimos culpa cumque.
-        </p>
-        <p>
-          It is a long established fact that a <strong>reader</strong> will be
-          distracted by the readable content of a page when looking at its{" "}
-          <strong>layout</strong>. The point of using Lorem Ipsum is that it has
-          a more-or-less normal{" "}
-          <a href="/#" target="_blank" rel="noopener noreferrer">
-            distribution of letters.
-          </a>{" "}
-        </p>
-        <ol>
-          <li>We want everything to look good out of the box.</li>
-          <li>
-            {` Really just the first reason, that's the whole point of the plugin.`}
-          </li>
-          <li>
-            {`   Here's a third pretend reason though a list with three items looks
-            more realistic than a list with two items.`}
-          </li>
-        </ol>
-        <h3>Typography should be easy</h3>
-        <p>
-          {`So that's a header for you — with any luck if we've done our job
-          correctly that will look pretty reasonable.`}
-        </p>
-        <p>Something a wise person once told me about typography is:</p>
-        <blockquote>
-          <p>
-            {` Typography is pretty important if you don't want your stuff to look
-            like trash. Make it good then it won't be bad.`}
-          </p>
-        </blockquote>
-        <p>
-          {`        It's probably important that images look okay here by default as well:`}
-        </p>
+        <p>{content?.intro || currentPost.desc}</p>
+
+        {content?.sections.map((section, idx) => (
+          <React.Fragment key={idx}>
+            <h3>{section.heading}</h3>
+            {section.paragraphs.map((paragraph, pIdx) => (
+              <p key={pIdx}>{paragraph}</p>
+            ))}
+          </React.Fragment>
+        ))}
+
+        {content?.quote && (
+          <blockquote>
+            <p>{content.quote}</p>
+          </blockquote>
+        )}
+
         <figure>
-          <Image src={travelhero2Image} alt="blog" className="rounded-2xl" />
-          <figcaption>
-            Lorem ipsum dolor, sit amet consectetur adipisicing elit. Iure vel
-            officiis ipsum placeat itaque neque dolorem modi perspiciatis dolor
-            distinctio veritatis sapiente
-          </figcaption>
+          <Image
+            src={currentPost.featuredImage || travelhero2Image}
+            alt={currentPost.title}
+            width={1260}
+            height={750}
+            className="rounded-2xl w-full object-cover"
+          />
+          <figcaption>{currentPost.title}</figcaption>
         </figure>
-        <p>
-          {` Now I'm going to show you an example of an unordered list to make sure
-          that looks good, too:`}
-        </p>
-        <ul>
-          <li>So here is the first item in this list.</li>
-          <li>{`In this example we're keeping the items short.`}</li>
-          <li>{`Later, we'll use longer, more complex list items.`}</li>
-        </ul>
-        <p>{`And that's the end of this section.`}</p>
-        <h2>Code should look okay by default.</h2>
-        <p>
-          I think most people are going to use{" "}
-          <a href="https://highlightjs.org/">highlight.js</a> or{" "}
-          <a href="https://prismjs.com/">Prism</a>{" "}
-          {`or something if they want to
-          style their code blocks but it wouldn't hurt to make them look`}{" "}
-          <em>okay</em> out of the box, even with no syntax highlighting.
-        </p>
-        <p>
-          {`   What I've written here is probably long enough, but adding this final
-          sentence can't hurt.`}
-        </p>
 
-        <p>Hopefully that looks good enough to you.</p>
-        <h3>We still need to think about stacked headings though.</h3>
-
-        <p>
-          Phew, with any luck we have styled the headings above this text and
-          they look pretty good.
-        </p>
+        {content?.takeaways && (
+          <>
+            <h3>Điểm nổi bật</h3>
+            <ul>
+              {content.takeaways.map((item, idx) => (
+                <li key={idx}>{item}</li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     );
   };
@@ -188,18 +156,21 @@ const Page = ({
     return (
       <div className="max-w-screen-md mx-auto ">
         <div className="nc-SingleAuthor flex">
-          <Avatar sizeClass="w-11 h-11 md:w-24 md:h-24" />
+          <Avatar
+            imgUrl={currentPost.author?.avatar}
+            userName={currentPost.author?.displayName}
+            sizeClass="w-11 h-11 md:w-24 md:h-24"
+          />
           <div className="flex flex-col ml-3 max-w-lg sm:ml-5 space-y-1">
             <span className="text-xs text-neutral-400 uppercase tracking-wider">
               WRITEN BY
             </span>
             <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-200">
-              <a href="/">Fones Mimi</a>
+              <a href="/">{currentPost.author?.displayName || "Ban biên tập"}</a>
             </h2>
             <span className="text-sm text-neutral-500 sm:text-base dark:text-neutral-300">
-              There’s no stopping the tech giant. Apple now opens its 100th
-              store in China.There’s no stopping the tech giant.
-              <a className="text-primary-6000 font-medium ml-1" href="/">
+              {currentPost.author?.desc || currentPost.desc}
+              <a className="text-primary-6000 font-medium ml-1" href="/blog">
                 Readmore
               </a>
             </span>
@@ -291,7 +262,13 @@ const Page = ({
     <div className="nc-PageSingle pt-8 lg:pt-16 ">
       {renderHeader()}
       <div className="container my-10 sm:my-12 ">
-        <Image className="w-full rounded-xl" src={travelhero2Image} alt="" />
+        <Image
+          className="w-full max-h-[540px] object-cover rounded-xl"
+          src={currentPost.featuredImage || travelhero2Image}
+          alt={currentPost.title}
+          width={1260}
+          height={750}
+        />
       </div>
 
       <div className="nc-SingleContent container space-y-10">
@@ -307,7 +284,9 @@ const Page = ({
           <h2 className="text-3xl font-semibold">Related posts</h2>
           <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
             {/*  */}
-            {DEMO_POSTS.filter((_, i) => i < 4).map(renderPostRelated)}
+            {DEMO_POSTS.filter((p) => p.id !== currentPost.id)
+              .slice(0, 4)
+              .map(renderPostRelated)}
             {/*  */}
           </div>
         </div>
