@@ -55,7 +55,7 @@ const Page = ({
               <div className="ml-3">
                 <div className="flex items-center">
                   <a className="block font-semibold" href="/">
-                    {currentPost.author?.displayName || "Ban biên tập"}
+                    {currentPost.author?.displayName || "Editorial Team"}
                   </a>
                 </div>
                 <div className="text-xs mt-[6px]">
@@ -115,7 +115,7 @@ const Page = ({
 
         {content?.takeaways && (
           <>
-            <h3>Điểm nổi bật</h3>
+            <h3>Key Takeaways</h3>
             <ul>
               {content.takeaways.map((item, idx) => (
                 <li key={idx}>{item}</li>
@@ -166,7 +166,7 @@ const Page = ({
               WRITEN BY
             </span>
             <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-200">
-              <a href="/">{currentPost.author?.displayName || "Ban biên tập"}</a>
+              <a href="/">{currentPost.author?.displayName || "Editorial Team"}</a>
             </h2>
             <span className="text-sm text-neutral-500 sm:text-base dark:text-neutral-300">
               {currentPost.author?.desc || currentPost.desc}

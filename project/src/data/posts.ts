@@ -6,29 +6,29 @@ import { Route } from "@/routers/types";
 
 const POST_ANGLES = [
   {
-    focus: "trải nghiệm thực tế và những điểm nổi bật đáng chú ý",
-    quotePrefix: "Giá trị lớn nhất đến từ cách tiếp cận thực tế và bền vững",
-    takeawayLead: "Điểm nhấn cốt lõi",
+    focus: "practical insights and key highlights worth noting",
+    quotePrefix: "The greatest value comes from a practical and sustainable approach",
+    takeawayLead: "Key Highlight",
   },
   {
-    focus: "góc nhìn chuyên sâu từ đội ngũ biên tập và chuyên gia",
-    quotePrefix: "Sự khác biệt nằm ở chi tiết nhỏ và tính nhất quán",
-    takeawayLead: "Bài học rút ra",
+    focus: "in-depth perspectives from our editorial team and specialists",
+    quotePrefix: "What makes the difference is attention to detail and consistency",
+    takeawayLead: "Lesson Learned",
   },
   {
-    focus: "xu hướng mới đang định hình thói quen người dùng hiện đại",
-    quotePrefix: "Đổi mới hiệu quả luôn bắt đầu từ nhu cầu thật",
-    takeawayLead: "Xu hướng nổi bật",
+    focus: "emerging trends shaping modern user habits",
+    quotePrefix: "Meaningful innovation always starts from real-world needs",
+    takeawayLead: "Notable Trend",
   },
   {
-    focus: "kinh nghiệm triển khai và những lưu ý quan trọng cần biết",
-    quotePrefix: "Chuẩn bị kỹ lưỡng giúp tối ưu cả trải nghiệm lẫn chi phí",
-    takeawayLead: "Lưu ý thực hành",
+    focus: "hands-on experience and essential takeaways",
+    quotePrefix: "Thorough preparation helps optimize both experience and cost",
+    takeawayLead: "Practical Tip",
   },
   {
-    focus: "câu chuyện hậu trường và hành trình phát triển đầy cảm hứng",
-    quotePrefix: "Mỗi bước tiến đều được tạo nên từ sự kiên trì",
-    takeawayLead: "Thông điệp chính",
+    focus: "behind-the-scenes stories and an inspiring journey",
+    quotePrefix: "Every step forward is built on persistence and curiosity",
+    takeawayLead: "Main Takeaway",
   },
 ];
 
@@ -39,7 +39,7 @@ const DEMO_POSTS = __posts.map((post, index): PostDataType => {
     (id) => DEMO_CATEGORIES.filter((taxonomy) => taxonomy.id === id)[0]
   );
   const author = DEMO_AUTHORS.filter((user) => user.id === post.authorId)[0];
-  const categoryName = categories[0]?.name || "Tin tức";
+  const categoryName = categories[0]?.name || "News";
   const angle = POST_ANGLES[index % POST_ANGLES.length];
   const cleanTitle = post.title.trim();
 
@@ -49,28 +49,28 @@ const DEMO_POSTS = __posts.map((post, index): PostDataType => {
     author,
     categories: [categories[0]],
     content: {
-      intro: `Bài viết "${cleanTitle}" (chuyên mục ${categoryName}) tập trung phân tích ${angle.focus}. Nội dung được biên soạn bởi ${author?.displayName || "Ban biên tập"} vào ngày ${post.date}.`,
+      intro: `This article, "${cleanTitle}" (${categoryName}), explores ${angle.focus}. Written by ${author?.displayName || "Editorial Team"} on ${post.date}.`,
       sections: [
         {
-          heading: `Tổng quan về ${cleanTitle}`,
+          heading: `Overview: ${cleanTitle}`,
           paragraphs: [
-            `${post.desc} Trong bối cảnh hiện nay, chủ đề thuộc nhóm ${categoryName} đang nhận được nhiều sự quan tâm nhờ tác động trực tiếp đến trải nghiệm và hiệu quả sử dụng hằng ngày.`,
-            `Qua góc nhìn của ${author?.displayName || "tác giả"}, bài viết số #${post.index} làm rõ bối cảnh hình thành, các yếu tố then chốt và những thay đổi đáng chú ý nhất trong thời gian gần đây.`,
+            `${post.desc} Today, topics within ${categoryName} are drawing increasing attention because of their direct impact on everyday experiences and productivity.`,
+            `From the perspective of ${author?.displayName || "the author"}, article #${post.index} outlines the background, core factors, and the most notable recent developments.`,
           ],
         },
         {
-          heading: `Phân tích chi tiết & Điểm đáng chú ý`,
+          heading: `Detailed Analysis & Key Perspectives`,
           paragraphs: [
-            `Với thời lượng đọc khoảng ${post.readingTime} phút, độc giả có thể nắm bắt nhanh các khía cạnh trọng tâm xoay quanh "${cleanTitle}" mà không bị dàn trải.`,
-            `Thống kê tương tác ghi nhận ${post.viewdCount.toLocaleString("en-US")} lượt xem cùng ${post.commentCount} bình luận thảo luận sôi nổi xoay quanh nội dung này.`,
+            `With an estimated reading time of ${post.readingTime} minutes, readers can quickly grasp the central ideas behind "${cleanTitle}" without unnecessary filler.`,
+            `Community engagement has reached ${post.viewdCount.toLocaleString("en-US")} views and ${post.commentCount} comments, sparking active discussion around this topic.`,
           ],
         },
       ],
-      quote: `${angle.quotePrefix} — trích chia sẻ từ ${author?.displayName || "tác giả"} trong bài "${cleanTitle}".`,
+      quote: `${angle.quotePrefix} — ${author?.displayName || "Editorial Team"} on "${cleanTitle}".`,
       takeaways: [
-        `${angle.takeawayLead} 1: Hiểu rõ trọng tâm của chủ đề "${cleanTitle}" trong chuyên mục ${categoryName}.`,
-        `${angle.takeawayLead} 2: Áp dụng linh hoạt các gợi ý thực tế phù hợp với nhu cầu cá nhân hoặc đội ngũ.`,
-        `${angle.takeawayLead} 3: Theo dõi thêm các cập nhật liên quan từ tác giả ${author?.displayName || "Ban biên tập"}.`,
+        `${angle.takeawayLead} 1: Understand the core ideas behind "${cleanTitle}" in the ${categoryName} category.`,
+        `${angle.takeawayLead} 2: Apply these practical insights flexibly to fit your personal or team workflow.`,
+        `${angle.takeawayLead} 3: Follow upcoming stories and updates from ${author?.displayName || "Editorial Team"}.`,
       ],
     },
   } as PostDataType;
