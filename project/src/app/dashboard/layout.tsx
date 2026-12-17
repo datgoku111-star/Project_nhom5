@@ -18,7 +18,8 @@ import {
   CalendarCheck,
   CalendarDays,
   Car,
-  Shirt
+  Shirt,
+  AlertTriangle
 } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -40,6 +41,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     
     // Staff cross-functional
     { name: "Check-In / Out", href: "/checkin", icon: CalendarCheck, roles: ["ADMIN", "RECEPTIONIST"] },
+    { name: "Sự cố phòng", href: "/dashboard/receptionist/incidents", icon: AlertTriangle, roles: ["ADMIN", "RECEPTIONIST"] },
     { name: "All Bookings", href: "/bookings", icon: ClipboardList, roles: ["ADMIN", "RECEPTIONIST"] },
     { name: "Service Orders", href: "/orders", icon: UtensilsCrossed, roles: ["ADMIN", "KITCHEN", "RECEPTIONIST"] },
     { name: "Car Orders", href: "/car-orders", icon: Car, roles: ["ADMIN", "RECEPTIONIST"] },

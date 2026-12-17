@@ -75,6 +75,16 @@ export default function AvatarDropdown({ className = "" }: Props) {
                             <p className="text-sm font-semibold">Check-In / Out Desk</p>
                           </div>
                         </Link>
+                        <Link
+                          href={"/dashboard/receptionist/incidents"}
+                          className="flex items-center p-2 -m-3 transition duration-150 ease-in-out rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                          onClick={() => close()}
+                        >
+                          <div className="flex items-center justify-center flex-shrink-0 text-xl">🛠️</div>
+                          <div className="ml-4">
+                            <p className="text-sm font-semibold">Sự cố phòng</p>
+                          </div>
+                        </Link>
                         <div className="w-full border-b border-neutral-200 dark:border-neutral-700 my-1" />
                       </>
                     )}

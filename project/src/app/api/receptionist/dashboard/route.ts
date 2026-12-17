@@ -26,6 +26,11 @@ export async function GET() {
       .not("checkout_step", "in", '("NONE")')
       .order("checkout_requested_at", { ascending: false });
 
+    const { count: openIncidentsCount } = await supabaseServer
+      .from("room_incidents")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["REPORTED", "UNDER_REVIEW"]);
+
     const roomsSummary = {
       AVAILABLE: allRooms.filter((r) => r.status === "AVAILABLE").length,
       IN_USE: allRooms.filter((r) => r.status === "IN_USE").length,
@@ -40,6 +45,7 @@ export async function GET() {
       departures,
       roomsSummary,
       checkoutRequests: checkoutRequests || [],
+      openIncidentsCount: openIncidentsCount || 0,
     });
   } catch (error) {
     console.error("GET /api/receptionist/dashboard error:", error);

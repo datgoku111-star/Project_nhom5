@@ -81,7 +81,7 @@ export default function IncidentTable({ incidents }: IncidentTableProps) {
               <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-500 dark:text-gray-300">
                 {incident.is_chargeable ? (
                   <span className="text-red-600 dark:text-red-400 font-medium">
-                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(incident.estimated_charge)}
+                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(incident.estimated_charge || 0)}
                   </span>
                 ) : (
                   <span className="text-gray-400 dark:text-gray-500">Không tính phí</span>
