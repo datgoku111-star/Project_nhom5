@@ -77,6 +77,7 @@ function CheckInContent() {
   const [paymentMethod, setPaymentMethod] = useState<"CASH" | "BANK_TRANSFER">("CASH");
   const [showQR, setShowQR] = useState(false);
   const [payosQRUrl, setPayosQRUrl] = useState<string | null>(null);
+  const [payosRawQR, setPayosRawQR] = useState<string | null>(null);
   const [payosOrderCode, setPayosOrderCode] = useState<number | null>(null);
   const [transactionRef, setTransactionRef] = useState("");
   const [customAmount, setCustomAmount] = useState<number | null>(null);
@@ -231,13 +232,13 @@ function CheckInContent() {
     if (customAmount !== null) return customAmount;
     let baseAmount = checkoutDetails?.grand_total || booking?.total_amount || 0;
     const numericVal = typeof baseAmount === 'number' ? baseAmount : parseFloat(baseAmount as any) || 0;
-    const vndVal = numericVal < 1000 ? numericVal * 25000 : numericVal;
+    const vndVal = numericVal < 1000 ? numericVal * 26320 : numericVal;
     return Math.round(vndVal);
   };
 
   const formatMoney = (val: number) => {
     const numericVal = typeof val === 'number' ? val : parseFloat(val as any) || 0;
-    const vndVal = numericVal < 1000 ? numericVal * 25000 : numericVal;
+    const vndVal = numericVal < 1000 ? numericVal * 26320 : numericVal;
     const language = isAppLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : DEFAULT_LANGUAGE;
     return new Intl.NumberFormat(toFormattingLocale(language), { style: "currency", currency: "VND" }).format(Math.round(vndVal));
   };
@@ -291,7 +292,7 @@ function CheckInContent() {
       setError("");
       try {
         const amountToPay = customAmount !== null ? customAmount : getAmountToSettle();
-        const payOSRes = await fetch("http://localhost:5000/api/payment/create-embedded-link", {
+        const payOSRes = await fetch("/api/payment/create-embedded-link", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -304,7 +305,8 @@ function CheckInContent() {
         const payOSData = await payOSRes.json();
         if (!payOSRes.ok) throw new Error(payOSData.error || t("checkinPayOSCreateError"));
         
-        setPayosQRUrl(payOSData.qrCode);
+        setPayosQRUrl(payOSData.qrImageUrl || payOSData.qrCode);
+        setPayosRawQR(payOSData.qrCode || null);
         setPayosOrderCode(payOSData.orderCode);
         setShowQR(true);
       } catch (err: any) {
@@ -983,7 +985,14 @@ function CheckInContent() {
                         </span>
                         <div className="p-3 bg-white rounded-xl shadow-sm border border-neutral-200 relative overflow-hidden group">
                           <img
-                            src={payosQRUrl && payosQRUrl.startsWith("http") ? payosQRUrl : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(payosQRUrl || "")}`}
+                            src={payosQRUrl && payosQRUrl.startsWith("http") ? payosQRUrl : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(payosRawQR || payosQRUrl || "")}`}
+                            onError={(e) => {
+                              const imgEl = e.currentTarget;
+                              if (payosRawQR && !imgEl.dataset.fallback) {
+                                imgEl.dataset.fallback = "1";
+                                imgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(payosRawQR)}`;
+                              }
+                            }}
                             alt={t("checkinVietQRAlt")}
                             className="w-48 h-48 object-contain"
                           />

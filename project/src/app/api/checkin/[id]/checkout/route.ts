@@ -31,10 +31,11 @@ export async function POST(
     if (booking.status !== "CHECKED_IN") return NextResponse.json({ error: `Cannot checkout booking with status ${booking.status}` }, { status: 400 });
 
     // 2. Create payment record
+    const normalizedMethod = payment_method === "BANK_TRANSFER" ? "TRANSFER" : payment_method;
     const { error: pError } = await supabaseServer.from("payments").insert({
       booking_id: bookingId,
       amount,
-      method: payment_method,
+      method: normalizedMethod,
       status: "COMPLETED",
       transaction_ref
     });
@@ -114,15 +115,24 @@ export async function GET(
       return NextResponse.json({ error: "Không tìm thấy đơn đặt phòng" }, { status: 404 });
     }
 
-    // 2. Lấy số tiền cọc đã thanh toán (Deposit)
+    // 2. Lấy số tiền cọc đã thanh toán (Deposit) - bỏ qua tiền đồ ăn/dịch vụ và quy đổi USD -> VND nếu cần
     const { data: payments } = await supabaseServer
       .from("payments")
-      .select("amount")
+      .select("amount, transaction_ref")
       .eq("booking_id", bookingId)
       .eq("status", "COMPLETED");
 
     const depositPaid = payments
-      ? payments.reduce((sum, item) => sum + Number(item.amount || 0), 0)
+      ? payments.reduce((sum, item) => {
+          const ref = item.transaction_ref || "";
+          if (ref.includes("_service_") || ref.includes("SERVICE_CONFIRM_")) {
+            return sum;
+          }
+          const rawAmount = Number(item.amount || 0);
+          const isUsdAmount = !ref.includes("_checkout") && !ref.startsWith("TXN-") && rawAmount > 0 && rawAmount < 10000;
+          const amountVnd = isUsdAmount ? Math.round(rawAmount * 26320) : rawAmount;
+          return sum + amountVnd;
+        }, 0)
       : 0;
 
     // 3. Tự động kiểm tra các khoản phạt chưa thanh toán (chargeable và chưa RESOLVED/CLOSED/CANCELLED) của booking này

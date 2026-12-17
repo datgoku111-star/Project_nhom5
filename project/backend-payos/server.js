@@ -3,7 +3,8 @@ const cors = require("cors");
 const { createClient } = require("@supabase/supabase-js");
 const PayOS = require("@payos/node");
 const nodemailer = require("nodemailer");
-require("dotenv").config({ path: "../.env.local" }); // Load project's env variables
+const path = require("path");
+require("dotenv").config({ path: path.resolve(__dirname, "../.env.local") }); // Load project's env variables regardless of CWD
 const http = require("http");
 
 function triggerNextJsEmail(emailData) {
@@ -94,13 +95,47 @@ app.post("/api/payment/create-embedded-link", async (req, res) => {
     if (!bookingId || !roomName || !totalPrice) {
       return res.status(400).json({ error: "Missing bookingId, roomName, or totalPrice" });
     }
-    const orderCode = Math.floor(100000 + Math.random() * 900000);
+    const orderCode = Number(`${Date.now().toString().slice(-9)}${Math.floor(10 + Math.random() * 90)}`);
     
     // Lưu mapping thanh toán dịch vụ hoặc đặt phòng
     orderMap.set(orderCode, { bookingId, serviceOrderId, type: type || "room", roomName });
     
-    // Tạo thanh toán PENDING trong database
-    const transactionRef = type === "service" ? `${orderCode}_service_${serviceOrderId}` : orderCode.toString();
+    const normalizedType = (type || "room").toLowerCase();
+    const domain = (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/$/, "");
+    const isAlreadyVnd = normalizedType === "service" || normalizedType === "checkout";
+    const amountInVnd = Math.max(
+      2000,
+      isAlreadyVnd ? Math.round(Number(totalPrice)) : Math.round(Number(totalPrice) * 26320)
+    );
+    const asciiDesc = String(roomName || "Hotel")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "D")
+      .replace(/[^a-zA-Z0-9 ]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const description = `Pay ${asciiDesc || "Hotel"}`.slice(0, 25).trim();
+    const returnUrl =
+      normalizedType === "service" && serviceOrderId
+        ? `${domain}/pay-done?bookingId=${bookingId}&serviceOrderId=${serviceOrderId}&type=service&orderCode=${orderCode}&status=success`
+        : `${domain}/pay-done?bookingId=${bookingId}&orderCode=${orderCode}&status=success`;
+    const paymentLinkData = {
+      orderCode,
+      amount: amountInVnd,
+      description,
+      returnUrl,
+      cancelUrl: `${domain}/checkout?bookingId=${bookingId}&status=cancel`,
+    };
+    const paymentLink = await payOS.createPaymentLink(paymentLinkData);
+
+    // Tạo thanh toán PENDING trong database sau khi tạo link PayOS thành công
+    const transactionRef =
+      normalizedType === "service" && serviceOrderId
+        ? `${orderCode}_service_${serviceOrderId}`
+        : normalizedType === "checkout"
+        ? `${orderCode}_checkout`
+        : orderCode.toString();
     const { error: paymentError } = await supabase
       .from("payments")
       .insert({
@@ -113,22 +148,22 @@ app.post("/api/payment/create-embedded-link", async (req, res) => {
     if (paymentError) {
       console.error("Error creating pending payment in Supabase:", paymentError);
     }
-    const domain = process.env.FRONTEND_URL || "http://localhost:3000";
-    const amountInVnd = type === "service" ? Math.round(Number(totalPrice)) : Math.round(Number(totalPrice) * 26320);
-    const paymentLinkData = {
-      orderCode,
-      amount: amountInVnd,
-      description: `Pay ${roomName.slice(0, 15)}`.replace(/[^a-zA-Z0-9 ]/g, ""),
-      returnUrl: `${domain}/pay-done?bookingId=${bookingId}&status=success`,
-      cancelUrl: `${domain}/checkout?bookingId=${bookingId}&status=cancel`,
-    };
-    const paymentLink = await payOS.createPaymentLink(paymentLinkData);
+
+    const qrImageUrl =
+      paymentLink.bin && paymentLink.accountNumber
+        ? `https://img.vietqr.io/image/${paymentLink.bin}-${paymentLink.accountNumber}-compact2.png?amount=${amountInVnd}&addInfo=${encodeURIComponent(paymentLink.description || description)}&accountName=${encodeURIComponent(paymentLink.accountName || "")}`
+        : paymentLink.qrCode;
+
     return res.status(200).json({
       orderCode,
       checkoutUrl: paymentLink.checkoutUrl,
-      qrCode: paymentLink.qrCode || `https://api.vietqr.io/image/970418-00123456789-Q4zS9vP.jpg?accountName=HOTEL&amount=${amountInVnd}&addInfo=${paymentLinkData.description}`,
+      qrCode: paymentLink.qrCode,
+      qrImageUrl,
+      bin: paymentLink.bin,
+      accountNumber: paymentLink.accountNumber,
+      accountName: paymentLink.accountName,
       amount: amountInVnd,
-      description: paymentLinkData.description,
+      description: paymentLink.description || description,
     });
   } catch (error) {
     console.error("Create payment link failed:", error);

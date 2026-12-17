@@ -66,9 +66,13 @@ export async function GET(
       ? incidents.reduce((sum, item) => sum + Number(item.approved_charge || item.estimated_charge || 0), 0)
       : 0;
 
-    // Convert base_price of room type from USD to VND for invoice display
+    // Convert base_price of room type from USD to VND only if stored in USD (< 10000)
     if (booking.room?.room_type) {
-      booking.room.room_type.base_price = Math.round(Number(booking.room.room_type.base_price) * 26320);
+      const rawBasePrice = Number(booking.room.room_type.base_price || 0);
+      booking.room.room_type.base_price =
+        rawBasePrice > 0 && rawBasePrice < 10000
+          ? Math.round(rawBasePrice * 26320)
+          : rawBasePrice;
     }
 
     // Calculations
@@ -107,12 +111,19 @@ export async function GET(
     const vatAmount = subtotal * vatRate;
     const grandTotal = subtotal + vatAmount;
 
-    // Convert room booking payments from USD to VND, leaving service orders (which are already in VND) untouched
+    // Convert USD deposit payments to VND, leaving service orders and VND checkout payments untouched
     const convertedPayments = (payments || []).map(p => {
-      const isService = p.transaction_ref && p.transaction_ref.includes("_service_");
+      const ref = p.transaction_ref || "";
+      const rawAmount = Number(p.amount || 0);
+      const isAlreadyVnd =
+        ref.includes("_service_") ||
+        ref.includes("SERVICE_CONFIRM_") ||
+        ref.includes("_checkout") ||
+        ref.startsWith("TXN-") ||
+        rawAmount >= 10000;
       return {
         ...p,
-        amount: isService ? Number(p.amount) : Math.round(Number(p.amount) * 26320)
+        amount: isAlreadyVnd ? rawAmount : Math.round(rawAmount * 26320)
       };
     });
 

@@ -23,6 +23,8 @@ const PayPageContent: FC = () => {
   const router = useRouter();
   const bookingId = searchParams.get("bookingId");
   const serviceOrderId = searchParams.get("serviceOrderId");
+  const orderCode = searchParams.get("orderCode");
+  const paymentStatus = searchParams.get("status");
   const type = searchParams.get("type");
   const title = searchParams.get("title") || "The Lounge & Bar";
   const img = searchParams.get("img") || "https://images.pexels.com/photos/6373478/pexels-photo-6373478.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940";
@@ -96,6 +98,19 @@ const PayPageContent: FC = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
+        // 0. If redirected back from PayOS with orderCode, verify & sync payment status
+        if (orderCode && paymentStatus === "success") {
+          await fetch("/api/mock-payos-webhook", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              bookingId,
+              serviceOrderId,
+              orderCode,
+            }),
+          }).catch((e) => console.error("PayOS return verification failed:", e));
+        }
+
         // 1. Fetch booking details
         const bookingRes = await fetch(`/api/bookings/${bookingId}`);
         if (!bookingRes.ok) {
@@ -124,7 +139,7 @@ const PayPageContent: FC = () => {
     };
 
     fetchData();
-  }, [bookingId, serviceOrderId, t, type]);
+  }, [bookingId, serviceOrderId, orderCode, paymentStatus, t, type]);
 
   const formatDateRange = (startStr: string, endStr: string) => {
     if (!startStr || !endStr) return "";

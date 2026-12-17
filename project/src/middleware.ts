@@ -20,6 +20,7 @@ const publicPaths = [
   "/api/auth/register",
   "/api/auth/logout",
   "/api/auth/session",
+  "/api/payment/webhook",
   "/api/rooms",
   "/api/services",
   "/api/contact",

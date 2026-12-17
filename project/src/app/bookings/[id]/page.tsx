@@ -60,7 +60,7 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          payment_method: selectedPaymentMethod,
+          payment_method: selectedPaymentMethod === "BANK_TRANSFER" ? "TRANSFER" : selectedPaymentMethod,
           amount: invoice.balance_due,
           transaction_ref: "TXN-" + Math.random().toString(36).substring(7).toUpperCase()
         })

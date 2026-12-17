@@ -129,6 +129,10 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
   const [showPayOSModal, setShowPayOSModal] = useState(false);
   const [paymentInfo, setPaymentInfo] = useState<{
     qrCode: string;
+    qrImageUrl?: string;
+    bin?: string;
+    accountNumber?: string;
+    accountName?: string;
     amount: number;
     description: string;
     checkoutUrl: string;
@@ -136,6 +140,60 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
     orderCode: number;
     serviceOrderId?: string;
   } | null>(null);
+  const [useQrFallback, setUseQrFallback] = useState(false);
+  const [pendingBookingId, setPendingBookingId] = useState<string>("");
+  const [pendingServiceOrderId, setPendingServiceOrderId] = useState<string>("");
+
+  const parsePriceValue = (raw: string | number | null | undefined, fallback = 19) => {
+    const cleaned = Number(String(raw ?? "").replace(/[^0-9.-]/g, ""));
+    return Number.isFinite(cleaned) && cleaned > 0 ? cleaned : fallback;
+  };
+
+  // Poll PayOS payment status while QR modal is open (works reliably even without public webhook / Realtime RLS)
+  useEffect(() => {
+    if (!showPayOSModal || !paymentInfo?.orderCode) return;
+
+    let cancelled = false;
+    const pollInterval = setInterval(async () => {
+      try {
+        const checkRes = await fetch(`/api/payment/check/${paymentInfo.orderCode}`);
+        if (!checkRes.ok) return;
+        const checkData = await checkRes.json();
+        if (cancelled) return;
+
+        if (checkData.status === "PAID") {
+          clearInterval(pollInterval);
+          await fetch("/api/mock-payos-webhook", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              bookingId: paymentInfo.bookingId,
+              serviceOrderId: paymentInfo.serviceOrderId,
+              orderCode: paymentInfo.orderCode,
+            }),
+          }).catch(console.error);
+
+          setShowPayOSModal(false);
+          if (typeParam === "service") {
+            router.push(
+              `/pay-done?bookingId=${paymentInfo.bookingId}&serviceOrderId=${paymentInfo.serviceOrderId}&type=service&title=${encodeURIComponent(titleParam)}&img=${encodeURIComponent(imgParam)}&category=${encodeURIComponent(categoryParam)}&address=${encodeURIComponent(addressParam)}`
+            );
+          } else {
+            router.push(
+              `/pay-done?bookingId=${paymentInfo.bookingId}&title=${encodeURIComponent(titleParam)}&img=${encodeURIComponent(imgParam)}&category=${encodeURIComponent(categoryParam)}&address=${encodeURIComponent(addressParam)}`
+            );
+          }
+        }
+      } catch (err) {
+        console.error("Polling PayOS payment status failed:", err);
+      }
+    }, 4000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(pollInterval);
+    };
+  }, [showPayOSModal, paymentInfo, router, typeParam, titleParam, imgParam, categoryParam, addressParam]);
 
   // Subscribe to real-time status updates on Supabase
   useEffect(() => {
@@ -308,7 +366,7 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
       fetch("/api/rooms/unlock", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ room_id: lockedRoom.id }),
+        body: JSON.stringify({ room_id: lockedRoom.room_id || lockedRoom.id }),
         keepalive: true,
       }).catch(console.error);
     };
@@ -331,7 +389,7 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
           fetch("/api/rooms/unlock", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ room_id: lockedRoom.id }),
+            body: JSON.stringify({ room_id: lockedRoom.room_id || lockedRoom.id }),
             keepalive: true,
           })
             .then(() => {
@@ -357,25 +415,28 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
   ) => {
     const amountToPay = depositAmount ?? totalAmount;
     try {
-      let bookingId = paymentInfo?.bookingId || "";
-      let serviceOrderId = "";
+      let bookingId = paymentInfo?.bookingId || pendingBookingId || "";
+      let serviceOrderId = paymentInfo?.serviceOrderId || pendingServiceOrderId || "";
       if (typeParam === "service") {
-        // 1. Tạo đơn hàng dịch vụ dạng PENDING trước
-        const orderRes = await fetch("/api/orders", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            booking_id: bookingIdParam,
-            items: JSON.parse(itemsParam || "[]"),
-            notes: "Paid via VietQR"
-          }),
-        });
-        const orderData = await orderRes.json();
-        if (!orderRes.ok) throw new Error(orderData.error || "Failed to create order");
-        serviceOrderId = orderData.id;
         bookingId = bookingIdParam || "";
-      } else {
-        // Luồng đặt phòng
+        if (!serviceOrderId) {
+          // 1. Tạo đơn hàng dịch vụ dạng PENDING trước
+          const orderRes = await fetch("/api/orders", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              booking_id: bookingIdParam,
+              items: JSON.parse(itemsParam || "[]"),
+              notes: "Paid via VietQR"
+            }),
+          });
+          const orderData = await orderRes.json();
+          if (!orderRes.ok) throw new Error(orderData.error || "Failed to create order");
+          serviceOrderId = orderData.id;
+          setPendingServiceOrderId(serviceOrderId);
+        }
+      } else if (!bookingId) {
+        // Luồng đặt phòng (chỉ tạo mới nếu chưa có bookingId chờ thanh toán)
         const bookingRes = await fetch("/api/bookings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -391,9 +452,10 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
         const bookingData = await bookingRes.json();
         if (!bookingRes.ok) throw new Error(bookingData.error || "Failed to create booking.");
         bookingId = bookingData.id;
+        setPendingBookingId(bookingId);
       }
-      // 2. Gọi backend PayOS tạo mã thanh toán VietQR động
-      const payOSRes = await fetch("http://localhost:5000/api/payment/create-embedded-link", {
+      // 2. Gọi API Next.js nội bộ tạo mã thanh toán VietQR động qua PayOS (không cần server port 5000 rời)
+      const payOSRes = await fetch("/api/payment/create-embedded-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -406,8 +468,13 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
       });
       const payOSData = await payOSRes.json();
       if (!payOSRes.ok) throw new Error(payOSData.error || t("checkoutVietQRError"));
+      setUseQrFallback(false);
       setPaymentInfo({
-        qrCode: payOSData.qrCode,
+        qrCode: payOSData.qrCode || "",
+        qrImageUrl: payOSData.qrImageUrl || "",
+        bin: payOSData.bin,
+        accountNumber: payOSData.accountNumber,
+        accountName: payOSData.accountName,
         amount: payOSData.amount,
         description: payOSData.description,
         checkoutUrl: payOSData.checkoutUrl,
@@ -438,7 +505,7 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
     try {
       // XỬ LÝ CHO ĐƠN DỊCH VỤ ĐỒ ĂN
       if (typeParam === "service") {
-        const totalAmount = Number(priceParam);
+        const totalAmount = parsePriceValue(priceParam, 0);
         await handlePayOSPayment(null, "", "", totalAmount);
         return;
       }
@@ -453,7 +520,7 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
       const checkInStr = startDate.toISOString().split("T")[0];
       const checkOutStr = endDate.toISOString().split("T")[0];
       const nights = Math.max(1, Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)));
-      const pricePerNight = Number(priceParam) || targetRoom.room_type?.base_price || 100;
+      const pricePerNight = parsePriceValue(priceParam, targetRoom.room_type?.base_price || 100);
       const totalAmount = pricePerNight * nights;
       const depositAmount = totalAmount * 0.1;
       
@@ -479,7 +546,7 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
             ),
           )
         : 1;
-    const priceVal = Number(priceParam) || 19;
+    const priceVal = parsePriceValue(priceParam, 19);
     const subtotal = priceVal * nights;
     const total = subtotal;
     const depositAmount = typeParam === "service" ? total : total * 0.1;
@@ -744,9 +811,20 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
                  <div className="mt-4 flex flex-col items-center space-y-4">
                    {/* QR Code Container */}
                    <div className="relative p-4 bg-white rounded-2xl border border-neutral-100 shadow-inner flex items-center justify-center w-64 h-64 overflow-hidden group">
-                     {/* QR Image */}
+                     {/* QR Image with VietQR primary and qrserver fallback */}
                      <img
-                       src={paymentInfo.qrCode.startsWith("http") ? paymentInfo.qrCode : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(paymentInfo.qrCode)}`}
+                       src={
+                         !useQrFallback && paymentInfo.qrImageUrl
+                           ? paymentInfo.qrImageUrl
+                           : paymentInfo.qrCode.startsWith("http")
+                           ? paymentInfo.qrCode
+                           : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(paymentInfo.qrCode)}`
+                       }
+                       onError={() => {
+                         if (!useQrFallback && paymentInfo.qrCode) {
+                           setUseQrFallback(true);
+                         }
+                       }}
                        alt="VietQR Code"
                        className="w-full h-full object-contain"
                      />
@@ -826,7 +904,8 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
                               headers: { "Content-Type": "application/json" },
                               body: JSON.stringify({ 
                                 bookingId: paymentInfo.bookingId, 
-                                serviceOrderId: paymentInfo.serviceOrderId 
+                                serviceOrderId: paymentInfo.serviceOrderId,
+                                orderCode: paymentInfo.orderCode
                               })
                             });
                           } catch (e) {
