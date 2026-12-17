@@ -1,100 +1,253 @@
 "use client";
 
 import { Popover, Transition } from "@headlessui/react";
-import { FC, Fragment } from "react";
-import Avatar from "@/shared/Avatar";
 import { BellIcon } from "@heroicons/react/24/outline";
-import avatar4 from "@/images/avatars/Image-4.png";
-import avatar5 from "@/images/avatars/Image-5.png";
-import avatar6 from "@/images/avatars/Image-6.png";
-
-const notifications = [
-  {
-    name: "Eden Tuan",
-    description: "Measure actions your users take",
-    time: "3 minutes ago",
-    href: "##",
-    avatar: avatar4,
-  },
-  {
-    name: "Leo Messi",
-    description: "Create your own targeted content",
-    time: "1 minute ago",
-    href: "##",
-    avatar: avatar5,
-  },
-  {
-    name: "Leo Kante",
-    description: "Keep track of your growth",
-    time: "3 minutes ago",
-    href: "##",
-    avatar: avatar6,
-  },
-];
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
+import { FC, Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useAuth } from "@/lib/auth-context";
+import {
+  getNotificationReference,
+  getSafeNotificationLink,
+  type NotificationRecord,
+} from "@/lib/notification-shared";
+import {
+  DEFAULT_LANGUAGE,
+  isAppLanguage,
+  toFormattingLocale,
+} from "@/lib/locale";
 
 interface Props {
   className?: string;
 }
 
+interface NotificationsResponse {
+  notifications: NotificationRecord[];
+  unreadCount: number;
+}
+
+const REFRESH_INTERVAL_MS = 30_000;
+
 const NotifyDropdown: FC<Props> = ({ className = "" }) => {
+  const router = useRouter();
+  const { user } = useAuth();
+  const { t, i18n } = useTranslation();
+  const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isMarkingAll, setIsMarkingAll] = useState(false);
+  const [error, setError] = useState("");
+
+  const activeLanguage = isAppLanguage(i18n.language)
+    ? i18n.language
+    : DEFAULT_LANGUAGE;
+  const dateFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(toFormattingLocale(activeLanguage), {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }),
+    [activeLanguage]
+  );
+
+  const loadNotifications = useCallback(async (showLoading = false) => {
+    if (showLoading) setIsLoading(true);
+    try {
+      const response = await fetch("/api/notifications", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      if (!response.ok) throw new Error("notification-load-failed");
+
+      const data = (await response.json()) as NotificationsResponse;
+      setNotifications(data.notifications || []);
+      setUnreadCount(data.unreadCount || 0);
+      setError("");
+    } catch {
+      setError("notificationLoadError");
+    } finally {
+      if (showLoading) setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+
+    void loadNotifications(true);
+    const refresh = () => void loadNotifications(false);
+    const intervalId = window.setInterval(refresh, REFRESH_INTERVAL_MS);
+    window.addEventListener("focus", refresh);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [loadNotifications, user?.id]);
+
+  const markAllAsRead = async () => {
+    if (unreadCount === 0 || isMarkingAll) return;
+    setIsMarkingAll(true);
+    try {
+      const response = await fetch("/api/notifications/read-all", {
+        method: "PATCH",
+        credentials: "same-origin",
+      });
+      if (!response.ok) throw new Error("notification-update-failed");
+
+      setNotifications((current) =>
+        current.map((notification) => ({ ...notification, is_read: true }))
+      );
+      setUnreadCount(0);
+      setError("");
+    } catch {
+      setError("notificationUpdateError");
+    } finally {
+      setIsMarkingAll(false);
+    }
+  };
+
+  const openNotification = async (
+    notification: NotificationRecord,
+    close: () => void
+  ) => {
+    if (!notification.is_read) {
+      try {
+        const response = await fetch(
+          `/api/notifications/${encodeURIComponent(notification.id)}/read`,
+          { method: "PATCH", credentials: "same-origin" }
+        );
+        if (!response.ok) throw new Error("notification-update-failed");
+
+        setNotifications((current) =>
+          current.map((item) =>
+            item.id === notification.id ? { ...item, is_read: true } : item
+          )
+        );
+        setUnreadCount((current) => Math.max(0, current - 1));
+      } catch {
+        setError("notificationUpdateError");
+        return;
+      }
+    }
+
+    close();
+    router.push(getSafeNotificationLink(notification.link) as Route);
+  };
+
   return (
-    <>
-      <Popover className={`relative flex ${className}`}>
-        {({ open }) => (
-          <>
-            <Popover.Button
-              className={` ${
-                open ? "" : "text-opacity-90"
-              } group self-center w-10 h-10 sm:w-12 sm:h-12 hover:bg-gray-100 dark:hover:bg-neutral-800 rounded-full inline-flex items-center justify-center text-base font-medium hover:text-opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-opacity-75 relative`}
-            >
-              <span className="w-2 h-2 bg-blue-500 absolute top-2 right-2 rounded-full"></span>
-              <BellIcon className="h-6 w-6" />
-            </Popover.Button>
-            <Transition
-              as={Fragment}
-              enter="transition ease-out duration-200"
-              enterFrom="opacity-0 translate-y-1"
-              enterTo="opacity-100 translate-y-0"
-              leave="transition ease-in duration-150"
-              leaveFrom="opacity-100 translate-y-0"
-              leaveTo="opacity-0 translate-y-1"
-            >
-              <Popover.Panel className="absolute z-10 w-screen max-w-xs sm:max-w-sm px-4 top-full -right-28 sm:right-0 sm:px-0">
-                <div className="overflow-hidden rounded-2xl shadow-lg ring-1 ring-black ring-opacity-5">
-                  <div className="relative grid gap-8 bg-white dark:bg-neutral-800 p-7">
-                    <h3 className="text-xl font-semibold">Notifications</h3>
-                    {notifications.map((item, index) => (
-                      <a
-                        key={index}
-                        href={item.href}
-                        className="flex p-2 pr-8 -m-3 transition duration-150 ease-in-out rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring focus-visible:ring-orange-500 focus-visible:ring-opacity-50 relative"
-                      >
-                        <Avatar
-                          imgUrl={item.avatar}
-                          sizeClass="w-8 h-8 sm:w-12 sm:h-12"
-                        />
-                        <div className="ml-3 sm:ml-4 space-y-1">
-                          <p className="text-sm font-medium text-gray-900 dark:text-gray-200">
-                            {item.name}
-                          </p>
-                          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                            {item.description}
-                          </p>
-                          <p className="text-xs text-gray-400 dark:text-gray-400">
-                            {item.time}
-                          </p>
-                        </div>
-                        <span className="absolute right-1 top-1/2 transform -translate-y-1/2 w-2 h-2 rounded-full bg-blue-500"></span>
-                      </a>
-                    ))}
-                  </div>
+    <Popover className={`relative flex ${className}`}>
+      {({ open, close }) => (
+        <>
+          <Popover.Button
+            onClick={() => void loadNotifications(false)}
+            aria-label={t("notificationBellLabel")}
+            className={`${
+              open ? "" : "text-opacity-90"
+            } group self-center w-10 h-10 sm:w-12 sm:h-12 hover:bg-gray-100 dark:hover:bg-neutral-800 rounded-full inline-flex items-center justify-center text-base font-medium hover:text-opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 relative`}
+          >
+            {unreadCount > 0 ? (
+              <span
+                aria-label={t("notificationUnreadCount", { count: unreadCount })}
+                className="absolute right-0.5 top-0.5 min-w-[1.25rem] h-5 px-1 rounded-full bg-blue-600 text-[10px] leading-5 font-semibold text-white text-center"
+              >
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            ) : null}
+            <BellIcon className="h-6 w-6" aria-hidden="true" />
+          </Popover.Button>
+
+          <Transition
+            as={Fragment}
+            enter="transition ease-out duration-200"
+            enterFrom="opacity-0 translate-y-1"
+            enterTo="opacity-100 translate-y-0"
+            leave="transition ease-in duration-150"
+            leaveFrom="opacity-100 translate-y-0"
+            leaveTo="opacity-0 translate-y-1"
+          >
+            <Popover.Panel className="absolute z-50 w-screen max-w-xs sm:max-w-sm px-4 top-full -right-28 sm:right-0 sm:px-0">
+              <div className="overflow-hidden rounded-2xl bg-white dark:bg-neutral-800 shadow-lg ring-1 ring-black ring-opacity-5">
+                <div className="flex items-center justify-between gap-3 border-b border-neutral-200 dark:border-neutral-700 px-5 py-4">
+                  <h3 className="text-lg font-semibold">
+                    {t("notificationCenterTitle")}
+                  </h3>
+                  {unreadCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => void markAllAsRead()}
+                      disabled={isMarkingAll}
+                      className="text-xs font-medium text-primary-6000 hover:text-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {t("notificationMarkAllRead")}
+                    </button>
+                  ) : null}
                 </div>
-              </Popover.Panel>
-            </Transition>
-          </>
-        )}
-      </Popover>
-    </>
+
+                <div className="max-h-[26rem] overflow-y-auto p-3">
+                  {isLoading && notifications.length === 0 ? (
+                    <p className="px-3 py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                      {t("notificationLoading")}
+                    </p>
+                  ) : notifications.length === 0 ? (
+                    <p className="px-3 py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                      {t(error || "notificationEmpty")}
+                    </p>
+                  ) : (
+                    <div className="space-y-1">
+                      {error ? (
+                        <p className="px-3 py-2 text-xs text-red-600 dark:text-red-400">
+                          {t(error)}
+                        </p>
+                      ) : null}
+                      {notifications.map((notification) => {
+                        const reference = getNotificationReference(notification.link);
+                        return (
+                          <button
+                            type="button"
+                            key={notification.id}
+                            onClick={() => void openNotification(notification, close)}
+                            className="relative flex w-full gap-3 rounded-xl p-3 pr-7 text-left transition-colors hover:bg-neutral-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-neutral-700"
+                          >
+                            <span className="mt-0.5 flex h-9 w-9 flex-none items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300">
+                              <BellIcon className="h-5 w-5" aria-hidden="true" />
+                            </span>
+                            <span className="min-w-0 space-y-1">
+                              <span className="block text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                                {t(notification.title, {
+                                  defaultValue: notification.title,
+                                  reference,
+                                })}
+                              </span>
+                              <span className="block text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
+                                {t(notification.message, {
+                                  defaultValue: notification.message,
+                                  reference,
+                                })}
+                              </span>
+                              <span className="block text-xs text-neutral-400">
+                                {dateFormatter.format(new Date(notification.created_at))}
+                              </span>
+                            </span>
+                            {!notification.is_read ? (
+                              <span className="absolute right-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-blue-500" />
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </Popover.Panel>
+          </Transition>
+        </>
+      )}
+    </Popover>
   );
 };
 

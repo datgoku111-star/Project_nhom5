@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/auth-server";
+import { createNotification, NOTIFICATION_CONTENT } from "@/lib/notifications";
 
 export async function GET() {
   try {
@@ -115,6 +116,7 @@ export async function POST(request: Request) {
         *,
         booking:bookings(
           id,
+          user_id,
           room:rooms(room_number, room_type:room_types(name))
         )
       `)
@@ -171,6 +173,15 @@ export async function POST(request: Request) {
               .eq("id", hotelRoom.id);
           }
         }
+      }
+
+      const bookingOwnerId = (payment.booking as any)?.user_id;
+      if (bookingOwnerId && payment.status !== "COMPLETED") {
+        await createNotification({
+          userId: bookingOwnerId,
+          ...NOTIFICATION_CONTENT.PAYMENT_COMPLETED,
+          link: `/bookings/${payment.booking_id}`,
+        });
       }
 
       return NextResponse.json({ message: "Payment approved successfully" });
