@@ -12,6 +12,14 @@ import { ShoppingCart, Plus, Minus, X, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toFormattingLocale } from "@/lib/locale";
 
+const FOOD_IMAGE_BY_NAME: Record<string, string> = {
+  "pho bo": "/images/food/PhoBo.jpg",
+  "com tam": "/images/food/comtam.jpg",
+  "banh mi": "/images/food/banhmi.jpg",
+  "club sandwich": "/images/food/clubsandwich.jpg",
+  "steak & fries": "/images/food/steakandfries.jpg",
+};
+
 export default function ServicesPage() {
   const { user, isLoading } = useAuth();
   const { t, i18n } = useTranslation();
@@ -289,6 +297,17 @@ export default function ServicesPage() {
             key={service.id}
             className="p-5 rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:shadow-xl transition-shadow flex flex-col h-full"
           >
+            {FOOD_IMAGE_BY_NAME[service.name.trim().toLowerCase()] && (
+              <div className="relative aspect-[4/3] overflow-hidden rounded-xl mb-4 bg-neutral-100 dark:bg-neutral-800">
+                <Image
+                  src={FOOD_IMAGE_BY_NAME[service.name.trim().toLowerCase()]}
+                  alt={service.name}
+                  fill
+                  sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 25vw"
+                  className="object-cover"
+                />
+              </div>
+            )}
             <div className="flex-grow">
               <div className="flex justify-between items-start mb-2">
                 <h3 className="font-semibold text-lg">{service.name}</h3>
