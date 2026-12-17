@@ -6,33 +6,21 @@ import { Fragment } from "react";
 import { NAVIGATION_DEMO_2 } from "@/data/navigation";
 import { NavItemType } from "@/shared/Navigation/NavigationItem";
 import Link from "next/link";
-import Collection from "@/components/Collection";
 import { useTranslation } from "react-i18next";
 
 const NAVIGATION_TRANSLATION_KEYS: Record<string, string> = {
   Home: "headerMenuHome",
   "Online booking": "headerMenuOnlineBooking",
-  "Real estate": "headerMenuRealEstate",
   "Home 3": "headerMenuHome3",
   "Listing pages": "headerMenuListingPages",
   "Stay listings": "headerMenuStayListings",
-  "Stay listings (map)": "headerMenuStayListingsMap",
-  "Stay detail": "headerMenuStayDetail",
   "Food Services": "headerMenuFoodServices",
   "Laundry Services": "headerMenuLaundryServices",
   "Experiences listings": "headerMenuExperienceListings",
-  "Lịch trình trải nghiệm": "headerMenuExperienceItinerary",
-  "Experiences detail": "headerMenuExperienceDetail",
   "Cars listings": "headerMenuCarListings",
-  "Car detail": "headerMenuCarDetail",
-  "Real estate listings": "headerMenuRealEstateListings",
-  "Real estate (map)": "headerMenuRealEstateMap",
-  "Flights listings": "headerMenuFlightListings",
   Templates: "headerTemplates",
-  "Add listing": "headerMenuAddListing",
   Checkout: "headerMenuCheckout",
   "Pay done": "headerMenuPaymentComplete",
-  "Author page": "headerMenuAuthorPage",
   "Account page": "headerMenuAccountPage",
   Subscription: "headerMenuSubscription",
   Admin: "headerMenuAdmin",
@@ -103,8 +91,7 @@ export default function TemplatesDropdown() {
               <Popover.Panel className="absolute z-20 top-full w-full inset-x-0">
                 <div className="bg-white dark:bg-neutral-900 shadow-lg">
                   <div className="container">
-                    <div className="flex text-sm border-t border-slate-200 dark:border-slate-700 py-14">
-                      <div className="flex-1 grid grid-cols-5 gap-6 xl:gap-8 pr-6 xl:pr-8">
+                    <div className="grid grid-cols-5 gap-6 xl:gap-8 border-t border-slate-200 dark:border-slate-700 py-14 text-sm">
                         {NAVIGATION_DEMO_2.map((item, index) => (
                           <div key={index}>
                             <p className="font-medium text-slate-900 dark:text-neutral-200">
@@ -117,10 +104,6 @@ export default function TemplatesDropdown() {
                             </ul>
                           </div>
                         ))}
-                      </div>
-                      <div className="w-[35%] xl:w-[30%]">
-                        <Collection />
-                      </div>
                     </div>
                   </div>
                 </div>

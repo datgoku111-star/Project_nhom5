@@ -18,6 +18,10 @@ const FOOD_IMAGE_BY_NAME: Record<string, string> = {
   "banh mi": "/images/food/banhmi.jpg",
   "club sandwich": "/images/food/clubsandwich.jpg",
   "steak & fries": "/images/food/steakandfries.jpg",
+  "ca phe sua da": "/images/food/caphe.jpg",
+  "fresh juice": "/images/food/freshjuice.webp",
+  "beer tiger": "/images/food/tiger-silver-beer-330ml.webp",
+  "wine house red": "/images/food/winehousered.jpg",
 };
 
 export default function ServicesPage() {

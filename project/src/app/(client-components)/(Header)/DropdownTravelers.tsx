@@ -24,12 +24,6 @@ const solutions: SolutionItem[] = [
     icon: IconOne,
   },
   {
-    nameKey: "headerTravelerRealEstate",
-    descriptionKey: "headerTravelerRealEstateDesc",
-    href: "/listing-real-estate",
-    icon: IconTwo,
-  },
-  {
     nameKey: "headerTravelerCars",
     descriptionKey: "headerTravelerCarsDesc",
     href: "/listing-car",
@@ -103,22 +97,6 @@ export default function DropdownTravelers() {
                     </Link>
                   ))}
                 </div>
-                {/* FOOTER */}
-                <div className="p-4 bg-neutral-50 dark:bg-neutral-700">
-                  <Link
-                    href="/"
-                    className="flow-root px-2 py-2 space-y-0.5 transition duration-150 ease-in-out rounded-md focus:outline-none focus-visible:ring focus-visible:ring-orange-500 focus-visible:ring-opacity-50"
-                  >
-                    <span className="flex items-center">
-                      <span className="text-sm font-medium ">
-                        {t("headerDocumentation")}
-                      </span>
-                    </span>
-                    <span className="block text-sm text-gray-500 dark:text-neutral-400">
-                      {t("headerDocumentationDesc")}
-                    </span>
-                  </Link>
-                </div>
               </div>
             </Popover.Panel>
           </Transition>
@@ -168,74 +146,6 @@ function IconFour() {
         d="M12 12.2L16.44 21.9999"
         stroke="currentColor"
         strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function IconTwo() {
-  return (
-    <svg
-      className="w-7 h-7"
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <path
-        d="M13 22H5C3 22 2 21 2 19V11C2 9 3 8 5 8H10V19C10 21 11 22 13 22Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeMiterlimit="10"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M10.11 4C10.03 4.3 10 4.63 10 5V8H5V6C5 4.9 5.9 4 7 4H10.11Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeMiterlimit="10"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M14 8V13"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeMiterlimit="10"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M18 8V13"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeMiterlimit="10"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M17 17H15C14.45 17 14 17.45 14 18V22H18V18C18 17.45 17.55 17 17 17Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeMiterlimit="10"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M6 13V17"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeMiterlimit="10"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M10 19V5C10 3 11 2 13 2H19C21 2 22 3 22 5V19C22 21 21 22 19 22H13C11 22 10 21 10 19Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeMiterlimit="10"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
