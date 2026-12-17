@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import Link from "next/link";
 import { Route } from "@/routers/types";
-import { BedDouble, UtensilsCrossed, ArrowRight, Clock, CheckCircle2, Flame, ChefHat, RefreshCw, Shirt } from "lucide-react";
+import { BedDouble, UtensilsCrossed, ArrowRight, Clock, CheckCircle2, Flame, ChefHat, RefreshCw, Shirt, AlertTriangle } from "lucide-react";
 import type { Booking } from "@/types/hotel";
 
 export default function CustomerDashboard() {
@@ -122,7 +122,7 @@ export default function CustomerDashboard() {
                 </div>
               </div>
 
-              <div className="flex gap-4">
+              <div className="flex flex-wrap gap-4">
                 {activeBooking.status === "CHECKED_IN" && (
                   <div className="flex flex-wrap gap-4">
                     <Link href={"/services" as Route} className="flex items-center px-6 py-3 bg-primary-6000 text-white rounded-xl font-medium hover:bg-primary-700 transition-colors">
@@ -135,6 +135,9 @@ export default function CustomerDashboard() {
                 )}
                 <Link href={`/bookings/${activeBooking.id}` as Route} className="flex items-center px-6 py-3 bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white rounded-xl font-medium hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors">
                   View Details & Invoice
+                </Link>
+                <Link href={`/bookings/${activeBooking.id}#incident-section` as Route} className="flex items-center px-6 py-3 bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-xl font-medium hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors">
+                  <AlertTriangle className="w-5 h-5 mr-2" /> Báo cáo sự cố phòng
                 </Link>
               </div>
             </div>

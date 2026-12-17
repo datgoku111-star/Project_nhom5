@@ -8,9 +8,10 @@ import ButtonPrimary from "@/shared/ButtonPrimary";
 import type { InvoiceData } from "@/types/hotel";
 import { Dialog, Transition } from "@headlessui/react";
 import ButtonSecondary from "@/shared/ButtonSecondary";
-import { Printer, CreditCard, XCircle, Compass } from "lucide-react";
+import { Printer, CreditCard, XCircle, Compass, AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import CustomerIncidentSection from "@/components/incidents/CustomerIncidentSection";
 
 export default function BookingDetailPage({ params }: { params: { id: string } }) {
   const { t, i18n } = useTranslation();
@@ -161,6 +162,7 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
   const canCancel = (b.status === "PENDING" || (!isStaff && b.status === "CONFIRMED"));
   
   let isExp = false;
+  let isCar = false;
   let expMeta: any = null;
   if (b.special_requests) {
     try {
@@ -168,6 +170,9 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
       if (parsed && parsed.isExperience) {
         isExp = true;
         expMeta = parsed;
+      }
+      if (parsed && parsed.isCar) {
+        isCar = true;
       }
     } catch (e) {}
   }
@@ -234,6 +239,14 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
               >
                 {isRequestingCheckout ? t("bookingDetailSending") : t("bookingDetailRequestCheckout")}
               </button>
+            )}
+            {!isStaff && !isExp && !isCar && ["CONFIRMED", "CHECKED_IN"].includes(b.status) && (
+              <a
+                href="#incident-section"
+                className="flex items-center text-amber-700 hover:text-amber-800 dark:text-amber-300 font-medium bg-amber-50 hover:bg-amber-100 dark:bg-amber-900/30 px-4 py-2 rounded-lg transition-colors"
+              >
+                <AlertTriangle className="w-5 h-5 mr-2" /> Báo cáo sự cố phòng
+              </a>
             )}
             <button className="flex items-center text-primary-6000 hover:text-primary-700 font-medium bg-primary-50 px-4 py-2 rounded-lg" onClick={() => window.print()}>
               <Printer className="w-5 h-5 mr-2" /> {t("bookingDetailPrintInvoice")}
@@ -525,6 +538,16 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
             </div>
           </div>
         </div>
+
+        {/* Customer Room Incident Reporting & Status Tracking */}
+        {!isStaff && !isExp && !isCar && b.room_id && (
+          <CustomerIncidentSection
+            bookingId={b.id}
+            bookingStatus={b.status}
+            roomNumber={b.room?.room_number}
+            roomTypeName={b.room?.room_type?.name}
+          />
+        )}
 
         {/* Checkout Action (Staff Only) */}
         {canCheckout && (

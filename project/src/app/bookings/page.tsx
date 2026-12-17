@@ -7,7 +7,7 @@ import DashboardLayout from "../dashboard/layout";
 import Link from "next/link";
 import type { Booking } from "@/types/hotel";
 import { Route } from "@/routers/types";
-import { Eye, Calendar, User as UserIcon, Search, ArrowRight, RefreshCw, Filter, CreditCard, Users, Car } from "lucide-react";
+import { Eye, Calendar, User as UserIcon, Search, ArrowRight, RefreshCw, Filter, CreditCard, Users, Car, AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import Input from "@/shared/Input";
 import { Dialog, Transition } from "@headlessui/react";
@@ -471,6 +471,14 @@ export default function BookingsPage() {
                         >
                           <Eye className="w-3.5 h-3.5 mr-1" /> {t("bookingsViewDetails")}
                         </Link>
+                        {!isStaff && !isExp && !isCar && ["CONFIRMED", "CHECKED_IN"].includes(booking.status) && (
+                          <Link
+                            href={`/bookings/${booking.id}#incident-section` as Route}
+                            className="inline-flex items-center px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 font-semibold text-xs transition-all"
+                          >
+                            <AlertTriangle className="w-3.5 h-3.5 mr-1" /> Báo cáo sự cố
+                          </Link>
+                        )}
                       {(booking.status === "PENDING" || (!isStaff && booking.status === "CONFIRMED")) && (
                         <button
                           onClick={() => {

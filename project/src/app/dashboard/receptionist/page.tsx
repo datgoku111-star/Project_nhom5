@@ -208,7 +208,7 @@ export default function ReceptionistDashboard() {
             {t("receptionistWelcome")} <span className="font-semibold text-neutral-800 dark:text-neutral-200">{user?.full_name}</span>. {t("receptionistSubtitle")}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={fetchDashboardData}
             disabled={refreshing}
@@ -217,6 +217,18 @@ export default function ReceptionistDashboard() {
             <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin text-primary-6000" : ""}`} />
             <span>{t("receptionistRefresh")}</span>
           </button>
+          <Link
+            href="/dashboard/receptionist/incidents"
+            className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm flex items-center gap-2 shadow-md shadow-amber-600/20 transition-all"
+          >
+            <AlertTriangle className="w-4 h-4" />
+            <span>Sự cố phòng</span>
+            {(dashboardData?.openIncidentsCount ?? 0) > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-white text-amber-700 text-xs font-extrabold">
+                {dashboardData.openIncidentsCount}
+              </span>
+            )}
+          </Link>
           <Link
             href="/checkin"
             className="px-5 py-2.5 rounded-xl bg-primary-6000 hover:bg-primary-700 text-white font-bold text-sm flex items-center gap-2 shadow-md shadow-primary-6000/25 transition-all"
@@ -605,7 +617,7 @@ export default function ReceptionistDashboard() {
       </div>
 
       {/* Quick Navigation Footer Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-4">
         <Link
           href="/checkin"
           className="p-6 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-primary-500 transition-all flex items-center gap-4 group"
@@ -616,6 +628,26 @@ export default function ReceptionistDashboard() {
           <div>
             <h4 className="font-extrabold text-base text-neutral-900 dark:text-white">{t("receptionistCheckInOutDesk")}</h4>
             <p className="text-xs text-neutral-500 mt-0.5">{t("receptionistCheckInOutCardDesc")}</p>
+          </div>
+        </Link>
+
+        <Link
+          href="/dashboard/receptionist/incidents"
+          className="p-6 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-amber-500 transition-all flex items-center gap-4 group"
+        >
+          <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 group-hover:scale-105 transition-transform">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h4 className="font-extrabold text-base text-neutral-900 dark:text-white">Sự cố phòng</h4>
+              {(dashboardData?.openIncidentsCount ?? 0) > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+                  {dashboardData.openIncidentsCount} chờ xử lý
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-neutral-500 mt-0.5">Tiếp nhận, xử lý và cập nhật báo cáo sự cố từ khách</p>
           </div>
         </Link>
 
