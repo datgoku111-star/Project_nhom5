@@ -322,6 +322,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
           comment: commentInput,
           rating: ratingInput,
           listing_title: titleParam,
+          room_id: selectedRoomId || searchParams.get("id") || undefined,
         }),
       });
 
@@ -358,7 +359,10 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
         {/* 1 */}
         <div className="flex justify-between items-center">
           <Badge name={categoryParam} />
-          <LikeSaveBtns />
+          <LikeSaveBtns
+            itemId={searchParams.get("id") || selectedRoomId || undefined}
+            itemType="stay"
+          />
         </div>
 
         {/* 2 */}
@@ -373,17 +377,6 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
           <span>
             <i className="las la-map-marker-alt"></i>
             <span className="ml-1"> {displayAddress}</span>
-          </span>
-        </div>
-
-        {/* 4 */}
-        <div className="flex items-center">
-          <Avatar hasChecked sizeClass="h-10 w-10" radius="rounded-full" />
-          <span className="ml-2.5 text-neutral-500 dark:text-neutral-400">
-            {t("listingDetailHostedBy")}{" "}
-            <span className="text-neutral-900 dark:text-neutral-200 font-medium">
-              Kevin Francis
-            </span>
           </span>
         </div>
 
@@ -1221,7 +1214,6 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
           {renderSection4()}
           {renderSectionOccupancySchedule()}
           <SectionDateRange excludeDateIntervals={excludeDateIntervals} />
-          {renderSection5()}
           {renderSection6()}
           {renderSection7()}
           {renderSection8()}

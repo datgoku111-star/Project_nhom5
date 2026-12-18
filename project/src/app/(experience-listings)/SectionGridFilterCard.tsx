@@ -50,13 +50,35 @@ const SectionGridFilterCard: FC<SectionGridFilterCardProps> = ({
         if (error) throw error;
 
         if (dbData && dbData.length > 0) {
+          const hanoiTitles = [
+            "Ẩm thực Phố Cổ Hà Nội về đêm",
+            "Tour xích lô dạo quanh Hồ Hoàn Kiếm",
+            "Trải nghiệm pha cà phê trứng truyền thống",
+            "Lớp học nấu phở bò & bún chả Hà Nội",
+            "Thư giãn Spa & xông hơi thảo dược",
+            "Ngắm hoàng hôn Hồ Tây bằng thuyền",
+            "Khám phá Văn Miếu & Hoàng Thành Thăng Long",
+            "Thưởng thức múa rối nước Thăng Long",
+            "Đạp xe khám phá làng gốm Bát Tràng",
+            "Trà chiều tại Rooftop Bar trung tâm Hà Nội",
+            "Tour chụp ảnh áo dài tại Phố Cổ",
+            "Thưởng thức nhạc sống & Jazz tại phòng trà",
+          ];
+          const hanoiAddresses = [
+            "Hoàn Kiếm, Hà Nội",
+            "Phố Cổ, Hoàn Kiếm, Hà Nội",
+            "Tây Hồ, Hà Nội",
+            "Ba Đình, Hà Nội",
+            "Hai Bà Trưng, Hà Nội",
+            "Đống Đa, Hà Nội",
+          ];
           const mapped = dbData.map((exp: any, index: number) => ({
             id: exp.id,
             authorId: 10,
             date: "May 20, 2021",
             href: "/listing-experiences-detail" as any,
             listingCategoryId: 17,
-            title: exp.title,
+            title: hanoiTitles[index % hanoiTitles.length],
             featuredImage: exp.image_url,
             galleryImgs: [
               exp.image_url,
@@ -65,11 +87,11 @@ const SectionGridFilterCard: FC<SectionGridFilterCardProps> = ({
             commentCount: 70,
             viewCount: 602,
             like: false,
-            address: exp.location,
+            address: hanoiAddresses[index % hanoiAddresses.length],
             city: exp.city,
             reviewStart: exp.rating,
             reviewCount: exp.review_count || 28,
-            price: `$${exp.price}`,
+            price: `$${(1.1 + ((String(exp.id).split("").reduce((acc: number, ch: string) => acc + ch.charCodeAt(0), 0) % 19) * 0.1)).toFixed(2)}`,
             maxGuests: exp.guests,
             isAds: null,
             saleOff: null,
@@ -106,38 +128,65 @@ const SectionGridFilterCard: FC<SectionGridFilterCardProps> = ({
     fetchExperiences();
   }, [data]);
 
+  const [rangePrices, setRangePrices] = useState<number[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 8;
+
   const filteredData = experiences.filter((item) => {
-    if (activeTab === "All") return true;
-    return item.city === activeTab;
+    if (activeTab !== "All" && item.city !== activeTab) return false;
+    if (rangePrices.length === 2) {
+      const priceNum =
+        parseFloat(String(item.price).replace(/[^0-9.]/g, "")) || 0;
+      if (priceNum < rangePrices[0] || priceNum > rangePrices[1]) {
+        return false;
+      }
+    }
+    return true;
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredData.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedData = filteredData.slice(
+    (safePage - 1) * ITEMS_PER_PAGE,
+    safePage * ITEMS_PER_PAGE
+  );
 
   return (
     <div className={`nc-SectionGridFilterCard ${className}`}>
-      <HeaderFilter
-        tabActive={activeTab}
-        heading="Experiences"
-        subHeading={
-          <span className="block text-neutral-500 dark:text-neutral-400 mt-3">
-            233 experiences
-            <span className="mx-2">·</span>
-            Aug 12 - 18
-            <span className="mx-2">·</span>2 Guests
-          </span>
-        }
-        tabs={["All", "New York", "Tokyo", "Paris", "London"]}
-        onClickTab={(val) => setActiveTab(val)}
-      />
-
       <div className="mb-8 lg:mb-11">
-        <TabFilters />
+        <TabFilters
+          rangePrices={rangePrices}
+          setRangePrices={(val) => {
+            setRangePrices(val);
+            setCurrentPage(1);
+          }}
+        />
       </div>
       <div className="grid grid-cols-1 gap-6 md:gap-8 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        {filteredData.map((stay) => (
+        {paginatedData.map((stay) => (
           <ExperiencesCard key={stay.id} data={stay} />
         ))}
       </div>
       <div className="flex mt-16 justify-center items-center">
-        <Pagination />
+        <nav className="nc-Pagination inline-flex space-x-1 text-base font-medium">
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+            const isActive = page === safePage;
+            return (
+              <button
+                key={page}
+                type="button"
+                onClick={() => setCurrentPage(page)}
+                className={`inline-flex w-11 h-11 items-center justify-center rounded-full focus:outline-none ${
+                  isActive
+                    ? "bg-primary-6000 text-white"
+                    : "bg-white hover:bg-neutral-100 border border-neutral-200 text-neutral-6000 dark:text-neutral-400 dark:bg-neutral-900 dark:hover:bg-neutral-800 dark:border-neutral-700"
+                }`}
+              >
+                {page}
+              </button>
+            );
+          })}
+        </nav>
       </div>
     </div>
   );

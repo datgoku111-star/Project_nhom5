@@ -96,7 +96,7 @@ const SectionGridFeaturePlaces: FC<SectionGridFeaturePlacesProps> = ({
               city,
               reviewStart: h.rating,
               reviewCount: 28,
-              price: `$${h.price_per_night}`,
+              price: `$${(1.1 + ((h.id.split("").reduce((acc: number, ch: string) => acc + ch.charCodeAt(0), 0) % 19) * 0.1)).toFixed(2)}`,
               maxGuests: h.guests,
               bedrooms: h.beds,
               bathrooms: 3,
@@ -210,7 +210,7 @@ const SectionGridFeaturePlaces: FC<SectionGridFeaturePlacesProps> = ({
         {filteredStays.slice(0, 8).map((stay) => renderCard(stay))}
       </div>
       <div className="flex mt-16 justify-center items-center">
-        <ButtonPrimary>{t("showMore")}</ButtonPrimary>
+        <ButtonPrimary href="/listing-stay-map">{t("showMore")}</ButtonPrimary>
       </div>
     </div>
   );

@@ -253,17 +253,6 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
           </span>
         </div>
 
-        {/* 4 */}
-        <div className="flex items-center">
-          <Avatar hasChecked sizeClass="h-10 w-10" radius="rounded-full" imgUrl={currentCar?.author?.avatar} />
-          <span className="ml-2.5 text-neutral-500 dark:text-neutral-400">
-            {t("listingDetailCarOwnerLabel")}{" "}
-            <span className="text-neutral-900 dark:text-neutral-200 font-medium">
-              {currentCar?.author?.displayName || "Kevin Francis"}
-            </span>
-          </span>
-        </div>
-
         {/* 5 */}
         <div className="w-full border-b border-neutral-100 dark:border-neutral-700" />
 
@@ -869,7 +858,6 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
           {renderSection3()}
           <SectionDateRange />
 
-          {renderSection5()}
           {renderSection6()}
           {renderSection7()}
           {renderSection8()}

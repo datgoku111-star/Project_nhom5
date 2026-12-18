@@ -45,7 +45,7 @@ const StayCard2: FC<StayCard2Props> = ({
       ? galleryImgs[0]
       : (galleryImgs[0] as any).src || "";
   const dynamicHref =
-    `${href}?title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace("$", "").split(" ")[0])}&img=${encodeURIComponent(imgUrl)}&category=${encodeURIComponent(listingCategory.name)}&address=${encodeURIComponent(address)}&beds=${bedrooms}&gallery=${encodeURIComponent(galleryImgs.join(","))}` as any;
+    `${href}?id=${encodeURIComponent(String(id))}&title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace("$", "").split(" ")[0])}&img=${encodeURIComponent(imgUrl)}&category=${encodeURIComponent(listingCategory.name)}&address=${encodeURIComponent(address)}&beds=${bedrooms}&gallery=${encodeURIComponent(galleryImgs.join(","))}` as any;
 
   const renderSliderGallery = () => {
     return (
