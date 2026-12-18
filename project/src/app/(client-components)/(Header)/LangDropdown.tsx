@@ -25,14 +25,14 @@ function getLanguageLabel(languageId: string, t: (key: string) => string) {
 }
 
 const LangDropdown: FC<LangDropdownProps> = ({
-  panelClassName = "top-full right-0 max-w-xs w-72",
+  panelClassName = "top-full right-0 w-44 mt-2",
   className = "hidden md:flex",
 }) => {
   const { t, i18n } = useTranslation();
 
   const renderLang = (close: () => void) => {
     return (
-      <div className="grid gap-2">
+      <div className="flex flex-col gap-1">
         {headerLanguage.map((item, index) => (
           <button
             key={index}
@@ -41,17 +41,15 @@ const LangDropdown: FC<LangDropdownProps> = ({
               i18n.changeLanguage(item.id);
               close();
             }}
-            className={`flex items-center p-2 -m-3 transition duration-150 ease-in-out rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring focus-visible:ring-orange-500 focus-visible:ring-opacity-50 ${
+            className={`w-full flex items-center px-3 py-2 text-left transition duration-150 ease-in-out rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring focus-visible:ring-orange-500 focus-visible:ring-opacity-50 ${
               i18n.language === item.id
-                ? "bg-gray-100 dark:bg-gray-700"
+                ? "bg-gray-100 dark:bg-gray-700 font-semibold"
                 : "opacity-80"
             }`}
           >
-            <div className="">
-              <p className="text-sm font-medium ">
-                {getLanguageLabel(item.id, t)}
-              </p>
-            </div>
+            <p className="text-sm font-medium">
+              {getLanguageLabel(item.id, t)}
+            </p>
           </button>
         ))}
       </div>
@@ -89,11 +87,9 @@ const LangDropdown: FC<LangDropdownProps> = ({
               leaveFrom="opacity-100 translate-y-0"
               leaveTo="opacity-0 translate-y-1"
             >
-              <Popover.Panel className={`absolute z-20  ${panelClassName}`}>
-                <div className="p-3 sm:p-6 rounded-2xl bg-white dark:bg-neutral-800 shadow-lg ring-1 ring-black ring-opacity-5">
-                  <div className="rounded-xl p-3 focus:outline-none focus:ring-0">
-                    {renderLang(close)}
-                  </div>
+              <Popover.Panel className={`absolute z-20 ${panelClassName}`}>
+                <div className="p-2 rounded-2xl bg-white dark:bg-neutral-800 shadow-lg ring-1 ring-black ring-opacity-5">
+                  {renderLang(close)}
                 </div>
               </Popover.Panel>
             </Transition>

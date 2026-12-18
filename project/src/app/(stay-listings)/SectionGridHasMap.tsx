@@ -1,6 +1,7 @@
 "use client";
 
 import React, { FC, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import AnyReactComponent from "@/components/AnyReactComponent/AnyReactComponent";
 import GoogleMapReact from "google-map-react";
 import { DEMO_STAY_LISTINGS } from "@/data/listings";
@@ -8,7 +9,6 @@ import ButtonClose from "@/shared/ButtonClose";
 import Checkbox from "@/shared/Checkbox";
 import Pagination from "@/shared/Pagination";
 import TabFilters from "./TabFilters";
-import Heading2 from "@/shared/Heading2";
 import StayCard2 from "@/components/StayCard2";
 import { supabaseBrowser } from "@/lib/supabase";
 import { getRoomFeaturedImage, getRoomGalleryImages } from "@/lib/room-galleries";
@@ -19,13 +19,17 @@ import { DEMO_STAY_CATEGORIES } from "@/data/taxonomies";
 export interface SectionGridHasMapProps {}
 
 const SectionGridHasMap: FC<SectionGridHasMapProps> = () => {
+  const pathname = usePathname();
+  const hideMap = pathname === "/listing-stay-map";
   const [currentHoverID, setCurrentHoverID] = useState<string | number>(-1);
   const [showFullMapFixed, setShowFullMapFixed] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [stayData, setStayData] = useState<StayDataType[]>(DEMO_STAY_LISTINGS);
   const [typeOfPlace, setTypeOfPlace] = useState<string[]>([]);
-  const [rangePrices, setRangePrices] = useState<number[]>([0, 1000]);
+  const [rangePrices, setRangePrices] = useState<number[]>([]);
   const [location, setLocation] = useState<string>("");
+  const pageSize = 12;
 
   useEffect(() => {
     const fetchHotels = async () => {
@@ -92,7 +96,7 @@ const SectionGridHasMap: FC<SectionGridHasMapProps> = () => {
             address: h.location,
             reviewStart: h.rating,
             reviewCount: 28,
-            price: `$${h.price_per_night}`,
+            price: `$${(1.1 + ((h.id.split("").reduce((acc: number, ch: string) => acc + ch.charCodeAt(0), 0) % 19) * 0.1)).toFixed(2)}`,
             maxGuests: h.guests,
             bedrooms: h.beds,
             bathrooms: 3,
@@ -117,9 +121,11 @@ const SectionGridHasMap: FC<SectionGridHasMapProps> = () => {
 
   const filteredStays = stayData.filter((stay) => {
     // 1. Price
-    const priceNum = Number(stay.price.replace('$', '').trim());
-    if (priceNum < rangePrices[0] || priceNum > rangePrices[1]) {
-      return false;
+    if (rangePrices.length === 2) {
+      const priceNum = Number(stay.price.replace('$', '').trim());
+      if (priceNum < rangePrices[0] || priceNum > rangePrices[1]) {
+        return false;
+      }
     }
 
     // 2. Location
@@ -144,20 +150,44 @@ const SectionGridHasMap: FC<SectionGridHasMapProps> = () => {
     return true;
   });
 
+  const totalPages = Math.ceil(filteredStays.length / pageSize);
+  const paginatedStays = filteredStays.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
+
+  const handleTypeOfPlaceChange = (value: string[]) => {
+    setCurrentPage(1);
+    setTypeOfPlace(value);
+  };
+
+  const handleRangePricesChange = (value: number[]) => {
+    setCurrentPage(1);
+    setRangePrices(value);
+  };
+
+  const handleLocationChange = (value: string) => {
+    setCurrentPage(1);
+    setLocation(value);
+  };
+
   return (
     <div>
       <div className="relative flex min-h-screen">
         {/* CARDSSSS */}
-        <div className="min-h-screen w-full xl:w-[60%] 2xl:w-[60%] max-w-[1184px] flex-shrink-0 xl:px-8 ">
-          <Heading2 className="!mb-8" />
+        <div
+          className={`min-h-screen w-full flex-shrink-0 pt-10 lg:pt-16 xl:px-8 ${
+            hideMap ? "" : "xl:w-[60%] 2xl:w-[60%] max-w-[1184px]"
+          }`}
+        >
           <div className="mb-8 lg:mb-11">
             <TabFilters
               typeOfPlace={typeOfPlace}
-              setTypeOfPlace={setTypeOfPlace}
+              setTypeOfPlace={handleTypeOfPlaceChange}
               rangePrices={rangePrices}
-              setRangePrices={setRangePrices}
+              setRangePrices={handleRangePricesChange}
               location={location}
-              setLocation={setLocation}
+              setLocation={handleLocationChange}
             />
           </div>
           {filteredStays.length === 0 ? (
@@ -165,8 +195,8 @@ const SectionGridHasMap: FC<SectionGridHasMapProps> = () => {
               No stays match your selected filters. Please try resetting your filters.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 2xl:gap-x-6 gap-y-8">
-              {filteredStays.map((item) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-5 2xl:gap-x-6 gap-y-8">
+              {paginatedStays.map((item) => (
                 <div
                   key={item.id}
                   onMouseEnter={() => setCurrentHoverID((_) => item.id)}
@@ -177,12 +207,18 @@ const SectionGridHasMap: FC<SectionGridHasMapProps> = () => {
               ))}
             </div>
           )}
-          <div className="flex mt-16 justify-center items-center">
-            <Pagination />
-          </div>
+          {totalPages > 1 && (
+            <div className="flex mt-16 justify-center items-center">
+              <Pagination
+                currentPage={currentPage}
+                onPageChange={setCurrentPage}
+                totalPages={totalPages}
+              />
+            </div>
+          )}
         </div>
 
-        {!showFullMapFixed && (
+        {!hideMap && !showFullMapFixed && (
           <div
             className={`flex xl:hidden items-center justify-center fixed bottom-16 md:bottom-8 left-1/2 transform -translate-x-1/2 px-6 py-2 bg-neutral-900 text-white shadow-2xl rounded-full z-30  space-x-3 text-sm cursor-pointer`}
             onClick={() => setShowFullMapFixed(true)}
@@ -193,46 +229,48 @@ const SectionGridHasMap: FC<SectionGridHasMapProps> = () => {
         )}
 
         {/* MAPPPPP */}
-        <div
-          className={`xl:flex-1 xl:static xl:block ${
-            showFullMapFixed ? "fixed inset-0 z-50" : "hidden"
-          }`}
-        >
-          {showFullMapFixed && (
-            <ButtonClose
-              onClick={() => setShowFullMapFixed(false)}
-              className="bg-white absolute z-50 left-3 top-3 shadow-lg rounded-xl w-10 h-10"
-            />
-          )}
-
-          <div className="fixed xl:sticky top-0 xl:top-[88px] left-0 w-full h-full xl:h-[calc(100vh-88px)] rounded-md overflow-hidden">
-            <div className="absolute bottom-5 left-3 lg:bottom-auto lg:top-2.5 lg:left-1/2 transform lg:-translate-x-1/2 py-2 px-4 bg-white dark:bg-neutral-800 shadow-xl z-10 rounded-2xl min-w-max">
-              <Checkbox
-                className="text-xs xl:text-sm"
-                name="xx"
-                label="Search as I move the map"
+        {!hideMap && (
+          <div
+            className={`xl:flex-1 xl:static xl:block ${
+              showFullMapFixed ? "fixed inset-0 z-50" : "hidden"
+            }`}
+          >
+            {showFullMapFixed && (
+              <ButtonClose
+                onClick={() => setShowFullMapFixed(false)}
+                className="bg-white absolute z-50 left-3 top-3 shadow-lg rounded-xl w-10 h-10"
               />
-            </div>
-            <GoogleMapReact
-              defaultZoom={12}
-              defaultCenter={filteredStays.length > 0 ? filteredStays[0].map : (stayData[0]?.map || { lat: 55.2094559, lng: 61.5594641 })}
-              bootstrapURLKeys={{
-                key: "AIzaSyAGVJfZMAKYfZ71nzL_v5i3LjTTWnCYwTY",
-              }}
-              yesIWantToUseGoogleMapApiInternals
-            >
-              {filteredStays.map((item) => (
-                <AnyReactComponent
-                  isSelected={currentHoverID === item.id}
-                  key={item.id}
-                  lat={item.map.lat}
-                  lng={item.map.lng}
-                  listing={item}
+            )}
+
+            <div className="fixed xl:sticky top-0 xl:top-[88px] left-0 w-full h-full xl:h-[calc(100vh-88px)] rounded-md overflow-hidden">
+              <div className="absolute bottom-5 left-3 lg:bottom-auto lg:top-2.5 lg:left-1/2 transform lg:-translate-x-1/2 py-2 px-4 bg-white dark:bg-neutral-800 shadow-xl z-10 rounded-2xl min-w-max">
+                <Checkbox
+                  className="text-xs xl:text-sm"
+                  name="xx"
+                  label="Search as I move the map"
                 />
-              ))}
-            </GoogleMapReact>
+              </div>
+              <GoogleMapReact
+                defaultZoom={12}
+                defaultCenter={filteredStays.length > 0 ? filteredStays[0].map : (stayData[0]?.map || { lat: 55.2094559, lng: 61.5594641 })}
+                bootstrapURLKeys={{
+                  key: "AIzaSyAGVJfZMAKYfZ71nzL_v5i3LjTTWnCYwTY",
+                }}
+                yesIWantToUseGoogleMapApiInternals
+              >
+                {filteredStays.map((item) => (
+                  <AnyReactComponent
+                    isSelected={currentHoverID === item.id}
+                    key={item.id}
+                    lat={item.map.lat}
+                    lng={item.map.lng}
+                    listing={item}
+                  />
+                ))}
+              </GoogleMapReact>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

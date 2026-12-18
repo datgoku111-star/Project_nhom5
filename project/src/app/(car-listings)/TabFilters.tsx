@@ -31,13 +31,13 @@ const carSpecifications = [
 //
 const mileage = [{ name: "Unlimited" }, { name: "Limited" }];
 const supplier = [
-  { name: "Alamo", defaultChecked: true },
-  { name: "Avis", defaultChecked: true },
+  { name: "Alamo" },
+  { name: "Avis" },
   { name: "Budget" },
   { name: "Dollar" },
 ];
 const insurance = [
-  { name: "No insurance", defaultChecked: true },
+  { name: "No insurance" },
   { name: "Zero excess " },
   { name: "Inclusive" },
 ];
@@ -647,7 +647,7 @@ const TabFilters: FC<TabFiltersProps> = ({
           className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border border-primary-500 bg-primary-50 text-primary-700 focus:outline-none cursor-pointer`}
           onClick={openModalMoreFilter}
         >
-          <span>More filters (3)</span>
+          <span>More filters</span>
           {renderXClear()}
         </div>
 

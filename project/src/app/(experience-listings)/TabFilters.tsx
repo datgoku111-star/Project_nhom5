@@ -48,18 +48,34 @@ const timeOfdays = [
 const moreFilter1 = typeOfExpriences;
 const moreFilter2 = timeOfdays;
 
-const TabFilters = () => {
+export interface TabFiltersProps {
+  rangePrices?: number[];
+  setRangePrices?: (val: number[]) => void;
+}
+
+const TabFilters: React.FC<TabFiltersProps> = ({
+  rangePrices = [],
+  setRangePrices = () => {},
+}) => {
   const [isOpenMoreFilter, setisOpenMoreFilter] = useState(false);
   //
   const [isOnSale, setIsOnSale] = useState(true);
-  const [rangePrices, setRangePrices] = useState([0, 1000]);
+  const [localRangePrices, setLocalRangePrices] = useState<number[]>(rangePrices);
   //
   const closeModalMoreFilter = () => setisOpenMoreFilter(false);
   const openModalMoreFilter = () => setisOpenMoreFilter(true);
 
-  const renderXClear = () => {
+  const renderXClear = (onClick?: (e: React.MouseEvent) => void) => {
     return (
-      <span className="w-4 h-4 rounded-full bg-primary-500 text-white flex items-center justify-center ml-3 cursor-pointer">
+      <span
+        onClick={(e) => {
+          if (onClick) {
+            e.stopPropagation();
+            onClick(e);
+          }
+        }}
+        className="w-4 h-4 rounded-full bg-primary-500 text-white flex items-center justify-center ml-3 cursor-pointer"
+      >
         <svg
           xmlns="http://www.w3.org/2000/svg"
           className="h-3 w-3"
@@ -112,11 +128,25 @@ const TabFilters = () => {
                     ))}
                   </div>
                   <div className="p-5 bg-neutral-50 dark:bg-neutral-900 dark:border-t dark:border-neutral-800 flex items-center justify-between">
-                    <ButtonThird onClick={close} sizeClass="px-4 py-2 sm:px-5">
+                    <ButtonThird
+                      onClick={() => {
+                        setLocalRangePrices([]);
+                        setRangePrices([]);
+                        close();
+                      }}
+                      sizeClass="px-4 py-2 sm:px-5"
+                    >
                       Clear
                     </ButtonThird>
                     <ButtonPrimary
-                      onClick={close}
+                      onClick={() => {
+                        const nextRange = hasRangeFilter
+                          ? localRangePrices
+                          : [0, 1000];
+                        setLocalRangePrices(nextRange);
+                        setRangePrices(nextRange);
+                        close();
+                      }}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
                       Apply
@@ -167,11 +197,25 @@ const TabFilters = () => {
                     ))}
                   </div>
                   <div className="p-5 bg-neutral-50 dark:bg-neutral-900 dark:border-t dark:border-neutral-800 flex items-center justify-between">
-                    <ButtonThird onClick={close} sizeClass="px-4 py-2 sm:px-5">
+                    <ButtonThird
+                      onClick={() => {
+                        setLocalRangePrices([]);
+                        setRangePrices([]);
+                        close();
+                      }}
+                      sizeClass="px-4 py-2 sm:px-5"
+                    >
                       Clear
                     </ButtonThird>
                     <ButtonPrimary
-                      onClick={close}
+                      onClick={() => {
+                        const nextRange = hasRangeFilter
+                          ? localRangePrices
+                          : [0, 1000];
+                        setLocalRangePrices(nextRange);
+                        setRangePrices(nextRange);
+                        close();
+                      }}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
                       Apply
@@ -187,19 +231,30 @@ const TabFilters = () => {
   };
 
   const renderTabsPriceRage = () => {
+    const hasRangeFilter = localRangePrices.length === 2;
     return (
       <Popover className="relative">
         {({ open, close }) => (
           <>
             <Popover.Button
-              className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border border-primary-500 bg-primary-50 text-primary-700 focus:outline-none `}
+              className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border focus:outline-none ${
+                hasRangeFilter
+                  ? "border-primary-500 bg-primary-50 text-primary-700"
+                  : "border-neutral-300 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-6000"
+              }`}
             >
               <span>
-                {`$${convertNumbThousand(
-                  rangePrices[0]
-                )} - $${convertNumbThousand(rangePrices[1])}`}{" "}
+                {hasRangeFilter
+                  ? `$${convertNumbThousand(
+                      localRangePrices[0]
+                    )} - $${convertNumbThousand(localRangePrices[1])}`
+                  : "Price range"}
               </span>
-              {renderXClear()}
+              {hasRangeFilter &&
+                renderXClear(() => {
+                  setLocalRangePrices([]);
+                  setRangePrices([]);
+                })}
             </Popover.Button>
             <Transition
               as={Fragment}
@@ -219,9 +274,13 @@ const TabFilters = () => {
                         range
                         min={0}
                         max={2000}
-                        defaultValue={[rangePrices[0], rangePrices[1]]}
+                        value={
+                          hasRangeFilter
+                            ? [localRangePrices[0], localRangePrices[1]]
+                            : [0, 1000]
+                        }
                         allowCross={false}
-                        onChange={(e) => setRangePrices(e as number[])}
+                        onChange={(e) => setLocalRangePrices(e as number[])}
                       />
                     </div>
 
@@ -240,12 +299,25 @@ const TabFilters = () => {
                             </span>
                           </div>
                           <input
-                            type="text"
+                            type="number"
+                            step="0.1"
+                            min={0}
+                            max={2000}
                             name="minPrice"
-                            disabled
                             id="minPrice"
                             className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-3 sm:text-sm border-neutral-200 rounded-full text-neutral-900"
-                            value={rangePrices[0]}
+                            value={localRangePrices[0] ?? 0}
+                            onChange={(e) => {
+                              const parsed = parseFloat(e.target.value);
+                              const minVal = Number.isNaN(parsed)
+                                ? 0
+                                : Math.max(0, Math.min(2000, parsed));
+                              const currentMax = localRangePrices[1] ?? 1000;
+                              setLocalRangePrices([
+                                Math.min(minVal, currentMax),
+                                currentMax,
+                              ]);
+                            }}
                           />
                         </div>
                       </div>
@@ -263,23 +335,50 @@ const TabFilters = () => {
                             </span>
                           </div>
                           <input
-                            type="text"
-                            disabled
+                            type="number"
+                            step="0.1"
+                            min={0}
+                            max={2000}
                             name="maxPrice"
                             id="maxPrice"
                             className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-3 sm:text-sm border-neutral-200 rounded-full text-neutral-900"
-                            value={rangePrices[1]}
+                            value={localRangePrices[1] ?? 1000}
+                            onChange={(e) => {
+                              const parsed = parseFloat(e.target.value);
+                              const maxVal = Number.isNaN(parsed)
+                                ? 0
+                                : Math.max(0, Math.min(2000, parsed));
+                              const currentMin = localRangePrices[0] ?? 0;
+                              setLocalRangePrices([
+                                currentMin,
+                                Math.max(maxVal, currentMin),
+                              ]);
+                            }}
                           />
                         </div>
                       </div>
                     </div>
                   </div>
                   <div className="p-5 bg-neutral-50 dark:bg-neutral-900 dark:border-t dark:border-neutral-800 flex items-center justify-between">
-                    <ButtonThird onClick={close} sizeClass="px-4 py-2 sm:px-5">
+                    <ButtonThird
+                      onClick={() => {
+                        setLocalRangePrices([]);
+                        setRangePrices([]);
+                        close();
+                      }}
+                      sizeClass="px-4 py-2 sm:px-5"
+                    >
                       Clear
                     </ButtonThird>
                     <ButtonPrimary
-                      onClick={close}
+                      onClick={() => {
+                        const nextRange = hasRangeFilter
+                          ? localRangePrices
+                          : [0, 1000];
+                        setLocalRangePrices(nextRange);
+                        setRangePrices(nextRange);
+                        close();
+                      }}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
                       Apply

@@ -45,6 +45,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Missing comment or rating" }, { status: 400 });
     }
 
+    if (data.room_id) {
+      const { data: userBookings, error: bookingCheckError } = await supabaseServer
+        .from("bookings")
+        .select("id")
+        .eq("user_id", user.sub)
+        .eq("room_id", data.room_id)
+        .neq("status", "CANCELLED")
+        .limit(1);
+
+      if (bookingCheckError) {
+        throw bookingCheckError;
+      }
+
+      if (!userBookings || userBookings.length === 0) {
+        return NextResponse.json(
+          { error: "Bạn chỉ có thể đánh giá những phòng mình đã từng đặt." },
+          { status: 403 }
+        );
+      }
+    }
+
     const { data: feedback, error } = await supabaseServer
       .from("feedbacks")
       .insert({

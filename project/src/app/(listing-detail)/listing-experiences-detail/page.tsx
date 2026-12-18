@@ -137,17 +137,6 @@ const ListingExperiencesDetailPage: FC<
           </span>
         </div>
 
-        {/* 4 */}
-        <div className="flex items-center">
-          <Avatar hasChecked sizeClass="h-10 w-10" radius="rounded-full" />
-          <span className="ml-2.5 text-neutral-500 dark:text-neutral-400">
-            {t("listingDetailHostedBy")}{" "}
-            <span className="text-neutral-900 dark:text-neutral-200 font-medium">
-              Kevin Francis
-            </span>
-          </span>
-        </div>
-
         {/* 5 */}
         <div className="w-full border-b border-neutral-100 dark:border-neutral-700" />
 
@@ -280,8 +269,106 @@ const ListingExperiencesDetailPage: FC<
     };
   };
 
+  const getCustomExperienceDescription = (
+    title: string,
+    address: string,
+    price: string
+  ) => {
+    const isEn = i18n.language?.startsWith("en");
+    const mapVi: Record<string, { p1: string; p2: string; p3: string }> = {
+      "Ẩm thực Phố Cổ Hà Nội về đêm": {
+        p1: `Khám phá thiên đường ẩm thực đường phố tại khu vực ${address} với hành trình thưởng thức các món đặc sản trứ danh như phở, bún chả, bánh cuốn nóng và chè truyền thống. Trải nghiệm có mức giá chỉ từ $${price}/người.`,
+        p2: "Hướng dẫn viên bản địa sẽ đưa bạn len lỏi qua từng con ngõ nhỏ, chia sẻ câu chuyện văn hóa ẩm thực lâu đời và những quán ăn gia truyền nổi tiếng nhất Hà Nội.",
+        p3: "Bạn nên mang giày đi bộ thoải mái và chuẩn bị bụng đói để thưởng thức trọn vẹn các món ngon đặc sắc.",
+      },
+      "Tour xích lô dạo quanh Hồ Hoàn Kiếm": {
+        p1: `Thư thái ngồi trên chiếc xích lô truyền thống dạo quanh Hồ Hoàn Kiếm và các tuyến phố cổ tại ${address}, tận hưởng nhịp sống chậm rãi của thủ đô với mức giá từ $${price}/người.`,
+        p2: "Bác tài xế thân thiện sẽ đưa bạn đi qua Nhà Hát Lớn, cầu Thê Húc, đền Ngọc Sơn và nhiều công trình kiến trúc Pháp cổ kính.",
+        p3: "Đừng quên mang theo máy ảnh để lưu lại những khoảnh khắc tuyệt đẹp của Hà Nội.",
+      },
+      "Trải nghiệm pha cà phê trứng truyền thống": {
+        p1: `Tự tay học cách đánh bông lớp kem trứng béo mịn và pha chế ly cà phê trứng chuẩn vị Hà Nội ngay tại ${address}, chỉ từ $${price}/người.`,
+        p2: "Nghệ nhân pha chế sẽ hướng dẫn từng bước từ chọn hạt cà phê rang xay đến bí quyết khử tanh và cân bằng độ ngọt.",
+        p3: "Sau buổi học, bạn sẽ được thưởng thức thành quả của mình cùng bánh ngọt trong không gian ấm cúng.",
+      },
+      "Lớp học nấu phở bò & bún chả Hà Nội": {
+        p1: `Tham gia lớp học nấu ăn thực hành tại ${address} để tự tay chế biến hai món ăn biểu tượng của Hà Nội: phở bò nước dùng thanh ngọt và bún chả nướng than hoa, giá từ $${price}/người.`,
+        p2: "Đầu bếp giàu kinh nghiệm sẽ hướng dẫn bạn cách chọn nguyên liệu tươi ngon, nêm nếm gia vị chuẩn vị Bắc và trang trí món ăn đẹp mắt.",
+        p3: "Toàn bộ nguyên liệu, tạp dề và dụng cụ bếp đều được chuẩn bị sẵn; bạn chỉ cần đến và thưởng thức bữa ăn do chính mình nấu.",
+      },
+      "Thư giãn Spa & xông hơi thảo dược": {
+        p1: `Tái tạo năng lượng sau ngày dài khám phá tại ${address} với liệu trình xông hơi thảo dược tự nhiên và massage thư giãn toàn thân, giá từ $${price}/người.`,
+        p2: "Các kỹ thuật viên chuyên nghiệp sử dụng tinh dầu sả chanh, gừng và thảo mộc truyền thống giúp giảm căng cơ và cải thiện giấc ngủ.",
+        p3: "Không gian yên tĩnh, trà thảo mộc ấm và khăn nóng luôn sẵn sàng phục vụ quý khách.",
+      },
+      "Ngắm hoàng hôn Hồ Tây bằng thuyền": {
+        p1: `Tận hưởng khung cảnh hoàng hôn lãng mạn trên mặt nước mênh mông tại ${address} với chuyến du ngoạn bằng thuyền nhẹ nhàng, giá từ $${price}/người.`,
+        p2: "Bạn sẽ được ngắm nhìn chùa Trấn Quốc từ góc nhìn mặt hồ, lắng nghe câu chuyện lịch sử và thưởng thức đồ uống nhẹ trên thuyền.",
+        p3: "Nên mang theo áo khoác mỏng vào buổi chiều tối để tận hưởng trọn vẹn làn gió mát Hồ Tây.",
+      },
+      "Khám phá Văn Miếu & Hoàng Thành Thăng Long": {
+        p1: `Hành trình tìm hiểu lịch sử ngàn năm văn hiến qua hai di sản nổi bật tại ${address} với mức giá từ $${price}/người.`,
+        p2: "Hướng dẫn viên am hiểu lịch sử sẽ thuyết minh chi tiết về trường đại học đầu tiên của Việt Nam và dấu ấn hoàng cung xưa.",
+        p3: "Trang phục lịch sự, giày đế bệt và mũ nón nhẹ sẽ giúp chuyến tham quan của bạn thoải mái hơn.",
+      },
+      "Thưởng thức múa rối nước Thăng Long": {
+        p1: `Trải nghiệm loại hình nghệ thuật dân gian độc đáo có từ thế kỷ XI tại ${address} với suất diễn múa rối nước đặc sắc, giá từ $${price}/người.`,
+        p2: "Các nghệ nhân điều khiển con rối gỗ trên mặt nước kết hợp cùng dàn nhạc dân tộc sống động kể lại những tích trò dân gian Việt Nam.",
+        p3: "Vé đã bao gồm chỗ ngồi đẹp và hướng dẫn ngắn giới thiệu nội dung các tiết mục.",
+      },
+    };
+    const mapEn: Record<string, { p1: string; p2: string; p3: string }> = {
+      "Ẩm thực Phố Cổ Hà Nội về đêm": {
+        p1: `Explore the street food paradise in ${address} with an evening tasting tour featuring iconic dishes such as pho, bun cha, steamed rice rolls, and traditional desserts. Starting from $${price} per person.`,
+        p2: "A local guide will lead you through hidden alleys, sharing stories about Hanoi's culinary heritage and its most famous family-run eateries.",
+        p3: "Wear comfortable walking shoes and come hungry to enjoy every specialty along the way.",
+      },
+      "Tour xích lô dạo quanh Hồ Hoàn Kiếm": {
+        p1: `Relax aboard a traditional cyclo around Hoan Kiem Lake and the Old Quarter in ${address}, soaking in the unhurried rhythm of Hanoi from $${price} per person.`,
+        p2: "Your friendly driver will take you past the Opera House, The Huc Bridge, Ngoc Son Temple, and classic French-colonial architecture.",
+        p3: "Don't forget your camera to capture memorable views of the capital.",
+      },
+      "Trải nghiệm pha cà phê trứng truyền thống": {
+        p1: `Learn how to whip silky egg cream and brew authentic Hanoi egg coffee in ${address}, starting from $${price} per person.`,
+        p2: "A skilled barista will guide you step by step, from selecting roasted coffee beans to balancing richness and sweetness.",
+        p3: "Enjoy your handmade cup alongside light pastries in a cozy setting.",
+      },
+      "Lớp học nấu phở bò & bún chả Hà Nội": {
+        p1: `Join a hands-on cooking class in ${address} to prepare two signature Hanoi dishes: aromatic beef pho and charcoal-grilled bun cha, from $${price} per person.`,
+        p2: "An experienced chef will teach you how to select fresh ingredients, season northern-style broths, and plate your dishes.",
+        p3: "All ingredients, aprons, and kitchenware are provided—just bring your appetite.",
+      },
+      "Thư giãn Spa & xông hơi thảo dược": {
+        p1: `Recharge after a day of sightseeing in ${address} with a natural herbal steam bath and full-body relaxing massage, from $${price} per person.`,
+        p2: "Professional therapists use lemongrass, ginger, and traditional botanical oils to relieve tension and improve sleep.",
+        p3: "A quiet lounge, warm herbal tea, and hot towels are ready for your comfort.",
+      },
+      "Ngắm hoàng hôn Hồ Tây bằng thuyền": {
+        p1: `Take in a romantic sunset over the wide waters of ${address} on a gentle boat cruise, starting from $${price} per person.`,
+        p2: "Admire Tran Quoc Pagoda from the lake, hear local historical tales, and enjoy light refreshments on board.",
+        p3: "Bring a light jacket in the late afternoon to enjoy the cool West Lake breeze.",
+      },
+      "Khám phá Văn Miếu & Hoàng Thành Thăng Long": {
+        p1: `Journey through a thousand years of heritage across two landmark sites in ${address}, starting from $${price} per person.`,
+        p2: "A knowledgeable historian guide will walk you through Vietnam's first university and the remains of the ancient imperial citadel.",
+        p3: "Modest attire, flat shoes, and a light hat are recommended for a comfortable visit.",
+      },
+      "Thưởng thức múa rối nước Thăng Long": {
+        p1: `Experience an 11th-century Vietnamese folk art form in ${address} with a captivating water puppetry performance, from $${price} per person.`,
+        p2: "Skilled puppeteers animate wooden puppets on water accompanied by live traditional music, retelling classic Vietnamese legends.",
+        p3: "Tickets include reserved seating and a brief program guide to the stories.",
+      },
+    };
+    const activeMap = isEn ? mapEn : mapVi;
+    return activeMap[title] || getExperienceDescription();
+  };
+
   const renderSection2 = () => {
-    const { p1, p2, p3 } = getExperienceDescription();
+    const { p1, p2, p3 } = getCustomExperienceDescription(
+      titleParam,
+      addressParam,
+      priceParam
+    );
     return (
       <div className="listingSection__wrap">
         <h2 className="text-2xl font-semibold">{t("listingDetailExpDescriptionTitle")}</h2>
@@ -295,7 +382,118 @@ const ListingExperiencesDetailPage: FC<
     );
   };
 
+  const getCustomIncludes = (title: string): string[] | null => {
+    const isEn = i18n.language?.startsWith("en");
+    const viMap: Record<string, string[]> = {
+      "Ẩm thực Phố Cổ Hà Nội về đêm": [
+        "Hướng dẫn viên ẩm thực bản địa",
+        "4–5 món đặc sản Phố Cổ & đồ uống",
+        "Nước suối đóng chai miễn phí",
+        "Đón/trả khách tại khách sạn khu vực Hoàn Kiếm",
+      ],
+      "Tour xích lô dạo quanh Hồ Hoàn Kiếm": [
+        "Xe xích lô truyền thống & bác tài kinh nghiệm",
+        "Nước suối mát trên xe",
+        "Áo mưa/nón lá (khi cần)",
+        "Đón/trả tại sảnh khách sạn",
+      ],
+      "Trải nghiệm pha cà phê trứng truyền thống": [
+        "Toàn bộ nguyên liệu & dụng cụ pha chế",
+        "Hướng dẫn trực tiếp từ barista",
+        "1 ly cà phê trứng tự pha + bánh ngọt",
+        "Công thức mang về",
+      ],
+      "Lớp học nấu phở bò & bún chả Hà Nội": [
+        "Nguyên liệu tươi ngon & gia vị chuẩn Bắc",
+        "Tạp dề và dụng cụ bếp đầy đủ",
+        "Đầu bếp hướng dẫn thực hành trực tiếp",
+        "Thưởng thức bữa ăn do chính bạn nấu",
+      ],
+      "Thư giãn Spa & xông hơi thảo dược": [
+        "Xông hơi thảo dược tự nhiên 30 phút",
+        "Massage thư giãn toàn thân 60 phút",
+        "Trà gừng ấm & khăn nóng",
+        "Phòng thay đồ và đồ dùng cá nhân",
+      ],
+      "Ngắm hoàng hôn Hồ Tây bằng thuyền": [
+        "Vé thuyền dạo Hồ Tây lúc hoàng hôn",
+        "Nước uống & trái cây nhẹ trên thuyền",
+        "Áo phao an toàn đầy đủ",
+        "Hướng dẫn viên giới thiệu địa danh",
+      ],
+      "Khám phá Văn Miếu & Hoàng Thành Thăng Long": [
+        "Vé tham quan Văn Miếu & Hoàng Thành",
+        "Hướng dẫn viên thuyết minh lịch sử",
+        "Nước suối đóng chai",
+        "Xe đưa đón khứ hồi từ khách sạn",
+      ],
+      "Thưởng thức múa rối nước Thăng Long": [
+        "Vé xem múa rối nước hạng ghế đẹp",
+        "Tài liệu giới thiệu tích trò",
+        "Nước suối miễn phí",
+        "Hỗ trợ đặt chỗ trước",
+      ],
+    };
+    const enMap: Record<string, string[]> = {
+      "Ẩm thực Phố Cổ Hà Nội về đêm": [
+        "Local street-food guide",
+        "4–5 Old Quarter specialties & local drink",
+        "Complimentary bottled water",
+        "Hotel pick-up/drop-off in Hoan Kiem",
+      ],
+      "Tour xích lô dạo quanh Hồ Hoàn Kiếm": [
+        "Traditional cyclo & experienced driver",
+        "Complimentary bottled water",
+        "Rain poncho / conical hat (if needed)",
+        "Hotel lobby pick-up & drop-off",
+      ],
+      "Trải nghiệm pha cà phê trứng truyền thống": [
+        "All coffee ingredients & brewing tools",
+        "Hands-on guidance from a barista",
+        "1 handmade egg coffee + light pastry",
+        "Take-home recipe card",
+      ],
+      "Lớp học nấu phở bò & bún chả Hà Nội": [
+        "Fresh local ingredients & northern spices",
+        "Apron and full kitchenware",
+        "Hands-on instruction from a local chef",
+        "Enjoy the meal you cooked",
+      ],
+      "Thư giãn Spa & xông hơi thảo dược": [
+        "30-minute natural herbal steam bath",
+        "60-minute full-body relaxing massage",
+        "Warm ginger tea & hot towels",
+        "Private locker & bath amenities",
+      ],
+      "Ngắm hoàng hôn Hồ Tây bằng thuyền": [
+        "Sunset boat cruise ticket on West Lake",
+        "Light refreshments & seasonal fruit",
+        "Safety life jackets provided",
+        "Local guide commentary",
+      ],
+      "Khám phá Văn Miếu & Hoàng Thành Thăng Long": [
+        "Entrance tickets to both heritage sites",
+        "English/Vietnamese-speaking historian guide",
+        "Complimentary bottled water",
+        "Round-trip hotel transfer",
+      ],
+      "Thưởng thức múa rối nước Thăng Long": [
+        "Reserved seating water puppetry ticket",
+        "Program guide to the folk stories",
+        "Complimentary bottled water",
+        "Priority booking support",
+      ],
+    };
+    const active = isEn ? enMap : viMap;
+    return active[title] || null;
+  };
+
   const renderSection3 = () => {
+    const customItems = getCustomIncludes(titleParam);
+    const items =
+      customItems ||
+      includes_demo.filter((_, i) => i < 12).map((item) => t(item.nameKey));
+
     return (
       <div className="listingSection__wrap">
         <div>
@@ -307,14 +505,12 @@ const ListingExperiencesDetailPage: FC<
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
         {/* 6 */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-sm text-neutral-700 dark:text-neutral-300 ">
-          {includes_demo
-            .filter((_, i) => i < 12)
-            .map((item) => (
-              <div key={item.nameKey} className="flex items-center space-x-3">
-                <i className="las la-check-circle text-2xl"></i>
-                <span>{t(item.nameKey)}</span>
-              </div>
-            ))}
+          {items.map((label, idx) => (
+            <div key={idx} className="flex items-center space-x-3">
+              <i className="las la-check-circle text-2xl"></i>
+              <span>{label}</span>
+            </div>
+          ))}
         </div>
       </div>
     );
@@ -669,7 +865,6 @@ const ListingExperiencesDetailPage: FC<
           {renderSection3()}
           <SectionDateRange />
 
-          {renderSection5()}
           {renderSection6()}
           {renderSection7()}
           {renderSection8()}
