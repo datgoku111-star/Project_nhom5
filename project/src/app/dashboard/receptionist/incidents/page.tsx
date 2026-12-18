@@ -21,7 +21,6 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
-import DashboardLayout from "@/app/dashboard/layout";
 import { Route } from "@/routers/types";
 import { INCIDENT_SEVERITY, INCIDENT_STATUS } from "@/contains/incident";
 import {
@@ -269,7 +268,6 @@ export default function ReceptionistIncidentsPage() {
     [INCIDENT_STATUS.CLOSED, INCIDENT_STATUS.CANCELLED].includes(selectedIncident.status as any);
 
   return (
-    <DashboardLayout>
       <div className="container py-8 sm:py-10 mb-24 space-y-8">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-200 dark:border-neutral-700 pb-6">
@@ -777,6 +775,5 @@ export default function ReceptionistIncidentsPage() {
           )}
         </div>
       </div>
-    </DashboardLayout>
   );
 }

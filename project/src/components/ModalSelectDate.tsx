@@ -94,6 +94,7 @@ const ModalSelectDate: FC<ModalSelectDateProps> = ({ renderChildren }) => {
                                 monthsShown={2}
                                 showPopperArrow={false}
                                 inline
+                                minDate={new Date(new Date().setHours(0, 0, 0, 0))}
                                 renderCustomHeader={(p) => (
                                   <DatePickerCustomHeaderTwoMonth {...p} />
                                 )}

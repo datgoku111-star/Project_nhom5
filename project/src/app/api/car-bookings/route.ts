@@ -90,6 +90,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
+    const pickupDateObj = new Date(pickup_date);
+    const dropoffDateObj = new Date(dropoff_date);
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    if (isNaN(pickupDateObj.getTime()) || isNaN(dropoffDateObj.getTime())) {
+      return NextResponse.json({ error: "Invalid pickup or drop-off date" }, { status: 400 });
+    }
+    if (pickupDateObj < startOfToday) {
+      return NextResponse.json(
+        { error: "Ngày nhận xe không được là ngày trong quá khứ" },
+        { status: 400 }
+      );
+    }
+    if (dropoffDateObj < pickupDateObj) {
+      return NextResponse.json(
+        { error: "Ngày trả xe phải từ ngày nhận xe trở đi" },
+        { status: 400 }
+      );
+    }
+
     // Build the notes metadata JSON
     const notes = JSON.stringify({
       is_car_rental: true,

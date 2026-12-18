@@ -42,6 +42,7 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
           monthsShown={2}
           showPopperArrow={false}
           inline
+          minDate={new Date(new Date().setHours(0, 0, 0, 0))}
           renderCustomHeader={(p) => <DatePickerCustomHeaderTwoMonth {...p} />}
           renderDayContents={(day, date) => (
             <DatePickerCustomDay dayOfMonth={day} date={date} />

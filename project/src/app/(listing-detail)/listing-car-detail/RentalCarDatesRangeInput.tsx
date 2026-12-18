@@ -99,6 +99,7 @@ const RentalCarDatesRangeInput: FC<RentalCarDatesRangeInputProps> = ({
                     monthsShown={2}
                     showPopperArrow={false}
                     inline
+                    minDate={new Date(new Date().setHours(0, 0, 0, 0))}
                     excludeDateIntervals={excludeDateIntervals}
                     renderCustomHeader={(p) => (
                       <DatePickerCustomHeaderTwoMonth {...p} />
