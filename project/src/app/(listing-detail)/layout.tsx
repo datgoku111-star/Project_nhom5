@@ -12,6 +12,7 @@ import { imageGallery as listingExperienceImageGallery } from "./listing-experie
 import { Route } from "next";
 
 import { DEMO_CAR_LISTINGS } from "@/data/listings";
+import { getRoomGalleryImages, hasCustomRoomGallery } from "@/lib/room-galleries";
 
 const DetailtLayout = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
@@ -27,6 +28,13 @@ const DetailtLayout = ({ children }: { children: ReactNode }) => {
 
   const getImageGalleryListing = () => {
     if (thisPathname?.includes("/listing-stay-detail")) {
+      const titleParam = searchParams?.get("title");
+      if (hasCustomRoomGallery(titleParam)) {
+        return getRoomGalleryImages(titleParam).map((url, index) => ({
+          id: index,
+          url,
+        }));
+      }
       const galleryParam = searchParams?.get("gallery");
       if (galleryParam) {
         const urls = galleryParam.split(",");

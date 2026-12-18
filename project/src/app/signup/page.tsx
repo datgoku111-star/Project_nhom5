@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useState, Suspense } from "react";
-import facebookSvg from "@/images/Facebook.svg";
-import twitterSvg from "@/images/Twitter.svg";
 import googleSvg from "@/images/Google.svg";
 import Input from "@/shared/Input";
 import ButtonPrimary from "@/shared/ButtonPrimary";
@@ -15,16 +13,6 @@ import { useAuth } from "@/lib/auth-context";
 import { Route } from "@/routers/types";
 
 const loginSocials = [
-  {
-    nameKey: "signupSocialFacebook",
-    href: "#",
-    icon: facebookSvg,
-  },
-  {
-    nameKey: "signupSocialTwitter",
-    href: "#",
-    icon: twitterSvg,
-  },
   {
     nameKey: "signupSocialGoogle",
     href: "#",
@@ -42,6 +30,7 @@ const SignUpPageContent = () => {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -55,6 +44,29 @@ const SignUpPageContent = () => {
       router.push(callbackUrl as Route);
     }
   }, [user, router, callbackUrl]);
+
+  const handleGoogleSignUp = async () => {
+    setError("");
+    setGoogleLoading(true);
+    try {
+      const redirectUrl = `${window.location.origin}/auth/callback${
+        callbackUrl && callbackUrl !== "/" ? `?next=${encodeURIComponent(callbackUrl)}` : ""
+      }`;
+      const { error: signInError } = await supabaseBrowser.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: redirectUrl,
+        },
+      });
+      if (signInError) {
+        throw signInError;
+      }
+    } catch (err: any) {
+      console.error("Google sign up error:", err);
+      setError(err.message || t("signupRegistrationError"));
+      setGoogleLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,10 +147,12 @@ const SignUpPageContent = () => {
         <div className="max-w-md mx-auto space-y-6">
           <div className="grid gap-3">
             {loginSocials.map((item, index) => (
-              <a
+              <button
                 key={index}
-                href={item.href}
-                className="nc-will-change-transform flex w-full rounded-lg bg-primary-50 dark:bg-neutral-800 px-4 py-3 transform transition-transform sm:px-6 hover:translate-y-[-2px]"
+                type="button"
+                onClick={handleGoogleSignUp}
+                disabled={loading || googleLoading}
+                className="nc-will-change-transform flex w-full items-center rounded-lg bg-primary-50 dark:bg-neutral-800 px-4 py-3 transform transition-transform sm:px-6 hover:translate-y-[-2px] disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
               >
                 <Image
                   className="flex-shrink-0"
@@ -146,9 +160,9 @@ const SignUpPageContent = () => {
                   alt={t(item.nameKey)}
                 />
                 <h3 className="flex-grow text-center text-sm font-medium text-neutral-700 dark:text-neutral-300 sm:text-sm">
-                  {t(item.nameKey)}
+                  {googleLoading ? "Đang chuyển hướng đến Google..." : t(item.nameKey)}
                 </h3>
-              </a>
+              </button>
             ))}
           </div>
           {/* OR */}

@@ -11,6 +11,7 @@ import { supabaseBrowser } from "@/lib/supabase";
 import { DEMO_AUTHORS } from "@/data/authors";
 import { DEMO_STAY_CATEGORIES } from "@/data/taxonomies";
 import { useTranslation } from "react-i18next";
+import { getRoomFeaturedImage, getRoomGalleryImages } from "@/lib/room-galleries";
 
 export interface SectionGridFeaturePlacesProps {
   stayListings?: StayDataType[];
@@ -82,13 +83,13 @@ const SectionGridFeaturePlaces: FC<SectionGridFeaturePlacesProps> = ({
               href: "/listing-stay-detail" as any,
               listingCategoryId: 17,
               title: h.title,
-              featuredImage: h.image_url,
-              galleryImgs: [
+              featuredImage: getRoomFeaturedImage(h.title, h.image_url),
+              galleryImgs: getRoomGalleryImages(h.title, [
                 h.image_url,
                 "https://images.pexels.com/photos/1268871/pexels-photo-1268871.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
                 "https://images.pexels.com/photos/1179156/pexels-photo-1179156.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
                 "https://images.pexels.com/photos/2506988/pexels-photo-2506988.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500"
-              ],
+              ]),
               commentCount: 70,
               viewCount: 602,
               like: false,

@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useState, Suspense } from "react";
-import facebookSvg from "@/images/Facebook.svg";
-import twitterSvg from "@/images/Twitter.svg";
 import googleSvg from "@/images/Google.svg";
 import Input from "@/shared/Input";
 import ButtonPrimary from "@/shared/ButtonPrimary";
@@ -15,16 +13,6 @@ import { useAuth } from "@/lib/auth-context";
 import { Route } from "@/routers/types";
 
 const loginSocials = [
-  {
-    nameKey: "loginSocialFacebook",
-    href: "#",
-    icon: facebookSvg,
-  },
-  {
-    nameKey: "loginSocialTwitter",
-    href: "#",
-    icon: twitterSvg,
-  },
   {
     nameKey: "loginSocialGoogle",
     href: "#",
@@ -174,45 +162,24 @@ const LoginPageContent = () => {
         </h2>
         <div className="max-w-md mx-auto space-y-6">
           <div className="grid gap-3">
-            {loginSocials.map((item, index) => {
-              const isGoogle = item.nameKey === "loginSocialGoogle";
-              if (isGoogle) {
-                return (
-                  <button
-                    key={index}
-                    type="button"
-                    onClick={handleGoogleLogin}
-                    disabled={loading || googleLoading}
-                    className="flex w-full items-center rounded-lg bg-primary-50 dark:bg-neutral-800 px-4 py-3 transform transition-transform sm:px-6 hover:translate-y-[-2px] disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    <Image
-                      className="flex-shrink-0"
-                      src={item.icon}
-                      alt={t(item.nameKey)}
-                    />
-                    <h3 suppressHydrationWarning className="flex-grow text-center text-sm font-medium text-neutral-700 dark:text-neutral-300 sm:text-sm">
-                      {googleLoading ? "Đang chuyển hướng đến Google..." : t(item.nameKey)}
-                    </h3>
-                  </button>
-                );
-              }
-              return (
-                <a
-                  key={index}
-                  href={item.href}
-                  className="flex w-full items-center rounded-lg bg-primary-50 dark:bg-neutral-800 px-4 py-3 transform transition-transform sm:px-6 hover:translate-y-[-2px]"
-                >
-                  <Image
-                    className="flex-shrink-0"
-                    src={item.icon}
-                    alt={t(item.nameKey)}
-                  />
-                  <h3 suppressHydrationWarning className="flex-grow text-center text-sm font-medium text-neutral-700 dark:text-neutral-300 sm:text-sm">
-                    {t(item.nameKey)}
-                  </h3>
-                </a>
-              );
-            })}
+            {loginSocials.map((item, index) => (
+              <button
+                key={index}
+                type="button"
+                onClick={handleGoogleLogin}
+                disabled={loading || googleLoading}
+                className="flex w-full items-center rounded-lg bg-primary-50 dark:bg-neutral-800 px-4 py-3 transform transition-transform sm:px-6 hover:translate-y-[-2px] disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <Image
+                  className="flex-shrink-0"
+                  src={item.icon}
+                  alt={t(item.nameKey)}
+                />
+                <h3 suppressHydrationWarning className="flex-grow text-center text-sm font-medium text-neutral-700 dark:text-neutral-300 sm:text-sm">
+                  {googleLoading ? "Đang chuyển hướng đến Google..." : t(item.nameKey)}
+                </h3>
+              </button>
+            ))}
           </div>
           {/* OR */}
           <div className="relative text-center">

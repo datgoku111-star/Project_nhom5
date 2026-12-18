@@ -9,6 +9,7 @@ import TabFilters from "./TabFilters";
 import Heading2 from "@/shared/Heading2";
 import StayCard2 from "@/components/StayCard2";
 import { supabaseBrowser } from "@/lib/supabase";
+import { getRoomFeaturedImage, getRoomGalleryImages } from "@/lib/room-galleries";
 import { DEMO_AUTHORS } from "@/data/authors";
 import { DEMO_STAY_CATEGORIES } from "@/data/taxonomies";
 
@@ -78,14 +79,14 @@ const SectionGridFilterCard: FC<SectionGridFilterCardProps> = ({
             href: "/listing-stay-detail" as any,
             listingCategoryId: DEMO_STAY_CATEGORIES[index % 5].id,
             title: h.title,
-            featuredImage: h.image_url,
-            galleryImgs: [
+            featuredImage: getRoomFeaturedImage(h.title, h.image_url),
+            galleryImgs: getRoomGalleryImages(h.title, [
               h.image_url,
               HOTEL_IMGS[(index * 4) % HOTEL_IMGS.length],
               HOTEL_IMGS[(index * 4 + 1) % HOTEL_IMGS.length],
               HOTEL_IMGS[(index * 4 + 2) % HOTEL_IMGS.length],
               HOTEL_IMGS[(index * 4 + 3) % HOTEL_IMGS.length]
-            ],
+            ]),
             commentCount: 70,
             viewCount: 602,
             like: false,

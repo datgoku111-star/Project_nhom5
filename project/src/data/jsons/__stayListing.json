@@ -6,12 +6,12 @@
     "href": "/listing-stay-detail",
     "listingCategoryId": 17,
     "title": "Best Western Cedars Hotel ",
-    "featuredImage": "https://images.pexels.com/photos/5191371/pexels-photo-5191371.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
+    "featuredImage": "/images/rooms/standard-cedars/1.jpg",
     "galleryImgs": [
-      "https://images.pexels.com/photos/1268871/pexels-photo-1268871.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/1179156/pexels-photo-1179156.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/2506988/pexels-photo-2506988.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/2373201/pexels-photo-2373201.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500"
+      "/images/rooms/standard-cedars/1.jpg",
+      "/images/rooms/standard-cedars/2.jpg",
+      "/images/rooms/standard-cedars/3.jpg",
+      "/images/rooms/standard-cedars/4.jpg"
     ],
     "commentCount": 70,
     "viewCount": 602,
@@ -34,12 +34,12 @@
     "href": "/listing-stay-detail",
     "listingCategoryId": 9,
     "title": "Bell by Greene King Inns ",
-    "featuredImage": "https://images.pexels.com/photos/5191371/pexels-photo-5191371.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
+    "featuredImage": "/images/rooms/deluxe-bell/1.jpg",
     "galleryImgs": [
-      "https://images.pexels.com/photos/6434634/pexels-photo-6434634.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/3201735/pexels-photo-3201735.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/4577673/pexels-photo-4577673.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/6474535/pexels-photo-6474535.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500"
+      "/images/rooms/deluxe-bell/1.jpg",
+      "/images/rooms/deluxe-bell/2.jpg",
+      "/images/rooms/deluxe-bell/3.jpg",
+      "/images/rooms/deluxe-bell/4.jpg"
     ],
     "commentCount": 16,
     "viewCount": 196,
@@ -62,12 +62,12 @@
     "href": "/listing-stay-detail",
     "listingCategoryId": 11,
     "title": "Half Moon, Sherborne by Marston's Inns ",
-    "featuredImage": "https://images.pexels.com/photos/5191371/pexels-photo-5191371.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
+    "featuredImage": "/images/rooms/executive-suite-half-moon/1.jpg",
     "galleryImgs": [
-      "https://images.pexels.com/photos/4186560/pexels-photo-4186560.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/2404422/pexels-photo-2404422.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/2677398/pexels-photo-2677398.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/756078/pexels-photo-756078.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500"
+      "/images/rooms/executive-suite-half-moon/1.jpg",
+      "/images/rooms/executive-suite-half-moon/2.jpg",
+      "/images/rooms/executive-suite-half-moon/3.jpg",
+      "/images/rooms/executive-suite-half-moon/4.jpg"
     ],
     "commentCount": 47,
     "viewCount": 843,
@@ -90,12 +90,12 @@
     "href": "/listing-stay-detail",
     "listingCategoryId": 6,
     "title": "White Horse Hotel by Greene King Inns ",
-    "featuredImage": "https://images.pexels.com/photos/5191371/pexels-photo-5191371.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
+    "featuredImage": "/images/rooms/family-suite-white-horse/1.jpg",
     "galleryImgs": [
-      "https://images.pexels.com/photos/2290738/pexels-photo-2290738.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/751268/pexels-photo-751268.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/3201922/pexels-photo-3201922.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/2404422/pexels-photo-2404422.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500"
+      "/images/rooms/family-suite-white-horse/1.jpg",
+      "/images/rooms/family-suite-white-horse/2.jpg",
+      "/images/rooms/family-suite-white-horse/3.jpg",
+      "/images/rooms/family-suite-white-horse/4.jpg"
     ],
     "commentCount": 6,
     "viewCount": 91,
@@ -118,12 +118,12 @@
     "href": "/listing-stay-detail",
     "listingCategoryId": 11,
     "title": "Ship and Castle Hotel ",
-    "featuredImage": "https://images.pexels.com/photos/5191371/pexels-photo-5191371.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
+    "featuredImage": "/images/rooms/standard-ship-and-castle/1.jpg",
     "galleryImgs": [
-      "https://images.pexels.com/photos/261327/pexels-photo-261327.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/2079452/pexels-photo-2079452.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/261410/pexels-photo-261410.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/2983472/pexels-photo-2983472.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500"
+      "/images/rooms/standard-ship-and-castle/1.jpg",
+      "/images/rooms/standard-ship-and-castle/2.jpg",
+      "/images/rooms/standard-ship-and-castle/3.jpg",
+      "/images/rooms/standard-ship-and-castle/4.jpg"
     ],
     "commentCount": 91,
     "viewCount": 574,
@@ -146,12 +146,12 @@
     "href": "/listing-stay-detail",
     "listingCategoryId": 7,
     "title": "The Windmill Family & Commercial Hotel ",
-    "featuredImage": "https://images.pexels.com/photos/5191371/pexels-photo-5191371.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
+    "featuredImage": "/images/rooms/family-room-windmill/1.jpg",
     "galleryImgs": [
-      "https://images.pexels.com/photos/2373201/pexels-photo-2373201.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/2736187/pexels-photo-2736187.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/6900098/pexels-photo-6900098.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/1371313/pexels-photo-1371313.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500"
+      "/images/rooms/family-room-windmill/1.jpg",
+      "/images/rooms/family-room-windmill/2.jpg",
+      "/images/rooms/family-room-windmill/3.jpg",
+      "/images/rooms/family-room-windmill/4.jpg"
     ],
     "commentCount": 21,
     "viewCount": 210,
@@ -174,12 +174,12 @@
     "href": "/listing-stay-detail",
     "listingCategoryId": 20,
     "title": "Unicorn, Gunthorpe by Marston's Inns ",
-    "featuredImage": "https://images.pexels.com/photos/5191371/pexels-photo-5191371.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
+    "featuredImage": "/images/rooms/presidential-suite-unicorn/1.png",
     "galleryImgs": [
-      "https://images.pexels.com/photos/3068519/pexels-photo-3068519.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/1638341/pexels-photo-1638341.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/8506437/pexels-photo-8506437.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/3935311/pexels-photo-3935311.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500"
+      "/images/rooms/presidential-suite-unicorn/1.png",
+      "/images/rooms/presidential-suite-unicorn/2.png",
+      "/images/rooms/presidential-suite-unicorn/3.png",
+      "/images/rooms/presidential-suite-unicorn/4.png"
     ],
     "commentCount": 10,
     "viewCount": 311,
@@ -202,12 +202,12 @@
     "href": "/listing-stay-detail",
     "listingCategoryId": 10,
     "title": "Holiday Inn Express Ramsgate Minster, an IHG Hotel ",
-    "featuredImage": "https://images.pexels.com/photos/5191371/pexels-photo-5191371.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
+    "featuredImage": "/images/rooms/premium-deluxe-holiday-inn/1.jpg",
     "galleryImgs": [
-      "https://images.pexels.com/photos/2343466/pexels-photo-2343466.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=750&w=1260",
-      "https://images.pexels.com/photos/276746/pexels-photo-276746.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/1571469/pexels-photo-1571469.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500",
-      "https://images.pexels.com/photos/3946663/pexels-photo-3946663.jpeg?auto=compress&cs=tinysrgb&dpr=1&w=500"
+      "/images/rooms/premium-deluxe-holiday-inn/1.jpg",
+      "/images/rooms/premium-deluxe-holiday-inn/2.jpg",
+      "/images/rooms/premium-deluxe-holiday-inn/3.jpg",
+      "/images/rooms/premium-deluxe-holiday-inn/4.jpg"
     ],
     "commentCount": 40,
     "viewCount": 905,

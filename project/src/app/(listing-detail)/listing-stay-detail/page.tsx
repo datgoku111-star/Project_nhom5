@@ -25,6 +25,7 @@ import GuestsInput from "./GuestsInput";
 import SectionDateRange from "../SectionDateRange";
 import { Route } from "next";
 import { supabaseBrowser } from "@/lib/supabase";
+import { getRoomFeaturedImage, getRoomGalleryImages } from "@/lib/room-galleries";
 import { GuestsObject } from "../../(client-components)/type";
 
 export interface ListingStayDetailPageProps {}
@@ -52,11 +53,14 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
   const searchParams = useSearchParams();
   const titleParam = searchParams.get("title") || "Beach House in Collingwood";
   const priceParam = searchParams.get("price") || "119";
-  const imgParam = searchParams.get("img") || "";
+  const imgParam = getRoomFeaturedImage(titleParam, searchParams.get("img") || "");
   const categoryParam = searchParams.get("category") || "Wooden house";
   const addressParam = searchParams.get("address") || "Tokyo, Jappan";
   const bedsParam = searchParams.get("beds") || "6";
-  const galleryParam = searchParams.get("gallery")?.split(",") || PHOTOS;
+  const galleryParam = getRoomGalleryImages(
+    titleParam,
+    searchParams.get("gallery")?.split(",") || PHOTOS
+  );
 
   const [startDate, setStartDate] = useState<Date | null>(new Date());
   const [endDate, setEndDate] = useState<Date | null>(new Date(Date.now() + 5 * 24 * 60 * 60 * 1000));
@@ -349,7 +353,9 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
   }
 
   const handleOpenModalImageGallery = () => {
-    router.push(`${thisPathname}/?modal=PHOTO_TOUR_SCROLLABLE` as Route);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("modal", "PHOTO_TOUR_SCROLLABLE");
+    router.push(`${thisPathname}?${params.toString()}` as Route);
   };
 
   const renderSection1 = () => {
@@ -1174,30 +1180,42 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
             />
             <div className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity"></div>
           </div>
-          {galleryParam.filter((_, i) => i >= 1 && i < 5).map((item, index) => (
-            <div
-              key={index}
-              className={`relative rounded-md sm:rounded-xl overflow-hidden ${
-                index >= 3 ? "hidden sm:block" : ""
-              }`}
-            >
-              <div className="aspect-w-4 aspect-h-3 sm:aspect-w-6 sm:aspect-h-5">
-                <Image
-                  fill
-                  className="object-cover rounded-md sm:rounded-xl "
-                  src={item || ""}
-                  alt=""
-                  sizes="400px"
-                />
-              </div>
+          {(() => {
+            const secondaryPhotos = galleryParam.filter((_, i) => i >= 1 && i < 5);
+            return secondaryPhotos.map((item, index) => {
+              const isWideBottomTile = secondaryPhotos.length === 3 && index === 2;
+              return (
+                <div
+                  key={index}
+                  className={`relative rounded-md sm:rounded-xl overflow-hidden ${
+                    index >= 3 ? "hidden sm:block" : ""
+                  } ${isWideBottomTile ? "sm:col-span-2" : ""}`}
+                >
+                  <div
+                    className={
+                      isWideBottomTile
+                        ? "aspect-w-4 aspect-h-3 sm:aspect-w-12 sm:aspect-h-5"
+                        : "aspect-w-4 aspect-h-3 sm:aspect-w-6 sm:aspect-h-5"
+                    }
+                  >
+                    <Image
+                      fill
+                      className="object-cover rounded-md sm:rounded-xl "
+                      src={item || ""}
+                      alt=""
+                      sizes={isWideBottomTile ? "800px" : "400px"}
+                    />
+                  </div>
 
-              {/* OVERLAY */}
-              <div
-                className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity cursor-pointer"
-                onClick={handleOpenModalImageGallery}
-              />
-            </div>
-          ))}
+                  {/* OVERLAY */}
+                  <div
+                    className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity cursor-pointer"
+                    onClick={handleOpenModalImageGallery}
+                  />
+                </div>
+              );
+            });
+          })()}
 
           <button
             className="absolute hidden md:flex md:items-center md:justify-center left-3 bottom-3 px-4 py-2 rounded-xl bg-neutral-100 text-neutral-500 hover:bg-neutral-200 z-10"
