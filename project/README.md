@@ -33,6 +33,17 @@ Welcome to **Chisfis**, a responsive Nextjs template theme tailored for Online b
 4. Run the development server using `npm run dev` or `yarn dev`.
 5. Explore the documentation for more details.
 
+### Chatbot configuration
+
+The hotel chatbot uses Groq for model inference and Supabase as its only hotel data source. Add these variables to `.env.local`:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-20b
+```
+
+`GROQ_MODEL` is optional and defaults to `openai/gpt-oss-20b`. Keep the API key server-side and do not commit `.env.local`. The chatbot request intentionally does not enable Groq browser search or other external tools.
+
 ## 🙏 Acknowledgements
 
 A big shoutout to all the libraries, plugins, and assets that made this project possible.
