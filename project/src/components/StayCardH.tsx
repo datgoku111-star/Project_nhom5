@@ -1,3 +1,5 @@
+"use client";
+
 import React, { FC } from "react";
 import GallerySlider from "@/components/GallerySlider";
 import { DEMO_STAY_LISTINGS } from "@/data/listings";
@@ -8,6 +10,8 @@ import BtnLikeIcon from "@/components/BtnLikeIcon";
 import SaleOffBadge from "@/components/SaleOffBadge";
 import Badge from "@/shared/Badge";
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
+import { localizeStayCategory } from "@/lib/listing-utils";
 
 export interface StayCardHProps {
   className?: string;
@@ -21,6 +25,7 @@ const StayCardH: FC<StayCardHProps> = ({
   data = DEMO_DATA,
 }) => {
   const { formatPrice } = useCurrency();
+  const { t } = useTranslation();
   const {
     galleryImgs,
     listingCategory,
@@ -37,7 +42,7 @@ const StayCardH: FC<StayCardHProps> = ({
   } = data;
 
   const imgUrl = typeof galleryImgs[0] === "string" ? galleryImgs[0] : (galleryImgs[0] as any).src || "";
-  const dynamicHref = `${href}?title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace('$', '').split(' ')[0])}&img=${encodeURIComponent(imgUrl)}&category=${encodeURIComponent(listingCategory.name)}&address=${encodeURIComponent(address)}&gallery=${encodeURIComponent(galleryImgs.join(','))}` as any;
+  const dynamicHref = `${href}?id=${encodeURIComponent(String(id))}&title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace('$', '').split(' ')[0])}&img=${encodeURIComponent(imgUrl)}&category=${encodeURIComponent(listingCategory.name)}&address=${encodeURIComponent(address)}&gallery=${encodeURIComponent(galleryImgs.join(','))}` as any;
 
   const renderSliderGallery = () => {
     return (
@@ -49,7 +54,9 @@ const StayCardH: FC<StayCardHProps> = ({
           href={dynamicHref}
         />
         <BtnLikeIcon isLiked={like} className="absolute right-3 top-3" />
-        {saleOff && <SaleOffBadge className="absolute left-3 top-3" />}
+        {saleOff && (
+          <SaleOffBadge desc={saleOff} className="absolute left-3 top-3" />
+        )}
       </div>
     );
   };
@@ -61,7 +68,7 @@ const StayCardH: FC<StayCardHProps> = ({
           <div className="flex items-center space-x-3">
             <i className="las la-user text-lg"></i>
             <span className="text-sm text-neutral-500 dark:text-neutral-400">
-              6 guests
+              {t("listingGuestsCount", { count: 6 })}
             </span>
           </div>
 
@@ -70,13 +77,13 @@ const StayCardH: FC<StayCardHProps> = ({
           <div className="flex items-center space-x-3">
             <i className="las la-bath text-lg"></i>
             <span className="text-sm text-neutral-500 dark:text-neutral-400">
-              3 baths
+              {t("listingBathsCount", { count: 3 })}
             </span>
           </div>
           <div className="flex items-center space-x-3">
             <i className="las la-smoking-ban text-lg"></i>
             <span className="text-sm text-neutral-500 dark:text-neutral-400">
-              No smoking
+              {t("listingNoSmoking")}
             </span>
           </div>
         </div>
@@ -84,13 +91,13 @@ const StayCardH: FC<StayCardHProps> = ({
           <div className="flex items-center space-x-3">
             <i className="las la-door-open text-lg"></i>
             <span className="text-sm text-neutral-500 dark:text-neutral-400">
-              6 bedrooms
+              {t("listingBedroomsCount", { count: 6 })}
             </span>
           </div>
           <div className="flex items-center space-x-3">
             <i className="las la-wifi text-lg"></i>
             <span className="text-sm text-neutral-500 dark:text-neutral-400">
-              Wifi
+              {t("listingFilterWifi")}
             </span>
           </div>
         </div>
@@ -104,7 +111,10 @@ const StayCardH: FC<StayCardHProps> = ({
         <div className="space-y-2">
           <div className="text-sm text-neutral-500 dark:text-neutral-400">
             <span>
-              {listingCategory.name} in {address}
+              {t("listingInAddress", {
+                category: localizeStayCategory(listingCategory.name, t),
+                address,
+              })}
             </span>
           </div>
           <div className="flex items-center space-x-2">
@@ -123,7 +133,7 @@ const StayCardH: FC<StayCardHProps> = ({
             {formatPrice(parseFloat(price.toString().replace('$', '')) || 0, 'USD')}
             {` `}
             <span className="text-sm text-neutral-500 dark:text-neutral-400 font-normal">
-              /night
+              {t("listingPerNight")}
             </span>
           </span>
         </div>
@@ -135,7 +145,7 @@ const StayCardH: FC<StayCardHProps> = ({
     <div
       className={`nc-StayCardH group relative bg-white dark:bg-neutral-900 border border-neutral-100 dark:border-neutral-800 rounded-2xl overflow-hidden hover:shadow-xl transition-shadow ${className}`}
     >
-      <Link href={href} className="absolute inset-0"></Link>
+      <Link href={dynamicHref} className="absolute inset-0"></Link>
       <div className="grid grid-cols-1 md:flex md:flex-row ">
         {renderSliderGallery()}
         {renderContent()}

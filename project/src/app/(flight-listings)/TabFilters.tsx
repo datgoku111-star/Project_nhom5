@@ -9,6 +9,15 @@ import Checkbox from "@/shared/Checkbox";
 import convertNumbThousand from "@/utils/convertNumbThousand";
 import Slider from "rc-slider";
 import { XMarkIcon } from "@heroicons/react/24/outline";
+import { useTranslation } from "react-i18next";
+import { useCurrency } from "@/hooks/useCurrency";
+import {
+  convertDisplayRangeToUsd,
+  convertUsdRangeToDisplay,
+  formatDisplayAmount,
+  getCurrencySliderConfig,
+  getCurrencySymbol,
+} from "@/lib/currency-range";
 
 // DEMO DATA
 const typeOfAirlines = [
@@ -48,13 +57,28 @@ const stopPoints = [
 
 //
 const TabFilters = () => {
+  const { t } = useTranslation();
+  const { currency, EXCHANGE_RATE } = useCurrency();
+  const sliderConfig = getCurrencySliderConfig(
+    { minUsd: 0, maxUsd: 5000, stepUsd: 25, stepVnd: 500000 },
+    currency,
+    EXCHANGE_RATE
+  );
+  const symbol = getCurrencySymbol(currency);
   const [isOpenMoreFilter, setisOpenMoreFilter] = useState(false);
-  //
-  const [isOnSale, setIsOnSale] = useState(true);
-  const [rangePrices, setRangePrices] = useState([100, 5000]);
+  const [rangePrices, setRangePrices] = useState<number[]>([100, 5000]);
+  const [localDisplayRange, setLocalDisplayRange] = useState<[number, number]>(() =>
+    convertUsdRangeToDisplay([100, 5000], currency, EXCHANGE_RATE, sliderConfig)
+  );
   const [tripTimes, setTripTimes] = useState(10);
   const [stopPontsStates, setStopPontsStates] = useState<string[]>([]);
   const [airlinesStates, setAirlinesStates] = useState<string[]>([]);
+
+  React.useEffect(() => {
+    setLocalDisplayRange(
+      convertUsdRangeToDisplay(rangePrices, currency, EXCHANGE_RATE, sliderConfig)
+    );
+  }, [rangePrices, currency, EXCHANGE_RATE, sliderConfig.max, sliderConfig.step]);
 
   //
   let [catTimes, setCatTimes] = useState({
@@ -131,7 +155,7 @@ const TabFilters = () => {
                   <div className="space-y-3">
                     <div className="flex space-x-2">
                       <i className="text-lg las la-plane-departure"></i>
-                      <span className="text-xs">Departure time:</span>
+                      <span className="text-xs">{t("listingDepartureTime")}</span>
                       <span className="text-xs text-primary-500 dark:text-primary-400">
                         {posts.Departure[0]}:00 - {posts.Departure[1]}
                         :00
@@ -167,7 +191,7 @@ const TabFilters = () => {
                   <div className="space-y-3">
                     <div className="flex space-x-2">
                       <i className="text-lg las la-plane-arrival"></i>
-                      <span className="text-xs">Arrival time:</span>
+                      <span className="text-xs">{t("listingArrivalTime")}</span>
                       <span className="text-xs text-primary-500 dark:text-primary-400">
                         {posts.Arrival[0]}:00 - {posts.Arrival[1]}:00
                       </span>
@@ -223,7 +247,7 @@ const TabFilters = () => {
                 }
                 `}
             >
-              <span>Airlines</span>
+              <span>{t("listingAirlines")}</span>
               {!airlinesStates.length ? (
                 <i className="las la-angle-down ml-2"></i>
               ) : (
@@ -246,7 +270,7 @@ const TabFilters = () => {
                   <div className="relative flex flex-col px-5 py-6 space-y-5">
                     <Checkbox
                       name="All Airlines"
-                      label="All Airlines"
+                      label={t("listingAllAirlines")}
                       defaultChecked={airlinesStates.includes("All Airlines")}
                       onChange={(checked) =>
                         handleChangeAirlines(checked, "All Airlines")
@@ -274,13 +298,13 @@ const TabFilters = () => {
                       }}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Clear
+                      {t("listingClear")}
                     </ButtonThird>
                     <ButtonPrimary
                       onClick={close}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Apply
+                      {t("listingApply")}
                     </ButtonPrimary>
                   </div>
                 </div>
@@ -307,7 +331,7 @@ const TabFilters = () => {
                 }
                 `}
             >
-              <span>Stop points</span>
+              <span>{t("listingStopPoints")}</span>
               {!stopPontsStates.length ? (
                 <i className="las la-angle-down ml-2"></i>
               ) : (
@@ -349,13 +373,13 @@ const TabFilters = () => {
                       }}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Clear
+                      {t("listingClear")}
                     </ButtonThird>
                     <ButtonPrimary
                       onClick={close}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Apply
+                      {t("listingApply")}
                     </ButtonPrimary>
                   </div>
                 </div>
@@ -377,7 +401,7 @@ const TabFilters = () => {
                 open ? "!border-primary-500 " : ""
               }`}
             >
-              <span>Flight time</span>
+              <span>{t("listingFlightTime")}</span>
               <i className="las la-angle-down ml-2"></i>
             </Popover.Button>
             <Transition
@@ -396,13 +420,13 @@ const TabFilters = () => {
                   </div>
                   <div className="p-5 bg-neutral-50 dark:bg-neutral-900 dark:border-t dark:border-neutral-800 flex items-center justify-between">
                     <ButtonThird onClick={close} sizeClass="px-4 py-2 sm:px-5">
-                      Clear
+                      {t("listingClear")}
                     </ButtonThird>
                     <ButtonPrimary
                       onClick={close}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Apply
+                      {t("listingApply")}
                     </ButtonPrimary>
                   </div>
                 </div>
@@ -439,7 +463,7 @@ const TabFilters = () => {
                   <div className="relative flex flex-col px-5 py-6 space-y-8">
                     <div className="space-y-5">
                       <div className="font-medium">
-                        Trip time:
+                        {t("listingTripTime")}
                         <span className="text-sm font-normal ml-1 text-primary-500">{` <${tripTimes} hours`}</span>
                       </div>
 
@@ -453,13 +477,13 @@ const TabFilters = () => {
                   </div>
                   <div className="p-5 bg-neutral-50 dark:bg-neutral-900 dark:border-t dark:border-neutral-800 flex items-center justify-between">
                     <ButtonThird onClick={close} sizeClass="px-4 py-2 sm:px-5">
-                      Clear
+                      {t("listingClear")}
                     </ButtonThird>
                     <ButtonPrimary
                       onClick={close}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Apply
+                      {t("listingApply")}
                     </ButtonPrimary>
                   </div>
                 </div>
@@ -471,20 +495,92 @@ const TabFilters = () => {
     );
   };
 
+  const renderPriceSliderBlock = (prefix: string) => (
+    <div className="relative flex flex-col space-y-6">
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <span className="font-medium">{t("listingPricePerPerson")}</span>
+          <span className="text-xs font-semibold text-primary-6000 dark:text-primary-400">
+            {formatDisplayAmount(localDisplayRange[0], currency)} –{" "}
+            {formatDisplayAmount(localDisplayRange[1], currency)}
+          </span>
+        </div>
+        <Slider
+          range
+          min={sliderConfig.min}
+          max={sliderConfig.max}
+          step={sliderConfig.step}
+          value={localDisplayRange}
+          allowCross={false}
+          onChange={(e) => setLocalDisplayRange(e as [number, number])}
+        />
+      </div>
+
+      <div className="flex justify-between space-x-5">
+        <div className="flex-1">
+          <label
+            htmlFor={`${prefix}-minPrice`}
+            className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+          >
+            {t("listingMinPrice")}
+          </label>
+          <div className="mt-1 relative rounded-md">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <span className="text-neutral-500 sm:text-sm">{symbol}</span>
+            </div>
+            <input
+              type="text"
+              name="minPrice"
+              disabled
+              id={`${prefix}-minPrice`}
+              className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-3 sm:text-sm border-neutral-200 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 rounded-full text-neutral-900"
+              value={formatDisplayAmount(localDisplayRange[0], currency)}
+            />
+          </div>
+        </div>
+        <div className="flex-1">
+          <label
+            htmlFor={`${prefix}-maxPrice`}
+            className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+          >
+            {t("listingMaxPrice")}
+          </label>
+          <div className="mt-1 relative rounded-md">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <span className="text-neutral-500 sm:text-sm">{symbol}</span>
+            </div>
+            <input
+              type="text"
+              disabled
+              name="maxPrice"
+              id={`${prefix}-maxPrice`}
+              className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-3 sm:text-sm border-neutral-200 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 rounded-full text-neutral-900"
+              value={formatDisplayAmount(localDisplayRange[1], currency)}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
   const renderTabsPriceRage = () => {
+    const activeDisplay = convertUsdRangeToDisplay(
+      rangePrices,
+      currency,
+      EXCHANGE_RATE,
+      sliderConfig
+    );
     return (
       <Popover className="relative">
-        {({ open, close }) => (
+        {({ close }) => (
           <>
             <Popover.Button
-              className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border border-primary-500 bg-primary-50 text-primary-700 focus:outline-none `}
+              className="flex items-center justify-center px-4 py-2 text-sm rounded-full border border-primary-500 bg-primary-50 text-primary-700 focus:outline-none"
             >
               <span>
-                {`$${convertNumbThousand(
-                  rangePrices[0]
-                )} - $${convertNumbThousand(rangePrices[1])}`}{" "}
+                {formatDisplayAmount(activeDisplay[0], currency)} –{" "}
+                {formatDisplayAmount(activeDisplay[1], currency)}
               </span>
-              {renderXClear()}
             </Popover.Button>
             <Transition
               as={Fragment}
@@ -497,77 +593,34 @@ const TabFilters = () => {
             >
               <Popover.Panel className="absolute z-10 w-screen max-w-sm px-4 mt-3 left-0 sm:px-0 ">
                 <div className="overflow-hidden rounded-2xl shadow-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700">
-                  <div className="relative flex flex-col px-5 py-6 space-y-8">
-                    <div className="space-y-5">
-                      <span className="font-medium">Price per person</span>
-                      <Slider
-                        range
-                        min={100}
-                        max={5000}
-                        defaultValue={[rangePrices[0], rangePrices[1]]}
-                        allowCross={false}
-                        onChange={(e) => setRangePrices(e as number[])}
-                      />
-                    </div>
-
-                    <div className="flex justify-between space-x-5">
-                      <div>
-                        <label
-                          htmlFor="minPrice"
-                          className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
-                        >
-                          Min price
-                        </label>
-                        <div className="mt-1 relative rounded-md">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <span className="text-neutral-500 sm:text-sm">
-                              $
-                            </span>
-                          </div>
-                          <input
-                            type="text"
-                            name="minPrice"
-                            disabled
-                            id="minPrice"
-                            className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-3 sm:text-sm border-neutral-200 rounded-full text-neutral-900"
-                            value={rangePrices[0]}
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="maxPrice"
-                          className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
-                        >
-                          Max price
-                        </label>
-                        <div className="mt-1 relative rounded-md">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <span className="text-neutral-500 sm:text-sm">
-                              $
-                            </span>
-                          </div>
-                          <input
-                            type="text"
-                            disabled
-                            name="maxPrice"
-                            id="maxPrice"
-                            className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-3 sm:text-sm border-neutral-200 rounded-full text-neutral-900"
-                            value={rangePrices[1]}
-                          />
-                        </div>
-                      </div>
-                    </div>
+                  <div className="px-5 py-6">
+                    {renderPriceSliderBlock("flight-desktop")}
                   </div>
                   <div className="p-5 bg-neutral-50 dark:bg-neutral-900 dark:border-t dark:border-neutral-800 flex items-center justify-between">
-                    <ButtonThird onClick={close} sizeClass="px-4 py-2 sm:px-5">
-                      Clear
-                    </ButtonThird>
-                    <ButtonPrimary
-                      onClick={close}
+                    <ButtonThird
+                      onClick={() => {
+                        setRangePrices([0, 5000]);
+                        setLocalDisplayRange([sliderConfig.min, sliderConfig.max]);
+                        close();
+                      }}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Apply
+                      {t("listingClear")}
+                    </ButtonThird>
+                    <ButtonPrimary
+                      onClick={() => {
+                        setRangePrices(
+                          convertDisplayRangeToUsd(
+                            localDisplayRange,
+                            currency,
+                            EXCHANGE_RATE
+                          )
+                        );
+                        close();
+                      }}
+                      sizeClass="px-4 py-2 sm:px-5"
+                    >
+                      {t("listingApply")}
                     </ButtonPrimary>
                   </div>
                 </div>
@@ -576,22 +629,6 @@ const TabFilters = () => {
           </>
         )}
       </Popover>
-    );
-  };
-
-  const renderTabOnSale = () => {
-    return (
-      <div
-        className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border focus:outline-none cursor-pointer transition-all ${
-          isOnSale
-            ? "border-primary-500 bg-primary-50 text-primary-700"
-            : "border-neutral-300 dark:border-neutral-700"
-        }`}
-        onClick={() => setIsOnSale(!isOnSale)}
-      >
-        <span>On sale</span>
-        {isOnSale && renderXClear()}
-      </div>
     );
   };
 
@@ -641,7 +678,7 @@ const TabFilters = () => {
           onClick={openModalMoreFilter}
         >
           <span>
-            <span className="hidden sm:inline">Flights</span> filters (3)
+            {t("listingFlightFilters")} (3)
           </span>
           {renderXClear()}
         </div>
@@ -687,7 +724,7 @@ const TabFilters = () => {
                       as="h3"
                       className="text-lg font-medium leading-6 text-gray-900"
                     >
-                      Flight filters
+                      {t("listingFlightFilters")}
                     </Dialog.Title>
                     <span className="absolute left-3 top-3">
                       <ButtonClose onClick={closeModalMoreFilter} />
@@ -699,7 +736,7 @@ const TabFilters = () => {
                       {/* --------- */}
                       {/* ---- */}
                       <div className="py-7">
-                        <h3 className="text-xl font-medium">Airlines</h3>
+                        <h3 className="text-xl font-medium">{t("listingAirlines")}</h3>
                         <div className="mt-6 relative ">
                           {renderMoreFilterItem(typeOfAirlines)}
                         </div>
@@ -707,7 +744,7 @@ const TabFilters = () => {
                       {/* --------- */}
                       {/* ---- */}
                       <div className="py-7">
-                        <h3 className="text-xl font-medium">Stop points</h3>
+                        <h3 className="text-xl font-medium">{t("listingStopPoints")}</h3>
                         <div className="mt-6 relative ">
                           {renderMoreFilterItem(stopPoints)}
                         </div>
@@ -716,70 +753,9 @@ const TabFilters = () => {
                       {/* --------- */}
                       {/* ---- */}
                       <div className="py-7">
-                        <h3 className="text-xl font-medium">Range Prices</h3>
-                        <div className="mt-6 relative ">
-                          <div className="relative flex flex-col space-y-8">
-                            <div className="space-y-5">
-                              <Slider
-                                range
-                                className="text-red-400"
-                                min={0}
-                                max={2000}
-                                defaultValue={[0, 1000]}
-                                allowCross={false}
-                                onChange={(e) => setRangePrices(e as number[])}
-                              />
-                            </div>
-
-                            <div className="flex justify-between space-x-5">
-                              <div>
-                                <label
-                                  htmlFor="minPrice"
-                                  className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
-                                >
-                                  Min price
-                                </label>
-                                <div className="mt-1 relative rounded-md">
-                                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <span className="text-neutral-500 sm:text-sm">
-                                      $
-                                    </span>
-                                  </div>
-                                  <input
-                                    type="text"
-                                    name="minPrice"
-                                    disabled
-                                    id="minPrice"
-                                    className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-3 sm:text-sm border-neutral-200 rounded-full text-neutral-900"
-                                    value={rangePrices[0]}
-                                  />
-                                </div>
-                              </div>
-                              <div>
-                                <label
-                                  htmlFor="maxPrice"
-                                  className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
-                                >
-                                  Max price
-                                </label>
-                                <div className="mt-1 relative rounded-md">
-                                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <span className="text-neutral-500 sm:text-sm">
-                                      $
-                                    </span>
-                                  </div>
-                                  <input
-                                    type="text"
-                                    disabled
-                                    name="maxPrice"
-                                    id="maxPrice"
-                                    className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-3 sm:text-sm border-neutral-200 rounded-full text-neutral-900"
-                                    value={rangePrices[1]}
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          </div>
+                        <h3 className="text-xl font-medium">{t("listingRangePrices")}</h3>
+                        <div className="mt-6 relative">
+                          {renderPriceSliderBlock("flight-mobile")}
                         </div>
                       </div>
 
@@ -787,7 +763,7 @@ const TabFilters = () => {
                       {/* ---- */}
                       <div className="py-7">
                         <h3 className="text-xl font-medium">
-                          Strip times
+                          {t("listingTripTimes")}
                           <span className="text-sm font-normal ml-1 text-primary-500">{` <${tripTimes} hours`}</span>
                         </h3>
                         <div className="mt-6 relative ">
@@ -803,7 +779,7 @@ const TabFilters = () => {
                       {/* --------- */}
                       {/* ---- */}
                       <div className="py-7">
-                        <h3 className="text-xl font-medium">Flight times</h3>
+                        <h3 className="text-xl font-medium">{t("listingFlightTimes")}</h3>
                         <div className="relative flex flex-col py-5 space-y-5">
                           {renderTabsTimeFlightTab()}
                         </div>
@@ -816,13 +792,13 @@ const TabFilters = () => {
                       onClick={closeModalMoreFilter}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Clear
+                      {t("listingClear")}
                     </ButtonThird>
                     <ButtonPrimary
                       onClick={closeModalMoreFilter}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Apply
+                      {t("listingApply")}
                     </ButtonPrimary>
                   </div>
                 </div>
@@ -835,21 +811,19 @@ const TabFilters = () => {
   };
 
   return (
-    <div className="flex lg:space-x-4">
+    <div className="flex flex-wrap items-center gap-3">
       {/* FOR DESKTOP */}
-      <div className="hidden lg:flex space-x-4">
+      <div className="hidden lg:flex flex-wrap items-center gap-3">
         {renderTabsTypeOfAirlines()}
         {renderTabsTripTime()}
         {renderTabsStopPoints()}
         {renderTabsPriceRage()}
         {renderTabsTimeFlight()}
-        {renderTabOnSale()}
       </div>
 
       {/* FOR RESPONSIVE MOBILE */}
-      <div className="flex lg:hidden space-x-4">
+      <div className="flex lg:hidden items-center gap-3">
         {renderTabMobileFilter()}
-        {renderTabOnSale()}
       </div>
     </div>
   );

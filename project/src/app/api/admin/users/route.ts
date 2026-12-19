@@ -58,6 +58,16 @@ export async function POST(request: Request) {
   }
 }
 
+async function getAdminCount(): Promise<number> {
+  const { count, error } = await supabaseServer
+    .from("users")
+    .select("id", { count: "exact", head: true })
+    .eq("role", "ADMIN");
+
+  if (error) throw error;
+  return count ?? 0;
+}
+
 // PUT: Update an existing user
 export async function PUT(request: Request) {
   try {
@@ -67,12 +77,47 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "Thiếu thông tin chỉnh sửa." }, { status: 400 });
     }
 
+    const { data: existingUser, error: existingUserError } = await supabaseServer
+      .from("users")
+      .select("id, role, is_active")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (existingUserError) throw existingUserError;
+    if (!existingUser) {
+      return NextResponse.json({ error: "Không tìm thấy người dùng." }, { status: 404 });
+    }
+
+    const nextRole = role || "CUSTOMER";
+    const nextIsActive = is_active ?? true;
+    const isDemoting = existingUser.role === "ADMIN" && nextRole !== "ADMIN";
+    const isLocking =
+      existingUser.role === "ADMIN" && existingUser.is_active && !nextIsActive;
+
+    if (isDemoting || isLocking) {
+      const adminCount = await getAdminCount();
+      if (adminCount <= 1) {
+        return NextResponse.json(
+          isDemoting
+            ? {
+                error: "Không thể đổi vai trò vì đây là quản trị viên duy nhất.",
+                code: "LAST_ADMIN_ROLE_LOCKED",
+              }
+            : {
+                error: "Không thể khóa vì đây là quản trị viên duy nhất.",
+                code: "LAST_ADMIN_LOCK_FORBIDDEN",
+              },
+          { status: 400 }
+        );
+      }
+    }
+
     const updates: any = {
       email: email.toLowerCase(),
       full_name,
       phone: phone || "",
-      role: role || "CUSTOMER",
-      is_active: is_active ?? true,
+      role: nextRole,
+      is_active: nextIsActive,
       updated_at: new Date().toISOString()
     };
 
@@ -105,6 +150,30 @@ export async function DELETE(request: Request) {
 
     if (!id) {
       return NextResponse.json({ error: "Thiếu ID người dùng cần xóa." }, { status: 400 });
+    }
+
+    const { data: existingUser, error: existingUserError } = await supabaseServer
+      .from("users")
+      .select("id, role")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (existingUserError) throw existingUserError;
+    if (!existingUser) {
+      return NextResponse.json({ error: "Không tìm thấy người dùng." }, { status: 404 });
+    }
+
+    if (existingUser.role === "ADMIN") {
+      const adminCount = await getAdminCount();
+      if (adminCount <= 1) {
+        return NextResponse.json(
+          {
+            error: "Không thể xóa vì đây là quản trị viên duy nhất.",
+            code: "LAST_ADMIN_DELETE_FORBIDDEN",
+          },
+          { status: 400 }
+        );
+      }
     }
 
     const { error } = await supabaseServer

@@ -1,5 +1,6 @@
 import React, { FC } from "react";
 import { PathName } from "@/routers/types";
+import { useTranslation } from "react-i18next";
 
 interface Props {
   className?: string;
@@ -11,6 +12,7 @@ const ButtonSubmit: FC<Props> = ({
   onClick = () => {},
   href = "/listing-stay",
 }) => {
+  const { t } = useTranslation();
   return (
     <button
       type="submit"
@@ -34,7 +36,7 @@ const ButtonSubmit: FC<Props> = ({
           d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
         />
       </svg>
-      <span className="ml-2">Search</span>
+      <span className="ml-2">{t("homeSearchButton")}</span>
     </button>
   );
 };

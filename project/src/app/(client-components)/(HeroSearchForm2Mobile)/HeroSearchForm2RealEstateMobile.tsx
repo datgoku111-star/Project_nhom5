@@ -7,8 +7,10 @@ import React, { Fragment, useState } from "react";
 import ButtonSubmit from "./ButtonSubmit";
 import { useTimeoutFn } from "react-use";
 import RealestateSearchForm from "./(real-estate-search-form)/RealestateSearchForm";
+import { useTranslation } from "react-i18next";
 
 const HeroSearchForm2RealEstateMobile = () => {
+  const { t } = useTranslation();
   const [showModal, setShowModal] = useState(false);
 
   // FOR RESET ALL DATA WHEN CLICK CLEAR BUTTON
@@ -32,10 +34,10 @@ const HeroSearchForm2RealEstateMobile = () => {
         <MagnifyingGlassIcon className="flex-shrink-0 w-5 h-5" />
 
         <div className="ml-3 flex-1 text-left overflow-hidden">
-          <span className="block font-medium text-sm">Where to?</span>
+          <span className="block font-medium text-sm">{t("searchWhereTo")}</span>
           <span className="block mt-0.5 text-xs font-light text-neutral-500 dark:text-neutral-400 ">
             <span className="line-clamp-1">
-              Anywhere • Any week • Add guests
+              {t("searchAnywhereAnyWeek")}
             </span>
           </span>
         </div>
@@ -133,7 +135,7 @@ const HeroSearchForm2RealEstateMobile = () => {
                             resetIsShowingDialog();
                           }}
                         >
-                          Clear all
+                          {t("searchClearAll")}
                         </button>
                         <ButtonSubmit
                           onClick={() => {

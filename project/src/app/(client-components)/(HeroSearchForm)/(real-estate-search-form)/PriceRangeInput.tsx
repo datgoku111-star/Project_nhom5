@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Fragment, useState, FC } from "react";
+import { useTranslation } from "react-i18next";
 import { Popover, Transition } from "@headlessui/react";
 import Slider from "rc-slider";
 import convertNumbThousand from "@/utils/convertNumbThousand";
@@ -16,6 +17,7 @@ const PriceRangeInput: FC<PriceRangeInputProps> = ({
   onChange,
   fieldClassName = "[ nc-hero-field-padding ]",
 }) => {
+  const { t } = useTranslation();
   const [rangePrices, setRangePrices] = useState([100000, 4000000]);
 
   return (
@@ -41,7 +43,7 @@ const PriceRangeInput: FC<PriceRangeInputProps> = ({
                   )}k ~ $${convertNumbThousand(rangePrices[1] / 1000)}k`}
                 </span>
                 <span className="block mt-1 text-sm text-neutral-400 leading-none font-light ">
-                  Choose price range
+                  {t("searchChoosePriceRange")}
                 </span>
               </div>
             </Popover.Button>
@@ -68,7 +70,7 @@ const PriceRangeInput: FC<PriceRangeInputProps> = ({
             <Popover.Panel className="absolute left-0 lg:right-0 z-10 w-full sm:min-w-[340px] max-w-sm bg-white dark:bg-neutral-800 top-full mt-3 py-5 sm:py-6 px-4 sm:px-8 rounded-3xl shadow-xl">
               <div className="relative flex flex-col space-y-8">
                 <div className="space-y-5">
-                  <span className="font-medium">Range Price </span>
+                  <span className="font-medium">{t("searchRangePrice")} </span>
                   <Slider
                     range
                     className="text-red-400"
@@ -87,7 +89,7 @@ const PriceRangeInput: FC<PriceRangeInputProps> = ({
                       htmlFor="minPrice"
                       className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
                     >
-                      Min price
+                      {t("listingMinPrice")}
                     </label>
                     <div className="mt-1 relative rounded-md">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -108,7 +110,7 @@ const PriceRangeInput: FC<PriceRangeInputProps> = ({
                       htmlFor="maxPrice"
                       className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
                     >
-                      Max price
+                      {t("listingMaxPrice")}
                     </label>
                     <div className="mt-1 relative rounded-md">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">

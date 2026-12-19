@@ -14,10 +14,14 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const bookingId = searchParams.get("booking_id");
 
+    if (user.role !== "CUSTOMER" && !["ADMIN", "RECEPTIONIST", "HOUSEKEEPING"].includes(user.role)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
     // Lấy tất cả đơn hàng dịch vụ cùng các món đồ liên kết
     let query = supabaseServer
       .from("service_orders")
-      .select("*, items:service_order_items(*, service:services(*)), booking:bookings(*, user:users(*), room:rooms(*, room_type:room_types(*)), guest:guests(*))");
+      .select("*, items:service_order_items(*, service:services(*)), booking:bookings(*, user:users(id, email, full_name, phone, role), room:rooms(*, room_type:room_types(*)), guest:guests(*))");
 
     if (bookingId) {
       query = query.eq("booking_id", bookingId);
@@ -191,12 +195,30 @@ export async function PATCH(request: Request) {
     // Lấy thông tin đơn hàng hiện tại
     const { data: order, error: fetchError } = await supabaseServer
       .from("service_orders")
-      .select("*")
+      .select("*, booking:bookings(user_id)")
       .eq("id", id)
       .single();
 
     if (fetchError || !order) {
       return NextResponse.json({ error: "Laundry booking not found" }, { status: 404 });
+    }
+
+    const isManager = ["ADMIN", "RECEPTIONIST"].includes(user.role);
+    const isHousekeeping = user.role === "HOUSEKEEPING";
+    const isOwner = (order as any).booking?.user_id === user.sub;
+    const housekeepingAllowedStatuses = ["washing", "washed", "delivered"];
+
+    if (!isManager) {
+      if (isHousekeeping) {
+        if (!status_text || !housekeepingAllowedStatuses.includes(status_text)) {
+          return NextResponse.json(
+            { error: "Housekeeping can only update laundry orders to washing, washed, or delivered." },
+            { status: 403 }
+          );
+        }
+      } else if (!isOwner || status_text !== "ready_to_receive") {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
     }
 
     let notesObj = {};

@@ -93,6 +93,7 @@ export interface Room {
   room_number: string;
   floor: number;
   room_type_id: string;
+  hotel_room_id?: string | null;
   status: RoomStatus;
   notes?: string;
   status_updated_at?: string;
@@ -100,6 +101,7 @@ export interface Room {
   updated_at: string;
   // Joined
   room_type?: RoomType;
+  hotel_room?: { id: string; title: string } | null;
 }
 
 export interface Booking {

@@ -8,6 +8,7 @@ import DatePickerCustomDay from "@/components/DatePickerCustomDay";
 import DatePicker from "react-datepicker";
 import { useTranslation } from "react-i18next";
 import ClearDataButton from "@/app/(client-components)/(HeroSearchForm)/ClearDataButton";
+import { formatDatePickerWeekDay, resolveAppLanguage, toFormattingLocale } from "@/lib/locale";
 
 export interface StayDatesRangeInputProps {
   className?: string;
@@ -27,7 +28,8 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
   excludeDateIntervals,
 }) => {
   const { t, i18n } = useTranslation();
-  const dateLocale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
+  const activeLanguage = resolveAppLanguage(i18n.resolvedLanguage || i18n.language);
+  const dateLocale = toFormattingLocale(activeLanguage);
 
   const renderInput = () => {
     return (
@@ -93,6 +95,7 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
                   showPopperArrow={false}
                   inline
                   minDate={minDate}
+                  formatWeekDay={(day) => formatDatePickerWeekDay(day, activeLanguage)}
                   excludeDateIntervals={excludeDateIntervals}
                   renderCustomHeader={(p) => (
                     <DatePickerCustomHeaderTwoMonth {...p} />

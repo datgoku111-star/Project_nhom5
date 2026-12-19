@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { FC } from "react";
 import Checkbox from "@/shared/Checkbox";
 import { ClassOfProperties } from "../../type";
@@ -16,6 +17,7 @@ const PropertyTypeSelect: FC<PropertyTypeSelectProps> = ({
   onChange,
   defaultValue,
 }) => {
+  const { t } = useTranslation();
   const [typeOfProperty, setTypeOfProperty] = React.useState<
     ClassOfProperties[]
   >(defaultValue || []);
@@ -28,7 +30,7 @@ const PropertyTypeSelect: FC<PropertyTypeSelectProps> = ({
   return (
     <div className="p-5">
       <span className="block font-semibold text-xl sm:text-2xl">
-        Property types
+        {t("searchPropertyTypes")}
       </span>
       <div className="relative flex flex-col space-y-5 mt-7">
         {typeOfProperty.map((item, index) => (

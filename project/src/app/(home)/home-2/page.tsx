@@ -1,5 +1,8 @@
 import SectionSliderNewCategories from "@/components/SectionSliderNewCategories";
 import React from "react";
+import { cookies } from "next/headers";
+import { getServerTranslator } from "@/lib/i18n-server";
+import { resolveAppLanguage } from "@/lib/locale";
 import SectionOurFeatures from "@/components/SectionOurFeatures";
 import SectionHowItWork from "@/components/SectionHowItWork";
 import BackgroundSection from "@/components/BackgroundSection";
@@ -101,6 +104,8 @@ const DEMO_CATS_2: TaxonomyType[] = [
 ];
 
 function PageHome2() {
+  const language = resolveAppLanguage(cookies().get("site-language")?.value);
+  const t = getServerTranslator(language);
   return (
     <main className="nc-PageHome2 relative overflow-hidden">
       <div className="container relative space-y-24 mb-24 lg:space-y-28 lg:mb-28">
@@ -169,8 +174,8 @@ function PageHome2() {
           categories={DEMO_CATS_2}
           categoryCardType="card4"
           itemPerRow={4}
-          heading="Suggestions for discovery"
-          subHeading="Popular places to stay that Chisfis recommends for you"
+          heading={t("listingHomeSuggestionsHeading")}
+          subHeading={t("listingHomeSuggestionsSub")}
         />
 
         <div className="relative py-16">

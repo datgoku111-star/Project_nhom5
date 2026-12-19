@@ -18,6 +18,7 @@ import downloadPhoto from "../utils/downloadPhoto";
 import { range } from "../utils/range";
 import type { ListingGalleryImage } from "../utils/types";
 import Twitter from "./Icons/Twitter";
+import { useTranslation } from "react-i18next";
 
 interface SharedModalProps {
   index: number;
@@ -38,6 +39,7 @@ export default function SharedModal({
   currentPhoto,
   direction,
 }: SharedModalProps) {
+  const { t } = useTranslation();
   const [loaded, setLoaded] = useState(false);
 
   let filteredImages = images?.filter((img: ListingGalleryImage) =>
@@ -58,7 +60,10 @@ export default function SharedModal({
     trackMouse: true,
   });
 
-  let currentImage = images ? images[index] : currentPhoto;
+  let currentImage =
+    images && images.length > 0
+      ? images[index] ?? images[0]
+      : currentPhoto;
 
   return (
     <MotionConfig
@@ -84,15 +89,17 @@ export default function SharedModal({
                 exit="exit"
                 className="absolute"
               >
-                <Image
-                  src={currentImage?.url || ""}
-                  width={navigation ? 1280 : 1920}
-                  height={navigation ? 853 : 1280}
-                  priority
-                  alt="Chisfis listing gallery"
-                  onLoadingComplete={() => setLoaded(true)}
-                  sizes="(max-width: 1025px) 100vw, 1280px"
-                />
+                {currentImage?.url && (
+                  <Image
+                    src={currentImage.url}
+                    width={navigation ? 1280 : 1920}
+                    height={navigation ? 853 : 1280}
+                    priority
+                    alt={t("galleryPhotoAlt")}
+                    onLoadingComplete={() => setLoaded(true)}
+                    sizes="(max-width: 1025px) 100vw, 1280px"
+                  />
+                )}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -107,6 +114,8 @@ export default function SharedModal({
                 <>
                   {index > 0 && (
                     <button
+                      type="button"
+                      aria-label={t("galleryPrevAria")}
                       className="absolute left-3 top-[calc(50%-16px)] rounded-full bg-black/50 p-3 text-white/75 backdrop-blur-lg transition hover:bg-black/75 hover:text-white focus:outline-none"
                       style={{ transform: "translate3d(0, 0, 0)" }}
                       onClick={() => changePhotoId(index - 1)}
@@ -116,6 +125,8 @@ export default function SharedModal({
                   )}
                   {index + 1 < images.length && (
                     <button
+                      type="button"
+                      aria-label={t("galleryNextAria")}
                       className="absolute right-3 top-[calc(50%-16px)] rounded-full bg-black/50 p-3 text-white/75 backdrop-blur-lg transition hover:bg-black/75 hover:text-white focus:outline-none"
                       style={{ transform: "translate3d(0, 0, 0)" }}
                       onClick={() => changePhotoId(index + 1)}
@@ -131,7 +142,8 @@ export default function SharedModal({
                     href={currentImage?.url}
                     className="rounded-full bg-black/50 p-2 text-white/75 backdrop-blur-lg transition hover:bg-black/75 hover:text-white"
                     target="_blank"
-                    title="Open fullsize version"
+                    title={t("galleryOpenFullsize")}
+                    aria-label={t("galleryOpenFullsize")}
                     rel="noreferrer"
                   >
                     <ArrowTopRightOnSquareIcon className="h-5 w-5" />
@@ -141,25 +153,31 @@ export default function SharedModal({
                     href={`https://twitter.com/intent/tweet?text=Check%20out%20this%20pic%20from%20Chisfis%20!%0A%0A${location.href}`}
                     className="rounded-full bg-black/50 p-2 text-white/75 backdrop-blur-lg transition hover:bg-black/75 hover:text-white"
                     target="_blank"
-                    title="Open fullsize version"
+                    title={t("galleryOpenFullsize")}
+                    aria-label={t("galleryOpenFullsize")}
                     rel="noreferrer"
                   >
                     <Twitter className="h-5 w-5" />
                   </a>
                 )}
                 <button
+                  type="button"
                   onClick={() =>
                     downloadPhoto(currentImage?.url || "", `${index}.jpg`)
                   }
                   className="rounded-full bg-black/50 p-2 text-white/75 backdrop-blur-lg transition hover:bg-black/75 hover:text-white"
-                  title="Download fullsize version"
+                  title={t("galleryDownloadFullsize")}
+                  aria-label={t("galleryDownloadFullsize")}
                 >
                   <ArrowDownTrayIcon className="h-5 w-5" />
                 </button>
               </div>
               <div className="absolute top-0 left-0 flex items-center gap-2 p-3 text-white">
                 <button
+                  type="button"
                   onClick={() => closeModal()}
+                  aria-label={navigation ? t("galleryCloseAria") : t("galleryBackAria")}
+                  title={navigation ? t("galleryCloseAria") : t("galleryBackAria")}
                   className="rounded-full bg-black/50 p-2 text-white/75 backdrop-blur-lg transition hover:bg-black/75 hover:text-white"
                 >
                   {navigation ? (
@@ -168,11 +186,19 @@ export default function SharedModal({
                     <ArrowUturnLeftIcon className="h-5 w-5" />
                   )}
                 </button>
+                {images.length > 0 && (
+                  <span className="rounded-full bg-black/50 px-3 py-1 text-xs font-medium text-white backdrop-blur-lg">
+                    {t("galleryCounter", {
+                      current: index + 1,
+                      total: images.length,
+                    })}
+                  </span>
+                )}
               </div>
             </div>
           )}
           {/* Bottom Nav bar */}
-          {navigation && (
+          {navigation && images.length > 1 && (
             <div className="fixed inset-x-0 bottom-0 z-40 overflow-hidden bg-gradient-to-b from-black/0 to-black/60">
               <motion.div
                 initial={false}
@@ -202,7 +228,7 @@ export default function SharedModal({
                       } relative inline-block w-full shrink-0 transform-gpu overflow-hidden focus:outline-none`}
                     >
                       <Image
-                        alt="small photos on the bottom"
+                        alt={t("galleryThumbnailAlt")}
                         width={180}
                         height={120}
                         className={`${

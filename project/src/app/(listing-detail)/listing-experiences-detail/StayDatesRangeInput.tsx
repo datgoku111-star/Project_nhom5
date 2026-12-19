@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Fragment, useState, FC } from "react";
+import React, { Fragment, FC } from "react";
 import { Popover, Transition } from "@headlessui/react";
 import { CalendarIcon } from "@heroicons/react/24/outline";
 import DatePickerCustomHeaderTwoMonth from "@/components/DatePickerCustomHeaderTwoMonth";
@@ -8,22 +8,25 @@ import DatePickerCustomDay from "@/components/DatePickerCustomDay";
 import DatePicker from "react-datepicker";
 import { useTranslation } from "react-i18next";
 import ClearDataButton from "@/app/(client-components)/(HeroSearchForm)/ClearDataButton";
+import { DEFAULT_LANGUAGE, formatDatePickerWeekDay, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import { getStartOfToday } from "@/lib/listing-utils";
 
 export interface StayDatesRangeInputProps {
   className?: string;
-  startDate: Date | null;
-  endDate: Date | null;
-  onChangeDate: (dates: [Date | null, Date | null]) => void;
+  selectedDate: Date | null;
+  onChangeDate: (date: Date | null) => void;
 }
 
 const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
   className = "flex-1",
-  startDate,
-  endDate,
+  selectedDate,
   onChangeDate,
 }) => {
   const { t, i18n } = useTranslation();
-  const dateLocale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
+  const activeLanguage = isAppLanguage(i18n.resolvedLanguage)
+    ? i18n.resolvedLanguage
+    : DEFAULT_LANGUAGE;
+  const dateLocale = toFormattingLocale(activeLanguage);
 
   const renderInput = () => {
     return (
@@ -33,20 +36,15 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
         </div>
         <div className="flex-grow text-left">
           <span className="block xl:text-lg font-semibold">
-            {startDate?.toLocaleDateString(dateLocale, {
-              month: "short",
-              day: "2-digit",
-            }) || t("listingDetailAddDates")}
-            {endDate
-              ? " - " +
-                endDate?.toLocaleDateString(dateLocale, {
+            {selectedDate
+              ? selectedDate.toLocaleDateString(dateLocale, {
                   month: "short",
                   day: "2-digit",
                 })
-              : ""}
+              : t("listingDetailAddDate")}
           </span>
           <span className="block mt-1 text-sm text-neutral-400 leading-none font-light">
-            {t("listingDetailCheckInCheckOut")}
+            {t("listingDetailExpDateLabel")}
           </span>
         </div>
       </>
@@ -55,7 +53,7 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
 
   return (
     <Popover className={`StayDatesRangeInput z-10 relative flex ${className}`}>
-      {({ open }) => (
+      {({ open, close }) => (
         <>
           <Popover.Button
             className={`flex-1 flex relative p-3 items-center space-x-3 focus:outline-none ${
@@ -63,8 +61,8 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
             }`}
           >
             {renderInput()}
-            {startDate && open && (
-              <ClearDataButton onClick={() => onChangeDate([null, null])} />
+            {selectedDate && open && (
+              <ClearDataButton onClick={() => onChangeDate(null)} />
             )}
           </Popover.Button>
 
@@ -80,15 +78,16 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
             <Popover.Panel className="absolute left-auto xl:-right-10 right-0 z-10 mt-3 top-full w-screen max-w-sm px-4 sm:px-0 lg:max-w-3xl">
               <div className="overflow-hidden rounded-3xl shadow-lg ring-1 ring-black ring-opacity-5 bg-white dark:bg-neutral-800 p-8">
                 <DatePicker
-                  selected={startDate}
-                  onChange={onChangeDate}
-                  startDate={startDate}
-                  endDate={endDate}
-                  selectsRange
+                  selected={selectedDate}
+                  onChange={(date: Date | null) => {
+                    onChangeDate(date);
+                    close();
+                  }}
                   monthsShown={2}
                   showPopperArrow={false}
                   inline
-                  minDate={new Date(new Date().setHours(0, 0, 0, 0))}
+                  minDate={getStartOfToday()}
+                  formatWeekDay={(day) => formatDatePickerWeekDay(day, activeLanguage)}
                   renderCustomHeader={(p) => (
                     <DatePickerCustomHeaderTwoMonth {...p} />
                   )}

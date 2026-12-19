@@ -9,6 +9,7 @@ export async function GET(request: Request) {
     const checkIn = searchParams.get("checkIn") || undefined;
     const checkOut = searchParams.get("checkOut") || undefined;
     const type = searchParams.get("type") || undefined;
+    const hotelRoomId = searchParams.get("hotelRoomId") || undefined;
     const all = searchParams.get("all") === "true";
 
     if (!all && (checkIn || checkOut)) {
@@ -46,7 +47,7 @@ export async function GET(request: Request) {
     if (all) {
       rooms = await getAllRooms();
     } else {
-      rooms = await getAvailableRooms(checkIn, checkOut, type, currentUserId);
+      rooms = await getAvailableRooms(checkIn, checkOut, type, currentUserId, hotelRoomId);
     }
 
     return NextResponse.json(rooms);
@@ -72,7 +73,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { room_number, floor, room_type_id, status, notes } = body;
+    const { room_number, floor, room_type_id, hotel_room_id, status, notes } = body;
 
     if (!room_number || floor === undefined || !room_type_id) {
       return NextResponse.json({ error: "Thiếu số phòng, tầng hoặc hạng phòng" }, { status: 400 });
@@ -84,10 +85,11 @@ export async function POST(request: Request) {
         room_number,
         floor: Number(floor),
         room_type_id,
+        hotel_room_id: hotel_room_id || null,
         status: status || "AVAILABLE",
         notes: notes || ""
       })
-      .select("*, room_type:room_types(*)")
+      .select("*, room_type:room_types(*), hotel_room:hotel_rooms(id, title)")
       .single();
 
     if (error) throw error;
@@ -101,7 +103,7 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   try {
     const body = await request.json();
-    const { id, room_number, floor, room_type_id, status, notes } = body;
+    const { id, room_number, floor, room_type_id, hotel_room_id, status, notes } = body;
 
     if (!id) {
       return NextResponse.json({ error: "Thiếu ID phòng" }, { status: 400 });
@@ -113,12 +115,14 @@ export async function PUT(request: Request) {
         room_number,
         floor: floor !== undefined ? Number(floor) : undefined,
         room_type_id,
+        hotel_room_id:
+          hotel_room_id === undefined ? undefined : hotel_room_id || null,
         status,
         notes,
         updated_at: new Date().toISOString()
       })
       .eq("id", id)
-      .select("*, room_type:room_types(*)")
+      .select("*, room_type:room_types(*), hotel_room:hotel_rooms(id, title)")
       .single();
 
     if (error) throw error;

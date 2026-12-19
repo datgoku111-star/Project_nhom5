@@ -6,6 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 import { Route } from "@/routers/types";
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
 
 const getRedirectUrlByRole = (role?: string, fallback = "/") => {
   if (role === "ADMIN") return "/admin/dashboard";
@@ -16,6 +17,7 @@ const getRedirectUrlByRole = (role?: string, fallback = "/") => {
 };
 
 function AuthCallbackContent() {
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, login } = useAuth();
@@ -91,14 +93,12 @@ function AuthCallbackContent() {
         } else if (!code) {
           // No code and no session found
           setStatus("error");
-          setErrorMessage("Không tìm thấy mã xác thực Google. Vui lòng thử đăng nhập lại.");
+          setErrorMessage(t("authCallbackMissingCode"));
         }
       } catch (err: any) {
         console.error("Auth callback error:", err);
         setStatus("error");
-        setErrorMessage(
-          err.message || "Đã xảy ra lỗi khi xác thực tài khoản Google. Vui lòng thử lại."
-        );
+        setErrorMessage(err.message || t("authCallbackError"));
       }
     };
 
@@ -125,7 +125,7 @@ function AuthCallbackContent() {
             </svg>
           </div>
           <h3 className="text-xl font-bold text-neutral-900 dark:text-neutral-100 mb-2">
-            Đăng nhập thất bại
+            {t("authCallbackFailed")}
           </h3>
           <p className="text-sm text-neutral-600 dark:text-neutral-300 mb-6">
             {errorMessage}
@@ -134,7 +134,7 @@ function AuthCallbackContent() {
             href="/login"
             className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-primary-600 text-white font-medium hover:bg-primary-700 transition-colors"
           >
-            Quay lại trang Đăng nhập
+            {t("authCallbackBackToLogin")}
           </Link>
         </div>
       </div>
@@ -148,10 +148,10 @@ function AuthCallbackContent() {
           <div className="w-12 h-12 border-4 border-primary-600 border-t-transparent rounded-full animate-spin"></div>
         </div>
         <h3 className="text-xl font-bold text-neutral-900 dark:text-neutral-100 mb-2">
-          Đang xử lý đăng nhập Google...
+          {t("authCallbackTitle")}
         </h3>
         <p className="text-sm text-neutral-600 dark:text-neutral-300">
-          Vui lòng đợi giây lát, hệ thống đang đồng bộ và chuyển hướng tài khoản của bạn.
+          {t("authCallbackSubtitle")}
         </p>
       </div>
     </div>

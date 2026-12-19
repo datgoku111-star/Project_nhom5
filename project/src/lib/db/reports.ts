@@ -1,4 +1,5 @@
 import { supabaseServer } from "@/lib/supabase";
+import { normalizeAmountToVnd } from "@/lib/booking-meta";
 import type { DashboardStats } from "@/types/hotel";
 import { aggregateTopServices } from "@/lib/report-utils";
 
@@ -79,10 +80,10 @@ export async function getDashboardStats(): Promise<DashboardStats> {
         .eq("status", "PENDING"),
       supabaseServer
         .from("payments")
-        .select("amount")
+        .select("amount, transaction_ref")
         .eq("status", "COMPLETED")
-        .gte("created_at", `${today}T00:00:00`)
-        .lte("created_at", `${today}T23:59:59`),
+        .gte("created_at", `${today}T00:00:00.000Z`)
+        .lte("created_at", `${today}T23:59:59.999Z`),
     ]);
 
   const rooms = roomsRes.data || [];
@@ -90,7 +91,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   const occupiedRooms = rooms.filter((r) => r.status === "IN_USE").length;
   const availableRooms = rooms.filter((r) => r.status === "AVAILABLE").length;
   const revenueToday = (paymentsRes.data || []).reduce(
-    (sum, p) => sum + (p.amount || 0),
+    (sum, p) => sum + normalizeAmountToVnd(p.amount, p.transaction_ref),
     0
   );
 
@@ -102,6 +103,9 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     todays_departures: (departuresRes.data || []).length,
     pending_orders: (ordersRes.data || []).length,
     revenue_today: revenueToday,
-    occupancy_rate: totalRooms > 0 ? Math.round((occupiedRooms / totalRooms) * 100) : 0,
+    occupancy_rate:
+      totalRooms > 0
+        ? Math.round(((totalRooms - availableRooms) / totalRooms) * 100)
+        : 0,
   };
 }

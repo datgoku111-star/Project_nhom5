@@ -1,5 +1,8 @@
 import BackgroundSection from "@/components/BackgroundSection";
 import React from "react";
+import { cookies } from "next/headers";
+import { getServerTranslator } from "@/lib/i18n-server";
+import { resolveAppLanguage } from "@/lib/locale";
 import appSvg1 from "@/images/appSvg1.png";
 import appSvg2 from "@/images/appSvg2.png";
 import appRightImgTree from "@/images/appRightImgTree.png";
@@ -10,6 +13,8 @@ import btnAndroidPng from "@/images/btn-android.png";
 import Image from "next/image";
 
 const SectionDowloadApp = () => {
+  const language = resolveAppLanguage(cookies().get("site-language")?.value);
+  const t = getServerTranslator(language);
   return (
     <div className="relative pb-0 pt-24 lg:py-32 xl:py-40 2xl:py-48">
       <BackgroundSection className="bg-neutral-100 bg-opacity-80 dark:bg-opacity-100 ">
@@ -32,11 +37,10 @@ const SectionDowloadApp = () => {
 
       <div className="relative inline-block ">
         <h2 className="text-5xl md:text-6xl xl:text-7xl font-bold text-neutral-800">
-          Mobile Apps
+          {t("homeDownloadAppTitle")}
         </h2>
         <span className="block mt-7 max-w-md text-neutral-6000">
-          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed dapibus
-          porttitor nisl, sit amet finibus libero.
+          {t("homeDownloadAppDesc")}
         </span>
         <div className="flex space-x-3 mt-10 sm:mt-14">
           <a href="##" target="_blank" rel="noopener noreferrer">

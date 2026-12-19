@@ -7,6 +7,7 @@ export interface DashboardUserRow {
 }
 
 export interface DashboardBookingRow {
+  id?: string | null;
   status?: string | null;
   total_amount?: number | string | null;
   created_at?: string | null;
@@ -18,6 +19,7 @@ export interface DashboardBookingRow {
 }
 
 export interface DashboardPaymentRow {
+  booking_id?: string | null;
   amount?: number | string | null;
   status?: string | null;
   method?: string | null;
@@ -139,6 +141,7 @@ export function buildDashboardAnalytics(
     }
   });
 
+  const bookingRoomTypeById = new Map<string, string>();
   let bookingsThisMonth = 0;
   let computedActiveBookings = 0;
   let categorizedBookings = 0;
@@ -161,9 +164,8 @@ export function buildDashboardAnalytics(
     const typeName = b.room?.room_type?.name;
     if (typeName) {
       roomTypeCounts[typeName] = (roomTypeCounts[typeName] || 0) + 1;
-      if (status !== "CANCELLED") {
-        roomTypeRevenue[typeName] =
-          (roomTypeRevenue[typeName] || 0) + normalizePaymentAmountVnd(b.total_amount);
+      if (b.id) {
+        bookingRoomTypeById.set(b.id, typeName);
       }
       categorizedBookings++;
     }
@@ -173,20 +175,6 @@ export function buildDashboardAnalytics(
     typeof input.activeBookingsCount === "number"
       ? input.activeBookingsCount
       : computedActiveBookings;
-
-  const preferredRooms = Object.entries(roomTypeCounts)
-    .map(([name, count]) => {
-      const percentage =
-        categorizedBookings > 0 ? Math.round((count / categorizedBookings) * 100) : 0;
-      return {
-        name,
-        count,
-        percentage,
-        value: `${percentage}%`,
-        revenue: roomTypeRevenue[name] || 0,
-      };
-    })
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 
   const totalBookings = bookings.length;
   const bookingStatusOrder = ["CHECKED_OUT", "CONFIRMED", "CHECKED_IN", "PENDING", "CANCELLED"];
@@ -229,6 +217,14 @@ export function buildDashboardAnalytics(
       paymentMethodMap[method].amount += amountVnd;
       totalRevenue += amountVnd;
 
+      if (p.booking_id) {
+        const typeName = bookingRoomTypeById.get(p.booking_id);
+        if (typeName) {
+          roomTypeRevenue[typeName] =
+            (roomTypeRevenue[typeName] || 0) + amountVnd;
+        }
+      }
+
       const ym = toYearMonthKey(p.created_at);
       if (ym) {
         revenueByMonth[ym] = (revenueByMonth[ym] || 0) + amountVnd;
@@ -245,6 +241,19 @@ export function buildDashboardAnalytics(
   });
 
   const totalPaymentsCount = payments.length;
+  const preferredRooms = Object.entries(roomTypeCounts)
+    .map(([name, count]) => {
+      const percentage =
+        categorizedBookings > 0 ? Math.round((count / categorizedBookings) * 100) : 0;
+      return {
+        name,
+        count,
+        percentage,
+        value: `${percentage}%`,
+        revenue: roomTypeRevenue[name] || 0,
+      };
+    })
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   const paymentMethodDistribution = Object.entries(paymentMethodMap)
     .map(([method, info]) => ({
       method,

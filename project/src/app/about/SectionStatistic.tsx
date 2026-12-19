@@ -1,4 +1,7 @@
+"use client";
+
 import React, { FC } from "react";
+import { useTranslation } from "react-i18next";
 import Heading from "@/shared/Heading";
 
 export interface Statistic {
@@ -32,13 +35,11 @@ export interface SectionStatisticProps {
 }
 
 const SectionStatistic: FC<SectionStatisticProps> = ({ className = "" }) => {
+  const { t } = useTranslation();
   return (
     <div className={`nc-SectionStatistic relative ${className}`}>
-      <Heading
-        desc=" We’re impartial and independent, and every day we create distinctive,
-          world-class programmes and content"
-      >
-        🚀 Fast Facts
+      <Heading desc={t("aboutSectionDesc")}>
+        {t("aboutFastFactsHeading")}
       </Heading>
       <div className="grid md:grid-cols-2 gap-6 lg:grid-cols-3 xl:gap-8">
         {FOUNDER_DEMO.map((item) => (

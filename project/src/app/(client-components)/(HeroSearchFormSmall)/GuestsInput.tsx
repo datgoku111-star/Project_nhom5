@@ -7,6 +7,7 @@ import ButtonSubmit from "./ButtonSubmit";
 import useOutsideAlerter from "@/hooks/useOutsideAlerter";
 import { PathName } from "@/routers/types";
 import NcInputNumber from "@/components/NcInputNumber";
+import { useTranslation } from "react-i18next";
 import { GuestsObject } from "../type";
 
 export interface GuestsInputProps {
@@ -22,6 +23,7 @@ const GuestsInput: FC<GuestsInputProps> = ({
   autoFocus = false,
   submitLink,
 }) => {
+  const { t } = useTranslation();
   const refContainer = React.createRef<HTMLDivElement>();
   const [isOpen, setIsOpen] = useState(false);
   useOutsideAlerter(refContainer, () => setIsOpen(false));
@@ -73,10 +75,10 @@ const GuestsInput: FC<GuestsInputProps> = ({
         >
           <div className="flex-1 text-left">
             <span className="block font-semibold">
-              {totalGuests || ""} Guests
+              {totalGuests ? t("homeSearchGuestsCount", { count: totalGuests }) : t("homeSearchGuests")}
             </span>
             <span className="block mt-1 text-sm text-neutral-400 leading-none font-light">
-              {totalGuests ? "Guests" : "Add guests"}
+              {totalGuests ? t("homeSearchGuests") : t("homeSearchAddGuests")}
             </span>
           </div>
         </div>
@@ -108,16 +110,16 @@ const GuestsInput: FC<GuestsInputProps> = ({
             onChange={(value) => handleChangeData(value, "guestAdults")}
             max={10}
             min={1}
-            label="Adults"
-            desc="Ages 13 or above"
+            label={t("homeSearchAdults")}
+            desc={t("homeSearchAdultsDesc")}
           />
           <NcInputNumber
             className="w-full mt-6"
             defaultValue={guestChildrenInputValue}
             onChange={(value) => handleChangeData(value, "guestChildren")}
             max={4}
-            label="Children"
-            desc="Ages 2–12"
+            label={t("homeSearchChildren")}
+            desc={t("homeSearchChildrenDesc")}
           />
 
           <NcInputNumber
@@ -125,8 +127,8 @@ const GuestsInput: FC<GuestsInputProps> = ({
             defaultValue={guestInfantsInputValue}
             onChange={(value) => handleChangeData(value, "guestInfants")}
             max={4}
-            label="Infants"
-            desc="Ages 0–2"
+            label={t("homeSearchInfants")}
+            desc={t("homeSearchInfantsDesc")}
           />
         </div>
       )}

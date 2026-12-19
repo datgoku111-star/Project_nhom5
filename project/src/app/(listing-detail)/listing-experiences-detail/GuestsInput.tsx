@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Fragment, FC, useState } from "react";
+import React, { Fragment, FC, useEffect, useState } from "react";
 import { Popover, Transition } from "@headlessui/react";
 import NcInputNumber from "@/components/NcInputNumber";
 import { UserPlusIcon } from "@heroicons/react/24/outline";
@@ -14,39 +14,78 @@ export interface GuestsInputProps {
   onChange?: (value: GuestsObject) => void;
 }
 
-const GuestsInput: FC<GuestsInputProps> = ({ 
+const GuestsInput: FC<GuestsInputProps> = ({
   className = "flex-1",
   defaultValue,
   onChange,
 }) => {
   const { t } = useTranslation();
-  const [guestAdultsInputValue, setGuestAdultsInputValue] = useState(defaultValue?.guestAdults ?? 2);
-  const [guestChildrenInputValue, setGuestChildrenInputValue] = useState(defaultValue?.guestChildren ?? 1);
-  const [guestInfantsInputValue, setGuestInfantsInputValue] = useState(defaultValue?.guestInfants ?? 1);
+  const [guestAdultsInputValue, setGuestAdultsInputValue] = useState(
+    Math.max(1, defaultValue?.guestAdults ?? 2)
+  );
+  const [guestChildrenInputValue, setGuestChildrenInputValue] = useState(
+    Math.max(0, defaultValue?.guestChildren ?? 1)
+  );
+  const [guestInfantsInputValue, setGuestInfantsInputValue] = useState(
+    Math.max(0, defaultValue?.guestInfants ?? 0)
+  );
+
+  useEffect(() => {
+    if (defaultValue?.guestAdults !== undefined) {
+      setGuestAdultsInputValue(Math.max(1, defaultValue.guestAdults));
+    }
+    if (defaultValue?.guestChildren !== undefined) {
+      setGuestChildrenInputValue(Math.max(0, defaultValue.guestChildren));
+    }
+    if (defaultValue?.guestInfants !== undefined) {
+      setGuestInfantsInputValue(Math.max(0, defaultValue.guestInfants));
+    }
+  }, [
+    defaultValue?.guestAdults,
+    defaultValue?.guestChildren,
+    defaultValue?.guestInfants,
+  ]);
 
   const handleChangeData = (value: number, type: keyof GuestsObject) => {
-    let newValue = {
+    const newValue = {
       guestAdults: guestAdultsInputValue,
       guestChildren: guestChildrenInputValue,
       guestInfants: guestInfantsInputValue,
     };
     if (type === "guestAdults") {
-      setGuestAdultsInputValue(value);
-      newValue.guestAdults = value;
+      const next = Math.max(1, value);
+      setGuestAdultsInputValue(next);
+      newValue.guestAdults = next;
     }
     if (type === "guestChildren") {
-      setGuestChildrenInputValue(value);
-      newValue.guestChildren = value;
+      const next = Math.max(0, value);
+      setGuestChildrenInputValue(next);
+      newValue.guestChildren = next;
     }
     if (type === "guestInfants") {
-      setGuestInfantsInputValue(value);
-      newValue.guestInfants = value;
+      const next = Math.max(0, value);
+      setGuestInfantsInputValue(next);
+      newValue.guestInfants = next;
     }
     onChange && onChange(newValue);
   };
 
   const totalGuests =
-    guestChildrenInputValue + guestAdultsInputValue + guestInfantsInputValue;
+    guestAdultsInputValue + guestChildrenInputValue + guestInfantsInputValue;
+
+  const summaryParts = [
+    t("listingDetailAdultsCount", { count: guestAdultsInputValue }),
+  ];
+  if (guestChildrenInputValue > 0) {
+    summaryParts.push(
+      t("listingDetailChildrenCount", { count: guestChildrenInputValue })
+    );
+  }
+  if (guestInfantsInputValue > 0) {
+    summaryParts.push(
+      t("listingDetailInfantsCount", { count: guestInfantsInputValue })
+    );
+  }
 
   return (
     <Popover className={`flex relative ${className}`}>
@@ -57,31 +96,37 @@ const GuestsInput: FC<GuestsInputProps> = ({
               open ? "shadow-lg" : ""
             }`}
           >
-            <Popover.Button
-              className={`relative z-10 flex-1 flex text-left items-center p-3 space-x-3 focus:outline-none`}
-            >
+            <Popover.Button className="relative z-10 flex-1 flex text-left items-center p-3 space-x-3 focus:outline-none">
               <div className="text-neutral-300 dark:text-neutral-400">
                 <UserPlusIcon className="w-5 h-5 lg:w-7 lg:h-7" />
               </div>
-              <div className="flex-grow">
+              <div className="flex-grow min-w-0">
                 <span className="block xl:text-lg font-semibold">
-                  {totalGuests || ""} {t("listingDetailGuestsLabel")}
+                  {totalGuests} {t("listingDetailGuestsLabel")}
                 </span>
-                <span className="block mt-1 text-sm text-neutral-400 leading-none font-light">
-                  {totalGuests ? t("listingDetailGuestsLabel") : t("listingDetailAddGuests")}
+                <span className="block mt-1 text-sm text-neutral-400 leading-none font-light truncate">
+                  {summaryParts.join(", ")}
                 </span>
               </div>
 
-              {!!totalGuests && open && (
-                <ClearDataButton
-                  onClick={() => {
-                    setGuestAdultsInputValue(0);
-                    setGuestChildrenInputValue(0);
-                    setGuestInfantsInputValue(0);
-                    onChange && onChange({ guestAdults: 0, guestChildren: 0, guestInfants: 0 });
-                  }}
-                />
-              )}
+              {(guestAdultsInputValue > 1 ||
+                guestChildrenInputValue > 0 ||
+                guestInfantsInputValue > 0) &&
+                open && (
+                  <ClearDataButton
+                    onClick={() => {
+                      const reset = {
+                        guestAdults: 1,
+                        guestChildren: 0,
+                        guestInfants: 0,
+                      };
+                      setGuestAdultsInputValue(reset.guestAdults);
+                      setGuestChildrenInputValue(reset.guestChildren);
+                      setGuestInfantsInputValue(reset.guestInfants);
+                      onChange && onChange(reset);
+                    }}
+                  />
+                )}
             </Popover.Button>
           </div>
 
@@ -109,17 +154,18 @@ const GuestsInput: FC<GuestsInputProps> = ({
                 defaultValue={guestChildrenInputValue}
                 onChange={(value) => handleChangeData(value, "guestChildren")}
                 max={4}
+                min={0}
                 label={t("listingDetailChildrenLabel")}
                 desc={t("listingDetailChildrenDesc")}
               />
-
               <NcInputNumber
                 className="w-full mt-6"
                 defaultValue={guestInfantsInputValue}
                 onChange={(value) => handleChangeData(value, "guestInfants")}
                 max={4}
+                min={0}
                 label={t("listingDetailInfantsLabel")}
-                desc={t("listingDetailInfantsDesc")}
+                desc={t("listingDetailInfantsFreeDesc")}
               />
             </Popover.Panel>
           </Transition>

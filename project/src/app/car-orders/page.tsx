@@ -19,9 +19,11 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import { useCurrency } from "@/hooks/useCurrency";
 
 export default function CarOrdersPage() {
   const { t, i18n } = useTranslation();
+  const { formatPrice } = useCurrency();
   const { user, isLoading } = useAuth();
   const router = useRouter();
 
@@ -174,15 +176,15 @@ export default function CarOrdersPage() {
           </div>
           <button 
             onClick={fetchCarRentals}
-            className="px-5 py-2.5 bg-white dark:bg-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-700 border border-neutral-300 dark:border-neutral-600 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 text-neutral-700 dark:text-neutral-300"
+            className="self-start md:self-auto px-4 sm:px-5 py-2.5 bg-white dark:bg-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-700 border border-neutral-300 dark:border-neutral-600 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 text-neutral-700 dark:text-neutral-300"
           >
             🔄 {t("carOrdersReload")}
           </button>
         </div>
 
         {/* Tab Controls and Search Bar */}
-        <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
-          <div className="flex bg-neutral-100 dark:bg-neutral-850 p-1.5 rounded-2xl border border-neutral-200 dark:border-neutral-700 w-fit">
+        <div className="flex flex-col md:flex-row gap-3 sm:gap-4 items-stretch md:items-center justify-between">
+          <div className="flex bg-neutral-100 dark:bg-neutral-850 p-1.5 rounded-2xl border border-neutral-200 dark:border-neutral-700 w-full md:w-fit max-w-full overflow-x-auto gap-1">
             {[
               { id: "ALL", name: t("carOrdersTabAll") },
               { id: "PENDING", name: t("carOrdersTabPending") },
@@ -192,7 +194,7 @@ export default function CarOrdersPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+                className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
                   activeTab === tab.id
                     ? "bg-primary-6000 text-white shadow-sm"
                     : "text-neutral-600 dark:text-neutral-450 hover:text-neutral-900 dark:hover:text-white"
@@ -224,9 +226,15 @@ export default function CarOrdersPage() {
         ) : (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             {filteredRentals.map((rental) => {
-              const checkInCccd = rental.booking?.guest?.id_card_number || rental.booking?.user?.id_card_number || t("carOrdersNotCheckedIn");
-              const gplxCccd = rental.gplx_cccd;
-              const isMatching = checkInCccd && gplxCccd && checkInCccd.trim() === gplxCccd.trim();
+              const rawCheckInCccd =
+                rental.booking?.guest?.id_card_number ||
+                rental.booking?.user?.id_card_number ||
+                "";
+              const checkInCccdDisplay = rawCheckInCccd || t("carOrdersNotCheckedIn");
+              const gplxCccd = rental.gplx_cccd || "";
+              const isMatching =
+                Boolean(rawCheckInCccd && gplxCccd) &&
+                rawCheckInCccd.trim() === gplxCccd.trim();
 
               return (
                 <div 
@@ -237,8 +245,8 @@ export default function CarOrdersPage() {
                     {/* Top Info line */}
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
-                        <span className="bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-300 font-black px-3.5 py-1.5 rounded-2xl text-xs">
-                          🚪 {t("bookingsRoomNumber", { number: rental.booking?.room?.room_number || "P101" })}
+                        <span className="bg-primary-50 dark:bg-primary-950/40 text-primary-6000 dark:text-primary-300 font-black px-3.5 py-1.5 rounded-2xl text-xs">
+                          🚪 {t("bookingsRoomNumber", { number: rental.booking?.room?.room_number || "—" })}
                         </span>
                         <span className="text-xs font-mono font-bold text-neutral-600 dark:text-neutral-400">
                           #{rental.id.split("-")[0].toUpperCase()}
@@ -274,9 +282,9 @@ export default function CarOrdersPage() {
                         <div className="text-right">
                           <span className="text-neutral-600 dark:text-neutral-400 font-medium text-xs uppercase block">{t("carOrdersTotalServiceFee")}:</span>
                           <span className="font-black text-red-600 dark:text-red-400 text-base">
-                            {new Intl.NumberFormat(formattingLocale, { style: "currency", currency: "VND" }).format(rental.total_amount * 26320)}
+                            {formatPrice(Number(rental.total_amount || 0), "USD")}
                           </span>
-                          <span className="text-[10px] text-neutral-500 dark:text-neutral-400 block font-mono">({rental.total_amount.toLocaleString(formattingLocale)} USD)</span>
+                          <span className="text-[10px] text-neutral-500 dark:text-neutral-400 block font-mono">({Number(rental.total_amount || 0).toLocaleString(formattingLocale)} USD)</span>
                         </div>
                       </div>
                     </div>
@@ -286,7 +294,7 @@ export default function CarOrdersPage() {
                       <div className="space-y-1 border-b sm:border-b-0 sm:border-r border-neutral-200 dark:border-neutral-800 pb-3 sm:pb-0 sm:pr-4">
                         <span className="text-[10px] text-neutral-600 dark:text-neutral-400 uppercase font-black tracking-wider">💳 {t("carOrdersCheckInId")}:</span>
                         <div className="text-sm font-black font-mono text-neutral-800 dark:text-neutral-200">
-                          {checkInCccd}
+                          {checkInCccdDisplay}
                         </div>
                       </div>
                       <div className="space-y-1">
@@ -295,7 +303,7 @@ export default function CarOrdersPage() {
                           <span className="text-sm font-black font-mono text-neutral-800 dark:text-neutral-200">
                             {gplxCccd || t("carOrdersNotProvided")}
                           </span>
-                          {checkInCccd && gplxCccd ? (
+                          {rawCheckInCccd && gplxCccd ? (
                             isMatching ? (
                               <span className="bg-green-100 text-green-800 dark:bg-green-950/40 dark:text-green-300 text-[9px] font-black px-1.5 py-0.5 rounded border border-green-200">{t("carOrdersIdMatched")}</span>
                             ) : (

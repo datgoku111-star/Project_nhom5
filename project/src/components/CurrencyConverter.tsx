@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 export default function CurrencyConverter() {
+  const { t } = useTranslation();
   const [inputValue, setInputValue] = useState<string>("");
   const [sourceCurrency, setSourceCurrency] = useState<"USD" | "VND">("USD");
 
@@ -68,7 +70,7 @@ export default function CurrencyConverter() {
   return (
     <div className="mt-4 p-4 border border-neutral-200 dark:border-neutral-700 rounded-2xl bg-neutral-50 dark:bg-neutral-800/50 space-y-4">
       <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider text-center">
-        USD ⇄ VND Currency Converter
+        {t("currencyConverterTitle")}
       </div>
 
       <div className="space-y-3">
@@ -138,13 +140,13 @@ export default function CurrencyConverter() {
       {/* Formatting Section */}
       <div className="pt-3 border-t border-neutral-100 dark:border-neutral-800 text-xs space-y-1.5 text-neutral-600 dark:text-neutral-400">
         <div className="flex justify-between">
-          <span>Formatted USD:</span>
+          <span>{t("currencyConverterFormattedUsd")}</span>
           <span className="font-mono font-medium text-neutral-900 dark:text-neutral-200">
             {formattedUSD}
           </span>
         </div>
         <div className="flex justify-between">
-          <span>Formatted VND:</span>
+          <span>{t("currencyConverterFormattedVnd")}</span>
           <span className="font-mono font-medium text-neutral-900 dark:text-neutral-200">
             {formattedVND}
           </span>

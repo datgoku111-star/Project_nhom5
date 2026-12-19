@@ -1,3 +1,5 @@
+"use client";
+
 import React, { FC } from "react";
 import GallerySlider from "@/components/GallerySlider";
 import { DEMO_STAY_LISTINGS } from "@/data/listings";
@@ -8,6 +10,7 @@ import BtnLikeIcon from "@/components/BtnLikeIcon";
 import SaleOffBadge from "@/components/SaleOffBadge";
 import Badge from "@/shared/Badge";
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
 
 export interface StayCard2Props {
   className?: string;
@@ -23,6 +26,7 @@ const StayCard2: FC<StayCard2Props> = ({
   data = DEMO_DATA,
 }) => {
   const { formatPrice } = useCurrency();
+  const { t } = useTranslation();
   const {
     galleryImgs,
     listingCategory,
@@ -63,7 +67,9 @@ const StayCard2: FC<StayCard2Props> = ({
           isLiked={like}
           className="absolute right-3 top-3 z-[1]"
         />
-        {saleOff && <SaleOffBadge className="absolute left-3 top-3" />}
+        {saleOff && (
+          <SaleOffBadge desc={saleOff} className="absolute left-3 top-3" />
+        )}
       </div>
     );
   };
@@ -121,7 +127,7 @@ const StayCard2: FC<StayCard2Props> = ({
             {` `}
             {size === "default" && (
               <span className="text-sm text-neutral-500 dark:text-neutral-400 font-normal">
-                /night
+                {t("listingPerNight")}
               </span>
             )}
           </span>

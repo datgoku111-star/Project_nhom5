@@ -7,6 +7,7 @@ import ButtonThird from "@/shared/ButtonThird";
 import Input from "@/shared/Input";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import { useCurrency } from "@/hooks/useCurrency";
 
 export interface ServiceItem {
   id: string;
@@ -28,6 +29,7 @@ const CATEGORIES = [
 
 export default function AdminServicesPage() {
   const { t, i18n } = useTranslation();
+  const { formatPrice: formatCurrencyPrice } = useCurrency();
   const language = isAppLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : DEFAULT_LANGUAGE;
   const formattingLocale = toFormattingLocale(language);
   const getCategoryLabel = (category: ServiceItem["category"]) => {
@@ -293,8 +295,8 @@ export default function AdminServicesPage() {
                           {getCategoryLabel(item.category)}
                         </span>
                       </td>
-                      <td className="py-4 px-6 font-bold text-primary-600 dark:text-primary-400 text-base">
-                        {new Intl.NumberFormat(formattingLocale, { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(item.price)}
+                      <td className="py-4 px-6 font-bold text-primary-6000 dark:text-primary-400 text-base">
+                        {formatCurrencyPrice(Number(item.price || 0), "VND")}
                       </td>
                       <td className="py-4 px-6">
                         <button

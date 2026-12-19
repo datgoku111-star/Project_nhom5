@@ -2,6 +2,7 @@ import React, { FC, Fragment, useState } from "react";
 import CheckOutPagePageMain from "@/app/checkout/PageMain";
 import { Dialog, Transition } from "@headlessui/react";
 import { XMarkIcon } from "@heroicons/react/24/solid";
+import { useTranslation } from "react-i18next";
 
 interface ModalReserveMobileProps {
   renderChildren?: (p: { openModal: () => void }) => React.ReactNode;
@@ -10,6 +11,7 @@ interface ModalReserveMobileProps {
 const ModalReserveMobile: FC<ModalReserveMobileProps> = ({
   renderChildren,
 }) => {
+  const { t } = useTranslation();
   const [showModal, setShowModal] = useState(false);
 
   //
@@ -25,7 +27,7 @@ const ModalReserveMobile: FC<ModalReserveMobileProps> = ({
     return renderChildren ? (
       renderChildren({ openModal })
     ) : (
-      <button onClick={openModal}>Select Date</button>
+      <button onClick={openModal}>{t("modalSelectDateTrigger")}</button>
     );
   };
 
@@ -53,6 +55,8 @@ const ModalReserveMobile: FC<ModalReserveMobileProps> = ({
                   <>
                     <div className="absolute left-4 top-4">
                       <button
+                        type="button"
+                        aria-label={t("modalCloseAria")}
                         className="focus:outline-none focus:ring-0"
                         onClick={closeModal}
                       >

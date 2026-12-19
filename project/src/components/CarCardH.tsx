@@ -1,3 +1,5 @@
+"use client";
+
 import React, { FC } from "react";
 import { DEMO_CAR_LISTINGS } from "@/data/listings";
 import { CarDataType } from "@/data/types";
@@ -9,6 +11,9 @@ import Badge from "@/shared/Badge";
 import Avatar from "@/shared/Avatar";
 import Image from "next/image";
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
+import { getCarSpecs } from "@/lib/car-specs";
+import { resolveAppLanguage } from "@/lib/locale";
 
 export interface CarCardHProps {
   className?: string;
@@ -17,9 +22,22 @@ export interface CarCardHProps {
 
 const DEMO_DATA: CarDataType = DEMO_CAR_LISTINGS[0];
 
+const CAR_TYPE_LABEL_KEYS: Record<string, string> = {
+  small: "listingCarTypeSmall",
+  medium: "listingCarTypeMedium",
+  large: "listingCarTypeLarge",
+  suv: "listingCarTypeSUV",
+  van: "listingCarTypeVan",
+  luxury: "listingCarTypeLuxury",
+  motorbike: "listingCarTypeMotorbike",
+};
+
 const CarCardH: FC<CarCardHProps> = ({ className = "", data = DEMO_DATA }) => {
   const { formatPrice } = useCurrency();
+  const { t, i18n } = useTranslation();
+  const lang = resolveAppLanguage(i18n.resolvedLanguage || i18n.language);
   const {
+    id,
     address,
     title,
     href,
@@ -33,12 +51,45 @@ const CarCardH: FC<CarCardHProps> = ({ className = "", data = DEMO_DATA }) => {
     featuredImage,
     seats,
     gearshift,
+    type,
   } = data;
 
-  const imgUrl = typeof featuredImage === "string" 
-    ? featuredImage 
-    : (featuredImage ? (featuredImage as any).src : "") || "";
-  const dynamicHref = `${href}?title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace('$', '').split(' ')[0])}&img=${encodeURIComponent(imgUrl)}&seats=${seats}&gearshift=${encodeURIComponent(gearshift)}` as any;
+  const specs = getCarSpecs({ id, title, type, seats, gearshift });
+  const localizedType = type
+    ? t(CAR_TYPE_LABEL_KEYS[type.toLowerCase()] || type)
+    : "";
+  const localizedTransmission =
+    lang === "vn" ? specs.transmission.vn : specs.transmission.en;
+  const luggageLabel =
+    specs.luggageUnit === "helmet"
+      ? t(
+          specs.luggage === 1
+            ? "listingCarHelmets"
+            : "listingCarHelmetsPlural",
+          { count: specs.luggage }
+        )
+      : t(
+          specs.luggage === 1
+            ? "listingCarBagsCount"
+            : "listingCarBagsCountPlural",
+          { count: specs.luggage }
+        );
+
+  const imgUrl =
+    typeof featuredImage === "string"
+      ? featuredImage
+      : featuredImage
+        ? (featuredImage as any).src
+        : "";
+  const params = new URLSearchParams();
+  if (id) params.set("id", String(id));
+  params.set("title", title);
+  params.set("price", price.toString().replace("$", "").split(" ")[0]);
+  if (imgUrl) params.set("img", imgUrl);
+  params.set("seats", String(specs.seats));
+  params.set("gearshift", gearshift);
+  if (type) params.set("type", type);
+  const dynamicHref = `${href}?${params.toString()}` as any;
 
   const renderSliderGallery = () => {
     return (
@@ -46,7 +97,7 @@ const CarCardH: FC<CarCardHProps> = ({ className = "", data = DEMO_DATA }) => {
         <div className="w-full py-5 sm:py-0">
           {featuredImage ? (
             <Image
-              alt=""
+              alt={t("listingCarImageAlt")}
               className="w-full"
               src={featuredImage}
               sizes="(max-width: 640px) 100vw, 300px"
@@ -55,12 +106,14 @@ const CarCardH: FC<CarCardHProps> = ({ className = "", data = DEMO_DATA }) => {
             />
           ) : (
             <div className="w-full h-full min-h-[150px] bg-neutral-200 dark:bg-neutral-800 flex items-center justify-center">
-              No Image
+              {t("listingNoImage")}
             </div>
           )}
         </div>
         <BtnLikeIcon isLiked={like} className="absolute right-3 top-3" />
-        {saleOff && <SaleOffBadge className="absolute left-3 top-3" />}
+        {saleOff && (
+          <SaleOffBadge desc={saleOff} className="absolute left-3 top-3" />
+        )}
       </div>
     );
   };
@@ -77,76 +130,72 @@ const CarCardH: FC<CarCardHProps> = ({ className = "", data = DEMO_DATA }) => {
           </div>
           <div className="flex items-center space-x-4 text-sm text-neutral-500 dark:text-neutral-400">
             <StartRating reviewCount={reviewCount} point={reviewStart} />
-            <span>· </span>
+            <span>·</span>
             <div className="flex items-center">
-              <span className="hidden sm:inline-block  text-base">
+              <span className="hidden sm:inline-block text-base">
                 <i className="las la-map-marked"></i>
               </span>
-              <span className="sm:ml-2 line-clamp-1"> {address}</span>
+              <span className="sm:ml-2 line-clamp-1">{address}</span>
             </div>
           </div>
         </div>
         <div className="hidden sm:block w-14 border-b border-neutral-200/80 dark:border-neutral-700 my-4"></div>
         {/* SHOW MOBILE */}
-        <div className="flex sm:hidden items-center text-sm text-neutral-500 dark:text-neutral-400 space-x-2 mt-4 sm:mt-0">
-          {data.type && (
+        <div className="flex sm:hidden flex-wrap items-center text-sm text-neutral-500 dark:text-neutral-400 gap-x-2 gap-y-1 mt-4 sm:mt-0">
+          {localizedType && (
             <>
-              <span>{data.type}</span>
-              <span>· </span>
+              <span>{localizedType}</span>
+              <span>·</span>
             </>
           )}
-          <span>{seats} seats</span>
-          <span>· </span>
-          <span>{gearshift}</span>
+          <span>{t("listingSeats", { count: specs.seats })}</span>
+          <span>·</span>
+          <span>{localizedTransmission}</span>
         </div>
         {/* SHOW DESK */}
-        <div className="hidden sm:flex items-center space-x-8">
-          {/* --- */}
-          {data.type && (
+        <div className="hidden sm:flex flex-wrap items-center gap-x-6 gap-y-2">
+          {localizedType && (
             <div className="flex items-center space-x-2">
               <i className="las la-car text-xl"></i>
               <span className="text-sm text-neutral-500 dark:text-neutral-400">
-                {data.type}
+                {localizedType}
               </span>
             </div>
           )}
-          {/* --- */}
           <div className="flex items-center space-x-2">
             <i className="las la-user-friends text-xl"></i>
             <span className="text-sm text-neutral-500 dark:text-neutral-400">
-              {seats} seats
+              {t("listingSeats", { count: specs.seats })}
             </span>
           </div>
-          {/* --- */}
           <div className="flex items-center space-x-2">
             <i className="las la-dharmachakra text-xl"></i>
             <span className="text-sm text-neutral-500 dark:text-neutral-400">
-              {gearshift}
+              {localizedTransmission}
             </span>
           </div>
-          {/* --- */}
           <div className="flex items-center space-x-2">
             <i className="las la-suitcase text-xl"></i>
             <span className="text-sm text-neutral-500 dark:text-neutral-400">
-              2 bags
+              {luggageLabel}
             </span>
           </div>
         </div>
 
         <div className="w-14 border-b border-neutral-200/80 dark:border-neutral-700 my-4"></div>
         <div className="flex justify-between items-end">
-          <div className="flex items-center space-x-3 text-sm text-neutral-700  dark:text-neutral-300">
+          <div className="flex items-center space-x-3 text-sm text-neutral-700 dark:text-neutral-300">
             <Avatar imgUrl={author.avatar} userName={author.displayName} />
             <span className="hidden sm:inline-block">
-              <span className="hidden sm:inline">Car owner </span>{" "}
+              <span className="hidden sm:inline">{t("listingCarOwner")}</span>{" "}
               {author.displayName}
             </span>
           </div>
           <span className="text-lg font-semibold text-secondary-700">
-            {formatPrice(parseFloat(price.toString().replace('$', '')) || 0, 'USD')}
+            {formatPrice(parseFloat(price.toString().replace("$", "")) || 0, "USD")}
             {` `}
             <span className="text-sm text-neutral-500 dark:text-neutral-400 font-normal">
-              /day
+              {t("listingPerDay")}
             </span>
           </span>
         </div>

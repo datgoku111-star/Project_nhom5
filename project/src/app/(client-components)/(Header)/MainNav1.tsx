@@ -11,6 +11,7 @@ import HeroSearchForm2MobileFactory from "../(HeroSearchForm2Mobile)/HeroSearchF
 import LangDropdown from "./LangDropdown";
 import CurrencyDropdown from "./CurrencyDropdown";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import NotifyDropdown from "./NotifyDropdown";
 import AvatarDropdown from "./AvatarDropdown";
@@ -23,6 +24,10 @@ export interface MainNav1Props {
 const MainNav1: FC<MainNav1Props> = ({ className = "" }) => {
   const { user } = useAuth();
   const { t } = useTranslation();
+  const pathname = usePathname();
+  const isStaff = Boolean(user && user.role !== "CUSTOMER");
+  const isLoginPage = pathname === "/login" || Boolean(pathname?.startsWith("/login/"));
+  const hideMobileSearch = isStaff || isLoginPage;
 
   return (
     <div className={`nc-MainNav1 relative z-10 ${className}`}>
@@ -32,11 +37,13 @@ const MainNav1: FC<MainNav1Props> = ({ className = "" }) => {
           <Navigation />
         </div>
 
-        <div className="flex lg:hidden flex-[3] max-w-lg !mx-auto md:px-3 ">
-          <div className="self-center flex-1">
-            <HeroSearchForm2MobileFactory />
+        {!hideMobileSearch && (
+          <div className="flex lg:hidden flex-[3] max-w-lg !mx-auto md:px-3 ">
+            <div className="self-center flex-1">
+              <HeroSearchForm2MobileFactory />
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="hidden md:flex flex-shrink-0 justify-end flex-1 lg:flex-none text-neutral-700 dark:text-neutral-100">
           <div className="hidden xl:flex items-center space-x-1.5">
@@ -53,7 +60,7 @@ const MainNav1: FC<MainNav1Props> = ({ className = "" }) => {
                     href={"/dashboard/receptionist"}
                     className="self-center px-3 py-1.5 bg-primary-6000 hover:bg-primary-700 text-white rounded-full text-xs font-semibold mr-2 shadow-sm transition-all"
                   >
-                    🏢 Receptionist Portal
+                    🏢 {t("headerReceptionistPortal")}
                   </Link>
                 )}
                 {user.role === "ADMIN" && (
@@ -61,7 +68,7 @@ const MainNav1: FC<MainNav1Props> = ({ className = "" }) => {
                     href={"/admin/dashboard"}
                     className="self-center px-3 py-1.5 bg-primary-6000 hover:bg-primary-700 text-white rounded-full text-xs font-semibold mr-2 shadow-sm transition-all"
                   >
-                    ⚡ Admin Dashboard
+                    ⚡ {t("headerAdminDashboard")}
                   </Link>
                 )}
                 {user.role === "HOUSEKEEPING" && (
@@ -69,7 +76,7 @@ const MainNav1: FC<MainNav1Props> = ({ className = "" }) => {
                     href={"/housekeeping"}
                     className="self-center px-3 py-1.5 bg-primary-6000 hover:bg-primary-700 text-white rounded-full text-xs font-semibold mr-2 shadow-sm transition-all"
                   >
-                    🧹 Housekeeping Grid
+                    🧹 {t("headerHousekeepingGrid")}
                   </Link>
                 )}
                 {user.role === "KITCHEN" && (
@@ -77,7 +84,7 @@ const MainNav1: FC<MainNav1Props> = ({ className = "" }) => {
                     href={"/orders"}
                     className="self-center px-3 py-1.5 bg-primary-6000 hover:bg-primary-700 text-white rounded-full text-xs font-semibold mr-2 shadow-sm transition-all"
                   >
-                    🍳 Kitchen Orders
+                    🍳 {t("headerKitchenOrders")}
                   </Link>
                 )}
                 <NotifyDropdown />

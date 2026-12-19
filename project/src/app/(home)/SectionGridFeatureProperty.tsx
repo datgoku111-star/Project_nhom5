@@ -1,6 +1,7 @@
 "use client";
 
 import React, { FC, ReactNode, useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { DEMO_STAY_LISTINGS } from "@/data/listings";
 import { StayDataType } from "@/data/types";
 import ButtonPrimary from "@/shared/ButtonPrimary";
@@ -23,12 +24,15 @@ export interface SectionGridFeaturePropertyProps {
 const SectionGridFeatureProperty: FC<SectionGridFeaturePropertyProps> = ({
   stayListings: initialStays,
   gridClass = "",
-  heading = "Featured places to stay",
-  subHeading = "Popular places to stay that Chisfis recommends for you",
+  heading,
+  subHeading,
   headingIsCenter,
   tabs = ["New York", "Tokyo", "Paris", "London"],
 }) => {
+  const { t } = useTranslation();
   const [stays, setStays] = useState<StayDataType[]>(initialStays || []);
+  const resolvedHeading = heading ?? t("listingFeaturedPlacesHeading");
+  const resolvedSubHeading = subHeading ?? t("listingFeaturedPlacesSub");
 
   useEffect(() => {
     // Nếu có dữ liệu stays truyền trực tiếp từ props, sử dụng nó
@@ -102,9 +106,9 @@ const SectionGridFeatureProperty: FC<SectionGridFeaturePropertyProps> = ({
     <div className="nc-SectionGridFeatureProperty relative">
       <HeaderFilter
         tabActive={"New York"}
-        subHeading={subHeading}
+        subHeading={resolvedSubHeading}
         tabs={tabs}
-        heading={heading}
+        heading={resolvedHeading}
       />
       <div
         className={`grid gap-6 md:gap-8 grid-cols-1 sm:grid-cols-1 xl:grid-cols-2 ${gridClass}`}
@@ -112,7 +116,7 @@ const SectionGridFeatureProperty: FC<SectionGridFeaturePropertyProps> = ({
         {stays.slice(0, 8).map(renderCard)}
       </div>
       <div className="flex mt-16 justify-center items-center">
-        <ButtonPrimary>Show me more</ButtonPrimary>
+        <ButtonPrimary>{t("listingShowMore")}</ButtonPrimary>
       </div>
     </div>
   );

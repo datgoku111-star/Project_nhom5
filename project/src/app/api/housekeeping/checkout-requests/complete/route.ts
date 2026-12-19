@@ -16,17 +16,20 @@ export async function POST(req: Request) {
     }
 
     if (hasDamage) {
-      // 1. Create room_incident
+      // 1. Create room_incident using valid incident workflow status & fields
+      const incidentCode = `INC-${Date.now().toString(36).toUpperCase()}`;
       const { error: incidentError } = await supabaseServer.from("room_incidents").insert({
+        incident_code: incidentCode,
         room_id: roomId,
         booking_id: bookingId,
+        reported_by_user_id: user.sub,
         incident_type: "DAMAGE",
+        severity: "HIGH",
         description: damageDescription,
-        status: "REQUESTED",
-        priority: "HIGH",
+        status: "REPORTED",
         is_chargeable: true,
         estimated_charge: estimatedCharge || 0,
-        assigned_to_user_id: user.sub
+        assigned_to_user_id: user.sub,
       });
       
       if (incidentError) throw incidentError;

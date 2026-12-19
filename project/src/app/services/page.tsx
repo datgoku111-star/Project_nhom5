@@ -178,7 +178,7 @@ export default function ServicesPage() {
       setIsCartOpen(false);
       
       if (user?.role === "CUSTOMER") {
-        router.push("/dashboard/customer" as Route);
+        router.push("/bookings" as Route);
       } else {
         setSuccess(t("servicesDirectOrderSuccess"));
         setTimeout(() => setSuccess(""), 6000);

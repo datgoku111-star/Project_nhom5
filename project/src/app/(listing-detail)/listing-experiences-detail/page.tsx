@@ -20,8 +20,19 @@ import { includes_demo, PHOTOS } from "./constant";
 import Image from "next/image";
 import StayDatesRangeInput from "./StayDatesRangeInput";
 import GuestsInput from "./GuestsInput";
-import SectionDateRange from "../SectionDateRange";
+import SectionExperienceDate from "./SectionExperienceDate";
 import { Route } from "next";
+import {
+  buildUniqueImageUrls,
+  calculateExperiencePricing,
+  formatDateParam,
+  getStartOfToday,
+  localizeExperienceCategory,
+  parseDateParam,
+  parseGalleryParam,
+  resolveExperienceCategory,
+} from "@/lib/listing-utils";
+import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
 
 import { GuestsObject } from "../../(client-components)/type";
 
@@ -32,20 +43,41 @@ const ListingExperiencesDetailPage: FC<
 > = ({}) => {
   const { formatPrice } = useCurrency();
   const { t, i18n } = useTranslation();
-  const dateLocale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
+  const activeLanguage = isAppLanguage(i18n.resolvedLanguage)
+    ? i18n.resolvedLanguage
+    : DEFAULT_LANGUAGE;
+  const dateLocale = toFormattingLocale(activeLanguage);
   const searchParams = useSearchParams();
   const titleParam = searchParams.get("title") || "Trang An Boat Tour & Mua Cave";
   const priceParam = searchParams.get("price") || "199";
+  const parsedPrice = Number(String(priceParam).replace(/[^0-9.-]/g, ""));
+  const adultPrice = Number.isFinite(parsedPrice) && parsedPrice > 0 ? parsedPrice : 199;
   const imgParam = searchParams.get("img") || "";
-  const categoryParam = searchParams.get("category") || "Specific Tour";
-  const addressParam = searchParams.get("address") || "Tokyo, Jappan";
+  const galleryParam = searchParams.get("gallery") || "";
+  const uniqueGalleryImages = buildUniqueImageUrls(
+    imgParam,
+    parseGalleryParam(galleryParam)
+  );
+  const primaryImg = uniqueGalleryImages[0] || PHOTOS[0];
+  const heroImages =
+    uniqueGalleryImages.length > 0 ? uniqueGalleryImages : [PHOTOS[0]];
+  const categoryParam = resolveExperienceCategory(
+    searchParams.get("category"),
+    "Experience"
+  );
+  const displayCategory = localizeExperienceCategory(
+    searchParams.get("category"),
+    t
+  );
+  const addressParam = searchParams.get("address") || t("listingDetailDefaultAddress");
 
-  const [startDate, setStartDate] = useState<Date | null>(new Date());
-  const [endDate, setEndDate] = useState<Date | null>(new Date(Date.now() + 5 * 24 * 60 * 60 * 1000));
+  const [selectedDate, setSelectedDate] = useState<Date | null>(
+    () => parseDateParam(searchParams.get("date") || searchParams.get("checkIn")) || getStartOfToday()
+  );
   const [guests, setGuests] = useState<GuestsObject>({
-    guestAdults: 2,
-    guestChildren: 1,
-    guestInfants: 1,
+    guestAdults: Math.max(1, Number(searchParams.get("adults")) || 2),
+    guestChildren: Math.max(0, Number(searchParams.get("children")) || 0),
+    guestInfants: Math.max(0, Number(searchParams.get("infants")) || 0),
   });
 
   const thisPathname = usePathname();
@@ -110,7 +142,11 @@ const ListingExperiencesDetailPage: FC<
   };
 
   const handleOpenModalImageGallery = () => {
-    router.push(`${thisPathname}/?modal=PHOTO_TOUR_SCROLLABLE` as Route);
+    const params = new URLSearchParams(searchParams?.toString() || "");
+    params.set("modal", "PHOTO_TOUR_SCROLLABLE");
+    router.push(`${thisPathname}?${params.toString()}` as Route, {
+      scroll: false,
+    });
   };
 
   const renderSection1 = () => {
@@ -118,7 +154,7 @@ const ListingExperiencesDetailPage: FC<
       <div className="listingSection__wrap !space-y-6">
         {/* 1 */}
         <div className="flex justify-between items-center">
-          <Badge color="pink" name={categoryParam} />
+          <Badge color="pink" name={displayCategory} />
           <LikeSaveBtns />
         </div>
 
@@ -166,7 +202,7 @@ const ListingExperiencesDetailPage: FC<
       title: titleParam,
       address: addressParam,
       price: formattedPrice,
-      category: categoryParam.toLowerCase(),
+      category: displayCategory.toLowerCase(),
     };
 
     // 1. Water & Boat Adventure
@@ -274,93 +310,26 @@ const ListingExperiencesDetailPage: FC<
     address: string,
     price: string
   ) => {
-    const isEn = i18n.language?.startsWith("en");
-    const mapVi: Record<string, { p1: string; p2: string; p3: string }> = {
-      "Ẩm thực Phố Cổ Hà Nội về đêm": {
-        p1: `Khám phá thiên đường ẩm thực đường phố tại khu vực ${address} với hành trình thưởng thức các món đặc sản trứ danh như phở, bún chả, bánh cuốn nóng và chè truyền thống. Trải nghiệm có mức giá chỉ từ $${price}/người.`,
-        p2: "Hướng dẫn viên bản địa sẽ đưa bạn len lỏi qua từng con ngõ nhỏ, chia sẻ câu chuyện văn hóa ẩm thực lâu đời và những quán ăn gia truyền nổi tiếng nhất Hà Nội.",
-        p3: "Bạn nên mang giày đi bộ thoải mái và chuẩn bị bụng đói để thưởng thức trọn vẹn các món ngon đặc sắc.",
-      },
-      "Tour xích lô dạo quanh Hồ Hoàn Kiếm": {
-        p1: `Thư thái ngồi trên chiếc xích lô truyền thống dạo quanh Hồ Hoàn Kiếm và các tuyến phố cổ tại ${address}, tận hưởng nhịp sống chậm rãi của thủ đô với mức giá từ $${price}/người.`,
-        p2: "Bác tài xế thân thiện sẽ đưa bạn đi qua Nhà Hát Lớn, cầu Thê Húc, đền Ngọc Sơn và nhiều công trình kiến trúc Pháp cổ kính.",
-        p3: "Đừng quên mang theo máy ảnh để lưu lại những khoảnh khắc tuyệt đẹp của Hà Nội.",
-      },
-      "Trải nghiệm pha cà phê trứng truyền thống": {
-        p1: `Tự tay học cách đánh bông lớp kem trứng béo mịn và pha chế ly cà phê trứng chuẩn vị Hà Nội ngay tại ${address}, chỉ từ $${price}/người.`,
-        p2: "Nghệ nhân pha chế sẽ hướng dẫn từng bước từ chọn hạt cà phê rang xay đến bí quyết khử tanh và cân bằng độ ngọt.",
-        p3: "Sau buổi học, bạn sẽ được thưởng thức thành quả của mình cùng bánh ngọt trong không gian ấm cúng.",
-      },
-      "Lớp học nấu phở bò & bún chả Hà Nội": {
-        p1: `Tham gia lớp học nấu ăn thực hành tại ${address} để tự tay chế biến hai món ăn biểu tượng của Hà Nội: phở bò nước dùng thanh ngọt và bún chả nướng than hoa, giá từ $${price}/người.`,
-        p2: "Đầu bếp giàu kinh nghiệm sẽ hướng dẫn bạn cách chọn nguyên liệu tươi ngon, nêm nếm gia vị chuẩn vị Bắc và trang trí món ăn đẹp mắt.",
-        p3: "Toàn bộ nguyên liệu, tạp dề và dụng cụ bếp đều được chuẩn bị sẵn; bạn chỉ cần đến và thưởng thức bữa ăn do chính mình nấu.",
-      },
-      "Thư giãn Spa & xông hơi thảo dược": {
-        p1: `Tái tạo năng lượng sau ngày dài khám phá tại ${address} với liệu trình xông hơi thảo dược tự nhiên và massage thư giãn toàn thân, giá từ $${price}/người.`,
-        p2: "Các kỹ thuật viên chuyên nghiệp sử dụng tinh dầu sả chanh, gừng và thảo mộc truyền thống giúp giảm căng cơ và cải thiện giấc ngủ.",
-        p3: "Không gian yên tĩnh, trà thảo mộc ấm và khăn nóng luôn sẵn sàng phục vụ quý khách.",
-      },
-      "Ngắm hoàng hôn Hồ Tây bằng thuyền": {
-        p1: `Tận hưởng khung cảnh hoàng hôn lãng mạn trên mặt nước mênh mông tại ${address} với chuyến du ngoạn bằng thuyền nhẹ nhàng, giá từ $${price}/người.`,
-        p2: "Bạn sẽ được ngắm nhìn chùa Trấn Quốc từ góc nhìn mặt hồ, lắng nghe câu chuyện lịch sử và thưởng thức đồ uống nhẹ trên thuyền.",
-        p3: "Nên mang theo áo khoác mỏng vào buổi chiều tối để tận hưởng trọn vẹn làn gió mát Hồ Tây.",
-      },
-      "Khám phá Văn Miếu & Hoàng Thành Thăng Long": {
-        p1: `Hành trình tìm hiểu lịch sử ngàn năm văn hiến qua hai di sản nổi bật tại ${address} với mức giá từ $${price}/người.`,
-        p2: "Hướng dẫn viên am hiểu lịch sử sẽ thuyết minh chi tiết về trường đại học đầu tiên của Việt Nam và dấu ấn hoàng cung xưa.",
-        p3: "Trang phục lịch sự, giày đế bệt và mũ nón nhẹ sẽ giúp chuyến tham quan của bạn thoải mái hơn.",
-      },
-      "Thưởng thức múa rối nước Thăng Long": {
-        p1: `Trải nghiệm loại hình nghệ thuật dân gian độc đáo có từ thế kỷ XI tại ${address} với suất diễn múa rối nước đặc sắc, giá từ $${price}/người.`,
-        p2: "Các nghệ nhân điều khiển con rối gỗ trên mặt nước kết hợp cùng dàn nhạc dân tộc sống động kể lại những tích trò dân gian Việt Nam.",
-        p3: "Vé đã bao gồm chỗ ngồi đẹp và hướng dẫn ngắn giới thiệu nội dung các tiết mục.",
-      },
+    const formattedPrice = formatPrice(Number(price) || 199, "USD");
+    const prefixMap: Record<string, string> = {
+      "Ẩm thực Phố Cổ Hà Nội về đêm": "expCustomFood",
+      "Tour xích lô dạo quanh Hồ Hoàn Kiếm": "expCustomCyclo",
+      "Trải nghiệm pha cà phê trứng truyền thống": "expCustomCoffee",
+      "Lớp học nấu phở bò & bún chả Hà Nội": "expCustomCooking",
+      "Thư giãn Spa & xông hơi thảo dược": "expCustomSpa",
+      "Ngắm hoàng hôn Hồ Tây bằng thuyền": "expCustomSunset",
+      "Khám phá Văn Miếu & Hoàng Thành Thăng Long": "expCustomHeritage",
+      "Thưởng thức múa rối nước Thăng Long": "expCustomPuppet",
     };
-    const mapEn: Record<string, { p1: string; p2: string; p3: string }> = {
-      "Ẩm thực Phố Cổ Hà Nội về đêm": {
-        p1: `Explore the street food paradise in ${address} with an evening tasting tour featuring iconic dishes such as pho, bun cha, steamed rice rolls, and traditional desserts. Starting from $${price} per person.`,
-        p2: "A local guide will lead you through hidden alleys, sharing stories about Hanoi's culinary heritage and its most famous family-run eateries.",
-        p3: "Wear comfortable walking shoes and come hungry to enjoy every specialty along the way.",
-      },
-      "Tour xích lô dạo quanh Hồ Hoàn Kiếm": {
-        p1: `Relax aboard a traditional cyclo around Hoan Kiem Lake and the Old Quarter in ${address}, soaking in the unhurried rhythm of Hanoi from $${price} per person.`,
-        p2: "Your friendly driver will take you past the Opera House, The Huc Bridge, Ngoc Son Temple, and classic French-colonial architecture.",
-        p3: "Don't forget your camera to capture memorable views of the capital.",
-      },
-      "Trải nghiệm pha cà phê trứng truyền thống": {
-        p1: `Learn how to whip silky egg cream and brew authentic Hanoi egg coffee in ${address}, starting from $${price} per person.`,
-        p2: "A skilled barista will guide you step by step, from selecting roasted coffee beans to balancing richness and sweetness.",
-        p3: "Enjoy your handmade cup alongside light pastries in a cozy setting.",
-      },
-      "Lớp học nấu phở bò & bún chả Hà Nội": {
-        p1: `Join a hands-on cooking class in ${address} to prepare two signature Hanoi dishes: aromatic beef pho and charcoal-grilled bun cha, from $${price} per person.`,
-        p2: "An experienced chef will teach you how to select fresh ingredients, season northern-style broths, and plate your dishes.",
-        p3: "All ingredients, aprons, and kitchenware are provided—just bring your appetite.",
-      },
-      "Thư giãn Spa & xông hơi thảo dược": {
-        p1: `Recharge after a day of sightseeing in ${address} with a natural herbal steam bath and full-body relaxing massage, from $${price} per person.`,
-        p2: "Professional therapists use lemongrass, ginger, and traditional botanical oils to relieve tension and improve sleep.",
-        p3: "A quiet lounge, warm herbal tea, and hot towels are ready for your comfort.",
-      },
-      "Ngắm hoàng hôn Hồ Tây bằng thuyền": {
-        p1: `Take in a romantic sunset over the wide waters of ${address} on a gentle boat cruise, starting from $${price} per person.`,
-        p2: "Admire Tran Quoc Pagoda from the lake, hear local historical tales, and enjoy light refreshments on board.",
-        p3: "Bring a light jacket in the late afternoon to enjoy the cool West Lake breeze.",
-      },
-      "Khám phá Văn Miếu & Hoàng Thành Thăng Long": {
-        p1: `Journey through a thousand years of heritage across two landmark sites in ${address}, starting from $${price} per person.`,
-        p2: "A knowledgeable historian guide will walk you through Vietnam's first university and the remains of the ancient imperial citadel.",
-        p3: "Modest attire, flat shoes, and a light hat are recommended for a comfortable visit.",
-      },
-      "Thưởng thức múa rối nước Thăng Long": {
-        p1: `Experience an 11th-century Vietnamese folk art form in ${address} with a captivating water puppetry performance, from $${price} per person.`,
-        p2: "Skilled puppeteers animate wooden puppets on water accompanied by live traditional music, retelling classic Vietnamese legends.",
-        p3: "Tickets include reserved seating and a brief program guide to the stories.",
-      },
+    const prefix = prefixMap[title];
+    if (!prefix) {
+      return getExperienceDescription();
+    }
+    return {
+      p1: t(`${prefix}P1`, { address, price: formattedPrice }),
+      p2: t(`${prefix}P2`),
+      p3: t(`${prefix}P3`),
     };
-    const activeMap = isEn ? mapEn : mapVi;
-    return activeMap[title] || getExperienceDescription();
   };
 
   const renderSection2 = () => {
@@ -383,109 +352,19 @@ const ListingExperiencesDetailPage: FC<
   };
 
   const getCustomIncludes = (title: string): string[] | null => {
-    const isEn = i18n.language?.startsWith("en");
-    const viMap: Record<string, string[]> = {
-      "Ẩm thực Phố Cổ Hà Nội về đêm": [
-        "Hướng dẫn viên ẩm thực bản địa",
-        "4–5 món đặc sản Phố Cổ & đồ uống",
-        "Nước suối đóng chai miễn phí",
-        "Đón/trả khách tại khách sạn khu vực Hoàn Kiếm",
-      ],
-      "Tour xích lô dạo quanh Hồ Hoàn Kiếm": [
-        "Xe xích lô truyền thống & bác tài kinh nghiệm",
-        "Nước suối mát trên xe",
-        "Áo mưa/nón lá (khi cần)",
-        "Đón/trả tại sảnh khách sạn",
-      ],
-      "Trải nghiệm pha cà phê trứng truyền thống": [
-        "Toàn bộ nguyên liệu & dụng cụ pha chế",
-        "Hướng dẫn trực tiếp từ barista",
-        "1 ly cà phê trứng tự pha + bánh ngọt",
-        "Công thức mang về",
-      ],
-      "Lớp học nấu phở bò & bún chả Hà Nội": [
-        "Nguyên liệu tươi ngon & gia vị chuẩn Bắc",
-        "Tạp dề và dụng cụ bếp đầy đủ",
-        "Đầu bếp hướng dẫn thực hành trực tiếp",
-        "Thưởng thức bữa ăn do chính bạn nấu",
-      ],
-      "Thư giãn Spa & xông hơi thảo dược": [
-        "Xông hơi thảo dược tự nhiên 30 phút",
-        "Massage thư giãn toàn thân 60 phút",
-        "Trà gừng ấm & khăn nóng",
-        "Phòng thay đồ và đồ dùng cá nhân",
-      ],
-      "Ngắm hoàng hôn Hồ Tây bằng thuyền": [
-        "Vé thuyền dạo Hồ Tây lúc hoàng hôn",
-        "Nước uống & trái cây nhẹ trên thuyền",
-        "Áo phao an toàn đầy đủ",
-        "Hướng dẫn viên giới thiệu địa danh",
-      ],
-      "Khám phá Văn Miếu & Hoàng Thành Thăng Long": [
-        "Vé tham quan Văn Miếu & Hoàng Thành",
-        "Hướng dẫn viên thuyết minh lịch sử",
-        "Nước suối đóng chai",
-        "Xe đưa đón khứ hồi từ khách sạn",
-      ],
-      "Thưởng thức múa rối nước Thăng Long": [
-        "Vé xem múa rối nước hạng ghế đẹp",
-        "Tài liệu giới thiệu tích trò",
-        "Nước suối miễn phí",
-        "Hỗ trợ đặt chỗ trước",
-      ],
+    const prefixMap: Record<string, string> = {
+      "Ẩm thực Phố Cổ Hà Nội về đêm": "expCustomFoodInc",
+      "Tour xích lô dạo quanh Hồ Hoàn Kiếm": "expCustomCycloInc",
+      "Trải nghiệm pha cà phê trứng truyền thống": "expCustomCoffeeInc",
+      "Lớp học nấu phở bò & bún chả Hà Nội": "expCustomCookingInc",
+      "Thư giãn Spa & xông hơi thảo dược": "expCustomSpaInc",
+      "Ngắm hoàng hôn Hồ Tây bằng thuyền": "expCustomSunsetInc",
+      "Khám phá Văn Miếu & Hoàng Thành Thăng Long": "expCustomHeritageInc",
+      "Thưởng thức múa rối nước Thăng Long": "expCustomPuppetInc",
     };
-    const enMap: Record<string, string[]> = {
-      "Ẩm thực Phố Cổ Hà Nội về đêm": [
-        "Local street-food guide",
-        "4–5 Old Quarter specialties & local drink",
-        "Complimentary bottled water",
-        "Hotel pick-up/drop-off in Hoan Kiem",
-      ],
-      "Tour xích lô dạo quanh Hồ Hoàn Kiếm": [
-        "Traditional cyclo & experienced driver",
-        "Complimentary bottled water",
-        "Rain poncho / conical hat (if needed)",
-        "Hotel lobby pick-up & drop-off",
-      ],
-      "Trải nghiệm pha cà phê trứng truyền thống": [
-        "All coffee ingredients & brewing tools",
-        "Hands-on guidance from a barista",
-        "1 handmade egg coffee + light pastry",
-        "Take-home recipe card",
-      ],
-      "Lớp học nấu phở bò & bún chả Hà Nội": [
-        "Fresh local ingredients & northern spices",
-        "Apron and full kitchenware",
-        "Hands-on instruction from a local chef",
-        "Enjoy the meal you cooked",
-      ],
-      "Thư giãn Spa & xông hơi thảo dược": [
-        "30-minute natural herbal steam bath",
-        "60-minute full-body relaxing massage",
-        "Warm ginger tea & hot towels",
-        "Private locker & bath amenities",
-      ],
-      "Ngắm hoàng hôn Hồ Tây bằng thuyền": [
-        "Sunset boat cruise ticket on West Lake",
-        "Light refreshments & seasonal fruit",
-        "Safety life jackets provided",
-        "Local guide commentary",
-      ],
-      "Khám phá Văn Miếu & Hoàng Thành Thăng Long": [
-        "Entrance tickets to both heritage sites",
-        "English/Vietnamese-speaking historian guide",
-        "Complimentary bottled water",
-        "Round-trip hotel transfer",
-      ],
-      "Thưởng thức múa rối nước Thăng Long": [
-        "Reserved seating water puppetry ticket",
-        "Program guide to the folk stories",
-        "Complimentary bottled water",
-        "Priority booking support",
-      ],
-    };
-    const active = isEn ? enMap : viMap;
-    return active[title] || null;
+    const prefix = prefixMap[title];
+    if (!prefix) return null;
+    return [1, 2, 3, 4].map((idx) => t(`${prefix}${idx}`));
   };
 
   const renderSection3 = () => {
@@ -677,35 +556,6 @@ const ListingExperiencesDetailPage: FC<
     );
   };
 
-  const renderSection7 = () => {
-    return (
-      <div className="listingSection__wrap">
-        {/* HEADING */}
-        <div>
-          <h2 className="text-2xl font-semibold">{t("listingDetailLocation")}</h2>
-          <span className="block mt-2 text-neutral-500 dark:text-neutral-400">
-            {addressParam}
-          </span>
-        </div>
-        <div className="w-14 border-b border-neutral-200 dark:border-neutral-700" />
-
-        {/* MAP */}
-        <div className="aspect-w-5 aspect-h-5 sm:aspect-h-3 ring-1 ring-black/10 rounded-xl z-0">
-          <div className="rounded-xl overflow-hidden z-0">
-            <iframe
-              width="100%"
-              height="100%"
-              loading="lazy"
-              allowFullScreen
-              referrerPolicy="no-referrer-when-downgrade"
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(addressParam)}&output=embed`}
-            ></iframe>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
   const renderSection8 = () => {
     return (
       <div className="listingSection__wrap">
@@ -746,17 +596,35 @@ const ListingExperiencesDetailPage: FC<
   };
 
   const renderSidebar = () => {
-    const priceVal = Number(priceParam) || 199;
-    const nights = startDate && endDate ? Math.max(1, Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))) : 1;
-    const subtotal = priceVal * nights;
-    const total = subtotal;
+    const pricing = calculateExperiencePricing({
+      adultPrice,
+      adults: guests.guestAdults ?? 1,
+      children: guests.guestChildren ?? 0,
+      infants: guests.guestInfants ?? 0,
+    });
+    const dateStr = formatDateParam(selectedDate);
+    const canReserve = Boolean(selectedDate) && pricing.adults >= 1;
+    const checkoutParams = new URLSearchParams({
+      type: "experience",
+      title: titleParam,
+      price: String(pricing.adultPrice),
+      img: primaryImg,
+      category: categoryParam,
+      address: addressParam,
+      date: dateStr,
+      checkIn: dateStr,
+      checkOut: dateStr,
+      adults: String(pricing.adults),
+      children: String(pricing.children),
+      infants: String(pricing.infants),
+    });
 
     return (
       <div className="listingSectionSidebar__wrap shadow-xl">
         {/* PRICE */}
         <div className="flex justify-between">
           <span className="text-3xl font-semibold">
-            {formatPrice(priceVal, "USD")}
+            {formatPrice(pricing.adultPrice, "USD")}
             <span className="ml-1 text-base font-normal text-neutral-500 dark:text-neutral-400">
               {t("listingDetailPerPerson")}
             </span>
@@ -768,35 +636,70 @@ const ListingExperiencesDetailPage: FC<
         <form className="flex flex-col border border-neutral-200 dark:border-neutral-700 rounded-3xl ">
           <StayDatesRangeInput
             className="flex-1 z-[11]"
-            startDate={startDate}
-            endDate={endDate}
-            onChangeDate={(dates) => {
-              setStartDate(dates[0]);
-              setEndDate(dates[1]);
-            }}
+            selectedDate={selectedDate}
+            onChangeDate={setSelectedDate}
           />
-          <GuestsInput className="flex-1" defaultValue={guests} onChange={(val) => setGuests(val)} />
+          <GuestsInput
+            className="flex-1"
+            defaultValue={guests}
+            onChange={(val) => setGuests(val)}
+          />
         </form>
 
-        {/* SUM */}
+        {/* PRICE BREAKDOWN */}
         <div className="flex flex-col space-y-4">
           <div className="flex justify-between text-neutral-6000 dark:text-neutral-300">
-            <span>{formatPrice(priceVal, "USD")} x {t("listingDetailDaysCount", { count: nights })}</span>
-            <span>{formatPrice(subtotal, "USD")}</span>
+            <span>
+              {formatPrice(pricing.adultPrice, "USD")} x{" "}
+              {t("listingDetailAdultsCount", { count: pricing.adults })}
+            </span>
+            <span>{formatPrice(pricing.adultSubtotal, "USD")}</span>
           </div>
+          {pricing.children > 0 && (
+            <div className="flex justify-between text-neutral-6000 dark:text-neutral-300">
+              <span>
+                {formatPrice(pricing.childPrice, "USD")} x{" "}
+                {t("listingDetailChildrenCount", { count: pricing.children })}
+              </span>
+              <span>{formatPrice(pricing.childSubtotal, "USD")}</span>
+            </div>
+          )}
+          {pricing.infants > 0 && (
+            <div className="flex justify-between text-neutral-6000 dark:text-neutral-300">
+              <span>
+                {t("listingDetailInfantsCount", { count: pricing.infants })}
+              </span>
+              <span>{t("listingDetailInfantsFree")}</span>
+            </div>
+          )}
           <div className="flex justify-between text-neutral-6000 dark:text-neutral-300">
             <span>{t("listingDetailServiceCharge")}</span>
-            <span>{formatPrice(0, "USD")}</span>
+            <span>{formatPrice(pricing.serviceFee, "USD")}</span>
           </div>
           <div className="border-b border-neutral-200 dark:border-neutral-700"></div>
           <div className="flex justify-between font-semibold">
             <span>{t("listingDetailTotal")}</span>
-            <span>{formatPrice(total, "USD")}</span>
+            <span>{formatPrice(pricing.total, "USD")}</span>
           </div>
         </div>
 
         {/* SUBMIT */}
-        <ButtonPrimary href={`/checkout?type=experience&title=${encodeURIComponent(titleParam)}&price=${encodeURIComponent(priceParam)}&img=${encodeURIComponent(imgParam)}&category=${encodeURIComponent(categoryParam)}&address=${encodeURIComponent(addressParam)}&checkIn=${startDate ? startDate.toISOString().split('T')[0] : ''}&checkOut=${endDate ? endDate.toISOString().split('T')[0] : ''}&adults=${guests.guestAdults}&children=${guests.guestChildren}&infants=${guests.guestInfants}` as any}>{t("listingDetailReserve")}</ButtonPrimary>
+        {canReserve ? (
+          <ButtonPrimary href={`/checkout?${checkoutParams.toString()}` as any}>
+            {t("listingDetailReserve")}
+          </ButtonPrimary>
+        ) : (
+          <div className="space-y-2">
+            <ButtonPrimary disabled className="w-full opacity-60 cursor-not-allowed">
+              {t("listingDetailReserve")}
+            </ButtonPrimary>
+            <p className="text-xs text-center text-red-500">
+              {!selectedDate
+                ? t("listingDetailExpSelectDatePrompt")
+                : t("listingDetailAtLeastOneAdult")}
+            </p>
+          </div>
+        )}
       </div>
     );
   };
@@ -805,44 +708,122 @@ const ListingExperiencesDetailPage: FC<
     <div className={` nc-ListingExperiencesDetailPage `}>
       {/* SINGLE HEADER */}
       <header className="rounded-md sm:rounded-xl">
-        <div className="relative grid grid-cols-4 gap-1 sm:gap-2">
-          <div
-            className="col-span-3 row-span-3 relative rounded-md sm:rounded-xl overflow-hidden cursor-pointer"
-            onClick={handleOpenModalImageGallery}
-          >
-            <Image
-              alt="photo 1"
-              fill
-              className="object-cover  rounded-md sm:rounded-xl"
-              src={imgParam || PHOTOS[0]}
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 50vw"
-            />
-            <div className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity"></div>
-          </div>
-          {PHOTOS.filter((_, i) => i >= 1 && i < 4).map((item, index) => (
+        <div
+          className={
+            heroImages.length === 1
+              ? "relative rounded-md sm:rounded-xl overflow-hidden"
+              : heroImages.length === 2
+                ? "relative grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2"
+                : heroImages.length === 3
+                  ? "relative grid grid-cols-3 gap-1 sm:gap-2"
+                  : "relative grid grid-cols-4 gap-1 sm:gap-2"
+          }
+        >
+          {heroImages.length === 1 ? (
             <div
-              key={index}
-              className={`relative rounded-md sm:rounded-xl overflow-hidden ${
-                index >= 2 ? "block" : ""
-              }`}
+              className="relative w-full h-[300px] sm:h-[420px] lg:h-[500px] rounded-md sm:rounded-xl overflow-hidden cursor-pointer"
+              onClick={handleOpenModalImageGallery}
             >
-              <div className="aspect-w-4 aspect-h-3">
-                <Image
-                  alt="photos"
-                  fill
-                  className="object-cover w-full h-full rounded-md sm:rounded-xl "
-                  src={item || ""}
-                  sizes="400px"
-                />
-              </div>
-
-              {/* OVERLAY */}
-              <div
-                className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity cursor-pointer"
-                onClick={handleOpenModalImageGallery}
+              <Image
+                alt={titleParam}
+                fill
+                className="object-cover rounded-md sm:rounded-xl"
+                src={heroImages[0]}
+                sizes="(max-width: 768px) 100vw, 1200px"
+                priority
               />
+              <div className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity"></div>
             </div>
-          ))}
+          ) : heroImages.length === 2 ? (
+            heroImages.map((item, index) => (
+              <div
+                key={item}
+                className="relative aspect-w-4 aspect-h-3 rounded-md sm:rounded-xl overflow-hidden cursor-pointer"
+                onClick={handleOpenModalImageGallery}
+              >
+                <Image
+                  alt={`${titleParam} ${index + 1}`}
+                  fill
+                  className="object-cover w-full h-full rounded-md sm:rounded-xl"
+                  src={item}
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                />
+                <div className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity"></div>
+              </div>
+            ))
+          ) : heroImages.length === 3 ? (
+            <>
+              <div
+                className="col-span-2 row-span-2 relative rounded-md sm:rounded-xl overflow-hidden cursor-pointer min-h-[280px]"
+                onClick={handleOpenModalImageGallery}
+              >
+                <Image
+                  alt={titleParam}
+                  fill
+                  className="object-cover rounded-md sm:rounded-xl"
+                  src={heroImages[0]}
+                  sizes="(max-width: 768px) 100vw, 66vw"
+                  priority
+                />
+                <div className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity"></div>
+              </div>
+              {heroImages.slice(1, 3).map((item, index) => (
+                <div
+                  key={item}
+                  className="relative rounded-md sm:rounded-xl overflow-hidden cursor-pointer"
+                  onClick={handleOpenModalImageGallery}
+                >
+                  <div className="aspect-w-4 aspect-h-3">
+                    <Image
+                      alt={`${titleParam} ${index + 2}`}
+                      fill
+                      className="object-cover w-full h-full rounded-md sm:rounded-xl"
+                      src={item}
+                      sizes="400px"
+                    />
+                  </div>
+                  <div className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity" />
+                </div>
+              ))}
+            </>
+          ) : (
+            <>
+              <div
+                className="col-span-3 row-span-3 relative rounded-md sm:rounded-xl overflow-hidden cursor-pointer"
+                onClick={handleOpenModalImageGallery}
+              >
+                <Image
+                  alt={titleParam}
+                  fill
+                  className="object-cover rounded-md sm:rounded-xl"
+                  src={heroImages[0]}
+                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 50vw"
+                  priority
+                />
+                <div className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity"></div>
+              </div>
+              {heroImages.slice(1, 4).map((item, index) => (
+                <div
+                  key={item}
+                  className="relative rounded-md sm:rounded-xl overflow-hidden"
+                >
+                  <div className="aspect-w-4 aspect-h-3">
+                    <Image
+                      alt={`${titleParam} ${index + 2}`}
+                      fill
+                      className="object-cover w-full h-full rounded-md sm:rounded-xl"
+                      src={item}
+                      sizes="400px"
+                    />
+                  </div>
+                  <div
+                    className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity cursor-pointer"
+                    onClick={handleOpenModalImageGallery}
+                  />
+                </div>
+              ))}
+            </>
+          )}
 
           <div
             className="absolute hidden md:flex md:items-center md:justify-center left-3 bottom-3 px-4 py-2 rounded-xl bg-neutral-100 text-neutral-500 cursor-pointer hover:bg-neutral-200 z-10"
@@ -863,10 +844,12 @@ const ListingExperiencesDetailPage: FC<
           {renderSection1()}
           {renderSection2()}
           {renderSection3()}
-          <SectionDateRange />
+          <SectionExperienceDate
+            selectedDate={selectedDate}
+            onChangeDate={setSelectedDate}
+          />
 
           {renderSection6()}
-          {renderSection7()}
           {renderSection8()}
         </div>
 
@@ -880,8 +863,9 @@ const ListingExperiencesDetailPage: FC<
 };
 
 const ListingExperiencesDetailPageWrapper = () => {
+  const { t } = useTranslation();
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<div className="py-20 text-center text-neutral-500">{t("listingDetailLoading")}</div>}>
       <ListingExperiencesDetailPage />
     </Suspense>
   );

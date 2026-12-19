@@ -1,3 +1,5 @@
+"use client";
+
 import React, { FC } from "react";
 import GallerySlider from "@/components/GallerySlider";
 import { DEMO_STAY_LISTINGS } from "@/data/listings";
@@ -7,6 +9,7 @@ import SaleOffBadge from "@/components/SaleOffBadge";
 import Badge from "@/shared/Badge";
 import { StayDataType } from "@/data/types";
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
 
 export interface PropertyCardHProps {
   className?: string;
@@ -19,6 +22,7 @@ const PropertyCardH: FC<PropertyCardHProps> = ({
   className = "",
   data = DEMO_DATA,
 }) => {
+  const { t } = useTranslation();
   const {
     galleryImgs,
     title,
@@ -45,7 +49,7 @@ const PropertyCardH: FC<PropertyCardHProps> = ({
         />
 
         {saleOff && (
-          <SaleOffBadge className="absolute left-5 top-5 !bg-orange-500" />
+          <SaleOffBadge desc={saleOff} className="absolute left-5 top-5 !bg-orange-500" />
         )}
       </div>
     );
@@ -60,7 +64,7 @@ const PropertyCardH: FC<PropertyCardHProps> = ({
             <i className="las la-bath text-lg"></i>
           </span>
           <span className="text-xs text-neutral-500 dark:text-neutral-400">
-            {data.bathrooms || 3} baths
+            {t("listingBathsCount", { count: data.bathrooms || 3 })}
           </span>
         </div>
 
@@ -70,7 +74,7 @@ const PropertyCardH: FC<PropertyCardHProps> = ({
             <i className="las la-expand-arrows-alt text-lg"></i>
           </span>
           <span className="text-xs text-neutral-500 dark:text-neutral-400">
-            1200 Sq. Fit
+            {t("listingSqFt", { value: 1200 })}
           </span>
         </div>
       </div>
@@ -87,7 +91,7 @@ const PropertyCardH: FC<PropertyCardHProps> = ({
                 name={
                   <div className="flex items-center">
                     <i className="text-sm las la-share-alt"></i>
-                    <span className="ml-1">4 Network</span>
+                    <span className="ml-1">{t("listingNetworkCount", { count: 4 })}</span>
                   </div>
                 }
               />
@@ -95,7 +99,7 @@ const PropertyCardH: FC<PropertyCardHProps> = ({
                 name={
                   <div className="flex items-center">
                     <i className="text-sm las la-user-friends"></i>
-                    <span className="ml-1">Family</span>
+                    <span className="ml-1">{t("listingFamilyBadge")}</span>
                   </div>
                 }
                 color="yellow"
@@ -107,7 +111,9 @@ const PropertyCardH: FC<PropertyCardHProps> = ({
                   ? "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300" 
                   : "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300"
               }`}>
-                {availableRooms > 0 ? `Còn ${availableRooms} phòng` : "Hết phòng"}
+                {availableRooms > 0
+                  ? t("listingRoomsRemaining", { count: availableRooms })
+                  : t("listingSoldOut")}
               </span>
             )}
           </div>

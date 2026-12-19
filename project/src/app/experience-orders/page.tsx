@@ -13,9 +13,12 @@ import Input from "@/shared/Input";
 import { Dialog, Transition } from "@headlessui/react";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import ButtonSecondary from "@/shared/ButtonSecondary";
+import { useCurrency } from "@/hooks/useCurrency";
+import { isExperienceBooking, parseBookingMeta } from "@/lib/booking-meta";
 
 export default function ExperienceOrdersPage() {
   const { t } = useTranslation();
+  const { formatPrice } = useCurrency();
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -38,7 +41,7 @@ export default function ExperienceOrdersPage() {
   useEffect(() => {
     if (!isLoading) {
       if (!user) {
-        router.push("/hsrm-login?callbackUrl=/experience-orders" as Route);
+        router.push("/login?callbackUrl=/experience-orders" as Route);
       } else if (!["ADMIN", "RECEPTIONIST"].includes(user.role)) {
         router.push("/dashboard");
       } else {
@@ -53,15 +56,9 @@ export default function ExperienceOrdersPage() {
       const res = await fetch("/api/bookings");
       if (res.ok) {
         const data = await res.json();
-        const filtered = data.filter((b: any) => {
-          if (b.special_requests) {
-            try {
-              const meta = JSON.parse(b.special_requests);
-              if (meta?.isExperience) return true;
-            } catch (e) {}
-          }
-          return false;
-        });
+        const filtered = data.filter((b: any) =>
+          isExperienceBooking(b.special_requests)
+        );
         setBookings(filtered);
       }
     } catch (err) {
@@ -82,15 +79,9 @@ export default function ExperienceOrdersPage() {
       if (res.ok) {
         const data = await res.json();
         const raw = Array.isArray(data) ? data : [];
-        const filtered = raw.filter((b: any) => {
-          if (b.special_requests) {
-            try {
-              const meta = JSON.parse(b.special_requests);
-              if (meta?.isExperience) return true;
-            } catch (e) {}
-          }
-          return false;
-        });
+        const filtered = raw.filter((b: any) =>
+          isExperienceBooking(b.special_requests)
+        );
         setBookings(filtered);
       }
     } catch (err) {
@@ -212,7 +203,11 @@ export default function ExperienceOrdersPage() {
             </p>
           </div>
           <button
-            onClick={fetchBookings}
+            onClick={() =>
+              searchKeyword.trim() || statusTab !== "ALL"
+                ? handleSearch(searchKeyword, statusTab)
+                : fetchBookings()
+            }
             className="px-5 py-2.5 bg-white dark:bg-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-700 border border-neutral-300 dark:border-neutral-600 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 text-neutral-700 dark:text-neutral-300"
           >
             <RefreshCw className="w-4 h-4" /> {t("carOrdersReload")}
@@ -287,20 +282,14 @@ export default function ExperienceOrdersPage() {
                   </tr>
                 ) : (
                   bookings.map((booking) => {
-                    let meta: any = null;
-                    let cancelReasonText = null;
-                    if (booking.special_requests) {
-                      try {
-                        meta = JSON.parse(booking.special_requests);
-                      } catch (e) {}
+                    const { meta, cancelReason: cancelReasonText } = parseBookingMeta(
+                      booking.special_requests
+                    );
 
-                      const match = booking.special_requests.match(/\[CANCEL_REASON:\s*(.*?)\]/);
-                      if (match && match[1]) {
-                        cancelReasonText = match[1];
-                      }
-                    }
-
-                    const displayPrice = `$${Number(booking.total_amount).toFixed(2)}`;
+                    const displayPrice = formatPrice(
+                      Number(booking.total_amount || 0),
+                      "USD"
+                    );
 
                     return (
                       <tr key={booking.id} className="hover:bg-neutral-50/80 dark:hover:bg-neutral-800/50 transition-colors">
@@ -317,9 +306,15 @@ export default function ExperienceOrdersPage() {
                             🧗 {meta?.title || t("bookingsExperienceFallback")}
                           </div>
                           <div className="text-xs text-neutral-500">{meta?.category || t("experienceOrdersActivityService")}</div>
-                          {meta?.room_id && (
+                          {(meta?.room_number || meta?.room_id || meta?.room_stay_booking_id) && (
                             <div className="text-xs text-primary-6000 font-bold mt-1">
-                              🚪 {t("bookingsRoomNumber", { number: booking.room?.room_number || t("experienceOrdersCheckingIn") })}
+                              🚪{" "}
+                              {t("bookingsRoomNumber", {
+                                number:
+                                  meta?.room_number ||
+                                  booking.room?.room_number ||
+                                  t("experienceOrdersCheckingIn"),
+                              })}
                             </div>
                           )}
                         </td>

@@ -11,7 +11,7 @@ export default async function IncidentsPage() {
   // Lấy dữ liệu từ database (Có thể thêm try/catch nếu muốn xử lý lỗi strict hơn)
   const { data, error } = await supabase
     .from('room_incidents')
-    .select('*')
+    .select('*, room:rooms(id, room_number, floor)')
     .order('created_at', { ascending: false });
 
   if (error) {

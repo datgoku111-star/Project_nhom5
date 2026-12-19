@@ -1,11 +1,26 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "@/lib/auth-context";
+import { Route } from "@/routers/types";
 
 const AccountBilling = () => {
   const { t } = useTranslation();
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading && user && user.role !== "CUSTOMER") {
+      router.replace("/account" as Route);
+    }
+  }, [isLoading, user, router]);
+
+  if (!isLoading && user && user.role !== "CUSTOMER") {
+    return null;
+  }
 
   return (
     <div className="space-y-6 sm:space-y-8">

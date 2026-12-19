@@ -3,12 +3,14 @@
 import { Popover, Transition } from "@headlessui/react";
 import Input from "@/shared/Input";
 import React, { FC, Fragment } from "react";
+import { useTranslation } from "react-i18next";
 
 interface Props {
   className?: string;
 }
 
 const SearchDropdown: FC<Props> = ({ className = "" }) => {
+  const { t } = useTranslation();
   const inputRef = React.createRef<HTMLInputElement>();
 
   return (
@@ -46,7 +48,7 @@ const SearchDropdown: FC<Props> = ({ className = "" }) => {
                       ref={inputRef}
                       rounded="rounded-full"
                       type="search"
-                      placeholder="Type and press enter"
+                      placeholder={t("headerSearchPlaceholder")}
                     />
                     <input type="submit" hidden value="" />
                   </form>

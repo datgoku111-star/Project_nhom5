@@ -32,6 +32,7 @@ const templatePaths = [
   "/home-2",
   "/home-3",
   "/listing-stay",
+  "/listing-stay-map",
   "/listing-stay-detail",
   "/listing-car",
   "/listing-car-detail",
@@ -80,13 +81,14 @@ export async function middleware(request: NextRequest) {
   }
 
   // 2. Check for auth token
+  const relativeCallbackUrl = `${pathname}${request.nextUrl.search}`;
   const token = request.cookies.get("auth_token")?.value;
   if (!token) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const url = new URL("/hsrm-login", request.url);
-    url.searchParams.set("callbackUrl", encodeURI(request.url));
+    const url = new URL("/login", request.url);
+    url.searchParams.set("callbackUrl", relativeCallbackUrl);
     return NextResponse.redirect(url);
   }
 
@@ -98,8 +100,8 @@ export async function middleware(request: NextRequest) {
       response.cookies.delete("auth_token");
       return response;
     }
-    const url = new URL("/hsrm-login", request.url);
-    url.searchParams.set("callbackUrl", encodeURI(request.url));
+    const url = new URL("/login", request.url);
+    url.searchParams.set("callbackUrl", relativeCallbackUrl);
     // Also clear the invalid cookie
     const response = NextResponse.redirect(url);
     response.cookies.delete("auth_token");
@@ -116,7 +118,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
-  if (pathname.startsWith("/housekeeping") && !["ADMIN", "HOUSEKEEPING"].includes(payload.role)) {
+  if (pathname.startsWith("/housekeeping") && !["ADMIN", "HOUSEKEEPING", "RECEPTIONIST"].includes(payload.role)) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
@@ -136,6 +138,10 @@ export async function middleware(request: NextRequest) {
   }
 
   if (pathname.startsWith("/car-orders") && !["ADMIN", "RECEPTIONIST"].includes(payload.role)) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+
+  if (pathname.startsWith("/experience-orders") && !["ADMIN", "RECEPTIONIST"].includes(payload.role)) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 

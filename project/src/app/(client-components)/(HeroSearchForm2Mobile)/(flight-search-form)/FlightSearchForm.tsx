@@ -5,8 +5,20 @@ import GuestsInput from "../GuestsInput";
 import DatesRangeInput from "../DatesRangeInput";
 import { GuestsObject } from "../../type";
 import converSelectedDateToString from "@/utils/converSelectedDateToString";
+import { useTranslation } from "react-i18next";
+import { resolveAppLanguage, toFormattingLocale } from "@/lib/locale";
+
+const FLIGHT_CLASS_KEYS: Record<string, string> = {
+  Economy: "homeSearchFlightEconomy",
+  Business: "homeSearchFlightBusiness",
+  Multiple: "homeSearchFlightMultiple",
+};
 
 const FlightSearchForm = () => {
+  const { t, i18n } = useTranslation();
+  const formattingLocale = toFormattingLocale(
+    resolveAppLanguage(i18n.resolvedLanguage || i18n.language)
+  );
   //
   const [fieldNameShow, setFieldNameShow] = useState<
     "locationPickup" | "locationDropoff" | "dates" | "guests" | "general"
@@ -45,12 +57,12 @@ const FlightSearchForm = () => {
             className={`w-full flex justify-between text-sm font-medium p-4`}
             onClick={() => setFieldNameShow("locationPickup")}
           >
-            <span className="text-neutral-400">Pick up</span>
-            <span>{locationInputPickUp || "Location"}</span>
+            <span className="text-neutral-400">{t("homeSearchPickupLocation")}</span>
+            <span>{locationInputPickUp || t("homeSearchLocation")}</span>
           </button>
         ) : (
           <LocationInput
-            headingText="Pick up?"
+            headingText={t("homeSearchPickupLocation")}
             defaultValue={locationInputPickUp}
             onChange={(value) => {
               setLocationInputPickUp(value);
@@ -77,12 +89,12 @@ const FlightSearchForm = () => {
             className={`w-full flex justify-between text-sm font-medium p-4`}
             onClick={() => setFieldNameShow("locationDropoff")}
           >
-            <span className="text-neutral-400">Drop off</span>
-            <span>{locationInputDropOff || "Location"}</span>
+            <span className="text-neutral-400">{t("searchDropOff")}</span>
+            <span>{locationInputDropOff || t("homeSearchLocation")}</span>
           </button>
         ) : (
           <LocationInput
-            headingText="Drop off?"
+            headingText={t("homeSearchDropOffLocation")}
             defaultValue={locationInputDropOff}
             onChange={(value) => {
               setLocationInputDropOff(value);
@@ -110,11 +122,11 @@ const FlightSearchForm = () => {
             className={`w-full flex justify-between text-sm font-medium p-4  `}
             onClick={() => setFieldNameShow("dates")}
           >
-            <span className="text-neutral-400">When</span>
+            <span className="text-neutral-400">{t("searchWhen")}</span>
             <span>
               {startDate
-                ? converSelectedDateToString([startDate, endDate])
-                : "Add date"}
+                ? converSelectedDateToString([startDate, endDate], formattingLocale)
+                : t("listingDetailAddDate")}
             </span>
           </button>
         ) : (
@@ -139,13 +151,17 @@ const FlightSearchForm = () => {
             className={`w-full flex justify-between text-sm font-medium p-4`}
             onClick={() => setFieldNameShow("general")}
           >
-            <span className="text-neutral-400">Flight type?</span>
-            <span>{`${dropOffLocationType}, ${flightClassState}`}</span>
+            <span className="text-neutral-400">{t("searchFlightType")}</span>
+            <span>{`${
+              dropOffLocationType === "One-way"
+                ? t("homeSearchOneWay")
+                : t("homeSearchRoundTrip")
+            }, ${t(FLIGHT_CLASS_KEYS[flightClassState] || "homeSearchFlightEconomy")}`}</span>
           </button>
         ) : (
           <div className="p-5">
             <span className="block font-semibold text-xl sm:text-2xl">
-              Flight type?
+              {t("searchFlightType")}
             </span>
             <div className="relative mt-5">
               <div className="flex space-x-2">
@@ -157,7 +173,7 @@ const FlightSearchForm = () => {
                   }`}
                   onClick={(e) => setDropOffLocationType("Round-trip")}
                 >
-                  Round-trip
+                  {t("homeSearchRoundTrip")}
                 </div>
                 <div
                   className={`py-1.5 px-4 flex items-center rounded-full font-medium text-xs cursor-pointer select-none ${
@@ -167,13 +183,13 @@ const FlightSearchForm = () => {
                   }`}
                   onClick={(e) => setDropOffLocationType("One-way")}
                 >
-                  One-way
+                  {t("homeSearchOneWay")}
                 </div>
               </div>
 
               <div className="mt-6">
                 <label className="text-base font-semibold" htmlFor="">
-                  Ticket Class:
+                  {t("searchTicketClass")}
                 </label>
                 <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {renderRadio("class", "Economy", "Economy")}
@@ -208,7 +224,7 @@ const FlightSearchForm = () => {
           htmlFor={id + name}
           className="ml-3 block text-sm font-medium text-neutral-700 dark:text-neutral-300"
         >
-          {label}
+          {t(FLIGHT_CLASS_KEYS[label] || label)}
         </label>
       </div>
     );
@@ -220,11 +236,11 @@ const FlightSearchForm = () => {
     if (guestInput.guestAdults || guestInput.guestChildren) {
       const guest =
         (guestInput.guestAdults || 0) + (guestInput.guestChildren || 0);
-      guestSelected += `${guest} guests`;
+      guestSelected += t("homeSearchGuestsCount", { count: guest });
     }
 
     if (guestInput.guestInfants) {
-      guestSelected += `, ${guestInput.guestInfants} infants`;
+      guestSelected += `${guestSelected ? ", " : ""}${t("listingDetailInfantsCount", { count: guestInput.guestInfants })}`;
     }
 
     return (
@@ -240,8 +256,8 @@ const FlightSearchForm = () => {
             className={`w-full flex justify-between text-sm font-medium p-4`}
             onClick={() => setFieldNameShow("guests")}
           >
-            <span className="text-neutral-400">Who</span>
-            <span>{guestSelected || `Add guests`}</span>
+            <span className="text-neutral-400">{t("searchWho")}</span>
+            <span>{guestSelected || t("homeSearchAddGuests")}</span>
           </button>
         ) : (
           <GuestsInput defaultValue={guestInput} onChange={setGuestInput} />

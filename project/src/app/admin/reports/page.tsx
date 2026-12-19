@@ -18,6 +18,8 @@ import {
 import { Download } from "lucide-react";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import { useTranslation } from "react-i18next";
+import { resolveAppLanguage, toFormattingLocale } from "@/lib/locale";
+import { useCurrency } from "@/hooks/useCurrency";
 import { createReportCsv } from "@/lib/report-csv";
 import {
   PAYMENT_METHODS,
@@ -59,14 +61,15 @@ const paymentColors: Record<(typeof PAYMENT_METHODS)[number], string> = {
   VNPAY: "#ea580c",
 };
 
-const currency = new Intl.NumberFormat("vi-VN", {
-  style: "currency",
-  currency: "VND",
-  maximumFractionDigits: 0,
-});
-
 export default function AdminReportsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { formatPrice: formatCurrencyPrice } = useCurrency();
+  const formattingLocale = toFormattingLocale(
+    resolveAppLanguage(i18n.resolvedLanguage || i18n.language)
+  );
+  const currency = {
+    format: (value: number) => formatCurrencyPrice(Number(value || 0), "VND"),
+  };
   const [range, setRange] = useState(defaultRange);
   const [startDate, setStartDate] = useState(range.startDate);
   const [endDate, setEndDate] = useState(range.endDate);
@@ -217,7 +220,7 @@ export default function AdminReportsPage() {
                 <AreaChart data={report?.revenue_trend || []}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-neutral-200 dark:stroke-neutral-700" />
                   <XAxis dataKey="date" tick={{ fill: axisColor }} minTickGap={24} />
-                  <YAxis tick={{ fill: axisColor }} tickFormatter={(value: number) => value.toLocaleString("vi-VN")} />
+                  <YAxis tick={{ fill: axisColor }} tickFormatter={(value: number) => value.toLocaleString(formattingLocale)} />
                   <Tooltip
                     content={({ active, payload, label }) =>
                       active && payload?.length ? (

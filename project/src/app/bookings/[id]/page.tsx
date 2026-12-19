@@ -245,7 +245,7 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
                 href="#incident-section"
                 className="flex items-center text-amber-700 hover:text-amber-800 dark:text-amber-300 font-medium bg-amber-50 hover:bg-amber-100 dark:bg-amber-900/30 px-4 py-2 rounded-lg transition-colors"
               >
-                <AlertTriangle className="w-5 h-5 mr-2" /> Báo cáo sự cố phòng
+                <AlertTriangle className="w-5 h-5 mr-2" /> {t("incAlertBtn")}
               </a>
             )}
             <button className="flex items-center text-primary-6000 hover:text-primary-700 font-medium bg-primary-50 px-4 py-2 rounded-lg" onClick={() => window.print()}>
@@ -347,7 +347,7 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
               <tr>
                 <td className="py-4 px-4">
                   <div className="font-medium">{t("bookingDetailRoomCharge")}</div>
-                  <div className="text-sm text-neutral-500">{b.room?.room_type?.base_price} VND x {t("bookingDetailNights", { count: Math.ceil((new Date(b.check_out_date).getTime() - new Date(b.check_in_date).getTime()) / (1000*60*60*24)) })}</div>
+                  <div className="text-sm text-neutral-500">{formatMoney(b.room?.room_type?.base_price || 0)} x {t("bookingDetailNights", { count: Math.ceil((new Date(b.check_out_date).getTime() - new Date(b.check_in_date).getTime()) / (1000*60*60*24)) })}</div>
                 </td>
                 <td className="py-4 px-4 text-right font-medium">{formatMoney(invoice.room_charges)}</td>
               </tr>

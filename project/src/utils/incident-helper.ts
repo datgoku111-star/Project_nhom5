@@ -51,15 +51,32 @@ export function isValidStatusTransition(
   return allowedNextStatuses.includes(newStatus);
 }
 
-export function getIncidentTypeLabel(type: string): string {
+type TranslateFn = (key: string, options?: Record<string, unknown>) => string;
+
+export function getIncidentTypeLabel(type: string, t?: TranslateFn): string {
+  if (t) {
+    const key = `adminIncidentType${type}`;
+    const translated = t(key);
+    if (translated && translated !== key) return translated;
+  }
   return INCIDENT_TYPE_LABELS[type] || type;
 }
 
-export function getIncidentSeverityLabel(severity: string): string {
+export function getIncidentSeverityLabel(severity: string, t?: TranslateFn): string {
+  if (t) {
+    const key = `adminIncidentSeverity${severity}`;
+    const translated = t(key);
+    if (translated && translated !== key) return translated;
+  }
   return INCIDENT_SEVERITY_LABELS[severity] || severity;
 }
 
-export function getIncidentStatusLabel(status: string): string {
+export function getIncidentStatusLabel(status: string, t?: TranslateFn): string {
+  if (t) {
+    const key = `adminIncidentStatus${status}`;
+    const translated = t(key);
+    if (translated && translated !== key) return translated;
+  }
   return INCIDENT_STATUS_LABELS[status] || status;
 }
 

@@ -170,7 +170,7 @@ const NotifyDropdown: FC<Props> = ({ className = "" }) => {
             leaveFrom="opacity-100 translate-y-0"
             leaveTo="opacity-0 translate-y-1"
           >
-            <Popover.Panel className="absolute z-50 w-screen max-w-xs sm:max-w-sm px-4 top-full -right-28 sm:right-0 sm:px-0">
+            <Popover.Panel className="absolute z-50 w-[min(20rem,calc(100vw-1.5rem))] sm:w-96 top-full mt-2 -right-11 sm:right-0">
               <div className="overflow-hidden rounded-2xl bg-white dark:bg-neutral-800 shadow-lg ring-1 ring-black ring-opacity-5">
                 <div className="flex items-center justify-between gap-3 border-b border-neutral-200 dark:border-neutral-700 px-5 py-4">
                   <h3 className="text-lg font-semibold">

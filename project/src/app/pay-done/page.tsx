@@ -12,6 +12,7 @@ import { Route } from "@/routers/types";
 import carsListingData from "@/data/jsons/__carsListing.json";
 import { toFormattingLocale } from "@/lib/locale";
 import CustomerIncidentSection from "@/components/incidents/CustomerIncidentSection";
+import { localizeExperienceCategory, localizeStayCategory, parseDateParam } from "@/lib/listing-utils";
 
 export interface PayPageProps {}
 
@@ -93,10 +94,15 @@ const PayPageContent: FC = () => {
   }, [bookingId, serviceOrderId, orderCode, paymentStatus, t, type]);
 
   const formatDateRange = (startStr: string, endStr: string) => {
-    if (!startStr || !endStr) return "";
+    if (!startStr) return "";
     const options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
-    const start = new Date(startStr).toLocaleDateString(formattingLocale, options);
-    const end = new Date(endStr).toLocaleDateString(formattingLocale, options);
+    const startDate = parseDateParam(startStr);
+    const start = startDate ? startDate.toLocaleDateString(formattingLocale, options) : startStr;
+    if (!endStr || startStr === endStr) {
+      return start;
+    }
+    const endDate = parseDateParam(endStr);
+    const end = endDate ? endDate.toLocaleDateString(formattingLocale, options) : endStr;
     return `${start} - ${end}`;
   };
 
@@ -129,6 +135,8 @@ const PayPageContent: FC = () => {
     let displayAddress = address;
     let displaySubInfo = "";
 
+    let isExpBooking = false;
+
     if (bookingData && !isService) {
       let isExp = false;
       let isCar = false;
@@ -143,9 +151,10 @@ const PayPageContent: FC = () => {
           }
         } catch (e) {}
       }
+      isExpBooking = isExp;
 
       if (isExp) {
-        const tourTitle = meta.title || "Experience Tour";
+        const tourTitle = meta.title || t("paydoneDefaultExperienceTitle");
         const tourTitleLower = tourTitle.toLowerCase();
         
         displayTitle = tourTitle.charAt(0).toUpperCase() + tourTitle.slice(1);
@@ -157,7 +166,7 @@ const PayPageContent: FC = () => {
           displayImg = "https://images.pexels.com/photos/5205846/pexels-photo-5205846.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=750&w=1260";
         } else if (tourTitleLower.includes("rowing") || tourTitleLower.includes("chèo thuyền")) {
           displayTitle = t("paydoneRowingExperience");
-          displayAddress = "Tràng An, Ninh Bình";
+          displayAddress = t("paydoneTrangAnAddress");
           displayImg = "https://images.pexels.com/photos/2583852/pexels-photo-2583852.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=750&w=1260";
         } else if (tourTitleLower.includes("swimming") || tourTitleLower.includes("tắm biển")) {
           displayTitle = t("paydoneSwimmingExperience");
@@ -168,13 +177,14 @@ const PayPageContent: FC = () => {
           displayAddress = t("paydoneAlpineAddress");
           displayImg = "https://images.pexels.com/photos/848618/pexels-photo-848618.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=750&w=1260";
         } else {
-          displayAddress = "Fis Hotel Resort";
-          displayImg = "https://images.pexels.com/photos/5205846/pexels-photo-5205846.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=750&w=1260";
+          displayCategory = localizeExperienceCategory(meta.category, t);
+          displayAddress = address || "Fis Hotel Resort";
+          displayImg = img || "https://images.pexels.com/photos/5205846/pexels-photo-5205846.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=750&w=1260";
         }
         
         displaySubInfo = t("paydoneFullExperience");
       } else if (isCar) {
-        const carTitle = meta.title || "Rental Car";
+        const carTitle = meta.title || t("paydoneDefaultCarTitle");
         displayTitle = carTitle;
         displayCategory = t("paydoneCarRentalCategory");
         displayAddress = t("paydoneCarPickup");
@@ -190,14 +200,14 @@ const PayPageContent: FC = () => {
         displaySubInfo = t("paydoneCarService");
       } else {
         // Normal room booking
-        displayTitle = title !== "The Lounge & Bar" ? title : (bookingData.room?.room_type?.name || "Hotel room");
-        displayCategory = category;
+        displayTitle = title !== "The Lounge & Bar" ? title : (bookingData.room?.room_type?.name || t("listingStayCatHotelRoom"));
+        displayCategory = localizeStayCategory(category, t);
         displayAddress = address;
         displaySubInfo = bookingData.room
           ? t("paydoneRoomSummary", {
               room: bookingData.room.room_number,
               floor: bookingData.room.floor,
-              type: bookingData.room.room_type?.name || "Standard",
+              type: localizeStayCategory(bookingData.room.room_type?.name || "Standard", t),
             })
           : t("paydoneDefaultRoomSummary");
       }
@@ -272,12 +282,12 @@ const PayPageContent: FC = () => {
 
               <div className="flex flex-col">
                 <span className="text-sm text-neutral-400">
-                  {t("checkoutDateLabel")}
+                  {isExpBooking ? t("checkoutExperienceDateLabel") : t("checkoutDateLabel")}
                 </span>
                 <span className="mt-1.5 text-lg font-semibold">
                   {isService 
                     ? (orderData ? new Date(orderData.created_at).toLocaleDateString(formattingLocale, { day: "numeric", month: "short", year: "numeric" }) : t("paydoneToday"))
-                    : (bookingData ? formatDateRange(bookingData.check_in_date, bookingData.check_out_date) : "Aug 12 - 16, 2021")
+                    : (bookingData ? formatDateRange(bookingData.check_in_date, bookingData.check_out_date) : t("paydoneSampleDateRange"))
                   }
                 </span>
               </div>
@@ -343,7 +353,7 @@ const PayPageContent: FC = () => {
               <span className="flex-1 font-medium text-neutral-900 dark:text-neutral-100">
                 {isService
                   ? (orderData ? new Date(orderData.created_at).toLocaleDateString(formattingLocale, { day: "numeric", month: "long", year: "numeric" }) : "")
-                  : (bookingData ? new Date(bookingData.created_at).toLocaleDateString(formattingLocale, { day: "numeric", month: "long", year: "numeric" }) : "12 Aug, 2021")
+                  : (bookingData ? new Date(bookingData.created_at).toLocaleDateString(formattingLocale, { day: "numeric", month: "long", year: "numeric" }) : t("paydoneSampleSingleDate"))
                 }
               </span>
             </div>

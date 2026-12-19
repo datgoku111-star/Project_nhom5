@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Sparkles, CheckCircle2, AlertTriangle, RefreshCw, Layers, ShieldAlert, Wrench, Check, ArrowRight, BedDouble, Clock, CheckCheck, Plus, ClipboardList, Shirt, Truck, SprayCan, Zap } from "lucide-react";
+import { Sparkles, CheckCircle2, AlertTriangle, RefreshCw, Layers, ShieldAlert, Wrench, Check, X, User, ArrowRight, BedDouble, Clock, CheckCheck, Plus, ClipboardList, Shirt, Truck, SprayCan, Zap } from "lucide-react";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import ButtonThird from "@/shared/ButtonThird";
 import { useAuth } from "@/lib/auth-context";
+import { useCurrency } from "@/hooks/useCurrency";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
@@ -23,6 +24,7 @@ export interface RoomTurnover {
 
 export default function HousekeepingDashboardHub() {
   const { t, i18n } = useTranslation();
+  const { formatPrice } = useCurrency();
   const { user, isLoading: authLoading } = useAuth();
   const router = useRouter();
   const formattingLocale = toFormattingLocale(
@@ -37,10 +39,10 @@ export default function HousekeepingDashboardHub() {
   const [isSubmittingDamage, setIsSubmittingDamage] = useState(false);
   
   const PREDEFINED_DAMAGES = [
-    { name: "Hỏng chăn", price: 50000 },
-    { name: "Hỏng gối", price: 40000 },
-    { name: "Hỏng bình nước", price: 30000 },
-    { name: "Hỏng điều hòa", price: 100000 },
+    { name: t("hkDamageBlanket"), price: 50000 },
+    { name: t("hkDamagePillow"), price: 40000 },
+    { name: t("hkDamageKettle"), price: 30000 },
+    { name: t("hkDamageAc"), price: 100000 },
   ];
   
   const handleToggleDamage = (damage: {name: string, price: number}) => {
@@ -65,7 +67,9 @@ export default function HousekeepingDashboardHub() {
     }
     
     const totalCharge = allDamages.reduce((sum, item) => sum + item.price, 0);
-    const description = allDamages.map(d => `${d.name} (${d.price.toLocaleString()}đ)`).join(', ');
+    const description = allDamages
+      .map((d) => `${d.name} (${d.price.toLocaleString(formattingLocale)} VND)`)
+      .join(", ");
     
     setIsSubmittingDamage(true);
     try {
@@ -84,7 +88,7 @@ export default function HousekeepingDashboardHub() {
       
       if (!res.ok) throw new Error(t("housekeepingReportIncidentFailed"));
       
-      await changeStatus(reportingRoomId, "MAINTENANCE", `Báo hỏng: ${description}`);
+      await changeStatus(reportingRoomId, "MAINTENANCE", t("hkDamagePrefix", { desc: description }));
       setReportingRoomId(null);
       setSelectedDamages([]);
       setCustomDamageName("");
@@ -121,28 +125,10 @@ export default function HousekeepingDashboardHub() {
 
       if (!res.ok) throw new Error(t("housekeepingLoadRoomsFailed"));
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        setRooms(data);
-      } else {
-        // Fallback realistic active demo dataset covering all 4 workflows cleanly
-        setRooms([
-          { id: "r-101", room_number: "P101", floor: 1, status: "DIRTY", notes: "Khách vừa Check-out lúc 12:00, cần dọn tổng vệ sinh & thay ga giường", room_type: { name: "Deluxe Ocean View" }, last_cleaned: "Hôm qua" },
-          { id: "r-102", room_number: "P102", floor: 1, status: "AVAILABLE", room_type: { name: "Standard Garden" }, last_cleaned: "10:30 Sáng nay" },
-          { id: "r-201", room_number: "P201", floor: 2, status: "DIRTY", notes: "Khách VIP nhận phòng lúc 14:00 (Ưu tiên gấp số 1)", room_type: { name: "Suite Premium" }, last_cleaned: "Hôm qua" },
-          { id: "r-202", room_number: "P202", floor: 2, status: "IN_USE", notes: "Khách yêu cầu dọn phòng lúc 15:00 & thêm 2 chai nước khoáng", room_type: { name: "Family King" }, last_cleaned: "Hôm qua" },
-          { id: "r-301", room_number: "P301", floor: 3, status: "MAINTENANCE", notes: "Vòi hoa sen nhà tắm bị rò rỉ nước, thợ điện nước đang kiểm tra", room_type: { name: "Presidential Suite" }, last_cleaned: "3 ngày trước" },
-          { id: "r-302", room_number: "P302", floor: 3, status: "MAINTENANCE", notes: "Điều hòa kêu to lúc ban đêm, đang thay block điều hòa", room_type: { name: "Deluxe Ocean View" }, last_cleaned: "2 ngày trước" },
-          { id: "r-401", room_number: "VIP_01", floor: 4, status: "AVAILABLE", notes: "Phòng tổng thống sẵn sàng đón đoàn ngoại giao", room_type: { name: "Royal VIP Suite" }, last_cleaned: "09:00 Sáng nay" },
-        ]);
-      }
+      setRooms(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Housekeeping fetch error:", err);
-      // Fallback demo
-      setRooms([
-        { id: "r-101", room_number: "P101", floor: 1, status: "DIRTY", notes: "Khách trả phòng lúc 12:00, dọn thay ga", room_type: { name: "Deluxe Ocean View" } },
-        { id: "r-201", room_number: "P201", floor: 2, status: "DIRTY", notes: "Khách VIP 14:00", room_type: { name: "Suite Premium" } },
-        { id: "r-301", room_number: "P301", floor: 3, status: "MAINTENANCE", notes: "Hỏng vòi hoa sen", room_type: { name: "Presidential Suite" } },
-      ]);
+      setRooms([]);
     } finally {
       setLoading(false);
     }
@@ -163,6 +149,9 @@ export default function HousekeepingDashboardHub() {
   };
 
   const handleUpdateLaundryStatus = async (id: string, status: string, statusText: string) => {
+    if (statusText === "rejected" && !confirm(t("laundryOrdersRejectConfirm"))) {
+      return;
+    }
     try {
       const res = await fetch(`/api/laundry-bookings?id=${id}`, {
         method: "PATCH",
@@ -202,23 +191,21 @@ export default function HousekeepingDashboardHub() {
       })
     );
 
-    if (!roomId.startsWith("r-")) {
-      try {
-        const res = await fetch(`/api/rooms/${roomId}/status`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: newStatus, notes: updatedNotes }),
-        });
-        if (!res.ok) {
-          const errData = await res.json();
-          setRooms(backupRooms);
-          alert(t("housekeepingUpdateError", { message: errData.error || t("housekeepingRequestRejected") }));
-        }
-      } catch (err) {
-        console.error("Failed status change:", err);
+    try {
+      const res = await fetch(`/api/rooms/${roomId}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus, notes: updatedNotes }),
+      });
+      if (!res.ok) {
+        const errData = await res.json();
         setRooms(backupRooms);
-        alert(t("housekeepingNetworkError"));
+        alert(t("housekeepingUpdateError", { message: errData.error || t("housekeepingRequestRejected") }));
       }
+    } catch (err) {
+      console.error("Failed status change:", err);
+      setRooms(backupRooms);
+      alert(t("housekeepingNetworkError"));
     }
   };
 
@@ -265,28 +252,32 @@ export default function HousekeepingDashboardHub() {
   };
 
   return (
-    <div className="p-6 md:p-8 space-y-8 bg-neutral-50 dark:bg-neutral-900 min-h-screen rounded-2xl">
+    <div className="p-4 sm:p-6 md:p-8 pb-28 space-y-6 sm:space-y-8 bg-neutral-50 dark:bg-neutral-900 min-h-screen">
       {/* Top Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-neutral-800 p-6 rounded-3xl border border-neutral-100 dark:border-neutral-700 shadow-sm">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-            <Sparkles className="w-8 h-8" />
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-neutral-800 p-4 sm:p-6 rounded-3xl border border-neutral-200 dark:border-neutral-700 shadow-sm">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+          <div className="w-11 h-11 sm:w-14 sm:h-14 shrink-0 rounded-2xl bg-primary-50 dark:bg-primary-900/30 text-primary-6000 dark:text-primary-400 flex items-center justify-center">
+            <Sparkles className="w-6 h-6 sm:w-7 sm:h-7" />
           </div>
-          <div>
-            <h1 className="text-2xl md:text-3xl font-extrabold text-neutral-900 dark:text-white flex items-center gap-3">
-              {t("housekeepingTitle")}
-              <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-neutral-900 dark:text-white flex flex-wrap items-center gap-2 sm:gap-3">
+              <span>{t("housekeepingTitle")}</span>
+              <span className="text-[11px] sm:text-xs font-semibold px-2.5 sm:px-3 py-1 rounded-full bg-primary-50 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 border border-primary-100 dark:border-primary-800/60">
                 {t("housekeepingSpecializedFlows")}
               </span>
             </h1>
-            <p className="text-neutral-500 dark:text-neutral-400 text-sm mt-1">
+            <p className="text-neutral-500 dark:text-neutral-400 text-xs sm:text-sm mt-1">
               {t("housekeepingSubtitle")}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <ButtonThird onClick={fetchRooms} sizeClass="px-4 py-2.5">
+        <div className="flex items-center gap-3 self-start md:self-auto">
+          <ButtonThird
+            onClick={fetchRooms}
+            sizeClass="px-4 py-2.5"
+            className="border border-neutral-200 dark:border-neutral-600 bg-neutral-50 dark:bg-neutral-900/60 hover:bg-neutral-100 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 text-xs font-bold"
+          >
             <RefreshCw className="w-4 h-4 mr-2" />
             {t("carOrdersReload")}
           </ButtonThird>
@@ -294,208 +285,226 @@ export default function HousekeepingDashboardHub() {
       </div>
 
       {/* KPI Stats Overview */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <div
           onClick={() => setActiveWorkflow("CHECKOUT_FLOW")}
-          className={`p-6 rounded-3xl border transition-all cursor-pointer ${
+          className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl border transition-all cursor-pointer ${
             activeWorkflow === "CHECKOUT_FLOW"
-              ? "bg-purple-600 text-white shadow-xl shadow-purple-600/30 scale-[1.02]"
-              : "bg-purple-50 dark:bg-purple-950/40 border-purple-200 dark:border-purple-800/40 hover:bg-purple-100/60"
+              ? "bg-primary-6000 border-primary-6000 text-white shadow-lg shadow-primary-6000/20"
+              : "bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 hover:border-primary-300 dark:hover:border-primary-600/60 text-neutral-900 dark:text-white"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <p className={`text-sm font-bold ${activeWorkflow === "CHECKOUT_FLOW" ? "text-white" : "text-purple-800 dark:text-purple-300"}`}>
-              🟣 {t("housekeepingCheckoutInspect")}
+          <div className="flex items-center justify-between gap-2">
+            <p className={`text-xs sm:text-sm font-semibold leading-snug ${activeWorkflow === "CHECKOUT_FLOW" ? "text-primary-50" : "text-neutral-700 dark:text-neutral-200"}`}>
+              {t("housekeepingCheckoutInspect")}
             </p>
-            <AlertTriangle className="w-6 h-6" />
+            <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${activeWorkflow === "CHECKOUT_FLOW" ? "bg-white/15 text-white" : "bg-primary-50 dark:bg-primary-900/40 text-primary-6000 dark:text-primary-400"}`}>
+              <AlertTriangle className="w-4 h-4" />
+            </span>
           </div>
-          <h3 className="text-3xl md:text-4xl font-extrabold mt-2">{checkoutRequests.length}</h3>
-          <p className={`text-xs mt-1 ${activeWorkflow === "CHECKOUT_FLOW" ? "text-purple-100" : "text-neutral-500"}`}>{t("housekeepingCheckoutRequests")}</p>
+          <h3 className="text-2xl sm:text-3xl font-extrabold mt-3 tabular-nums">{checkoutRequests.length}</h3>
+          <p className={`text-[11px] sm:text-xs mt-1 ${activeWorkflow === "CHECKOUT_FLOW" ? "text-primary-100" : "text-neutral-500 dark:text-neutral-400"}`}>{t("housekeepingCheckoutRequests")}</p>
         </div>
 
         <div
           onClick={() => setActiveWorkflow("DIRTY_FLOW")}
-          className={`p-6 rounded-3xl border transition-all cursor-pointer ${
+          className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl border transition-all cursor-pointer ${
             activeWorkflow === "DIRTY_FLOW"
-              ? "bg-amber-500 text-white shadow-xl shadow-amber-500/30 scale-[1.02]"
-              : "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/40 hover:bg-amber-100/60"
+              ? "bg-primary-6000 border-primary-6000 text-white shadow-lg shadow-primary-6000/20"
+              : "bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 hover:border-primary-300 dark:hover:border-primary-600/60 text-neutral-900 dark:text-white"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <p className={`text-sm font-bold ${activeWorkflow === "DIRTY_FLOW" ? "text-white" : "text-amber-800 dark:text-amber-300"}`}>
-              🟡 {t("housekeepingDirtyFlow")}
+          <div className="flex items-center justify-between gap-2">
+            <p className={`text-xs sm:text-sm font-semibold leading-snug ${activeWorkflow === "DIRTY_FLOW" ? "text-primary-50" : "text-neutral-700 dark:text-neutral-200"}`}>
+              {t("housekeepingDirtyFlow")}
             </p>
-            <Sparkles className="w-6 h-6" />
+            <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${activeWorkflow === "DIRTY_FLOW" ? "bg-white/15 text-white" : "bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400"}`}>
+              <Sparkles className="w-4 h-4" />
+            </span>
           </div>
-          <h3 className="text-3xl md:text-4xl font-extrabold mt-2">{dirtyRooms.length}</h3>
-          <p className={`text-xs mt-1 ${activeWorkflow === "DIRTY_FLOW" ? "text-amber-100" : "text-neutral-500"}`}>{t("housekeepingRecentlyCheckedOut")}</p>
+          <h3 className="text-2xl sm:text-3xl font-extrabold mt-3 tabular-nums">{dirtyRooms.length}</h3>
+          <p className={`text-[11px] sm:text-xs mt-1 ${activeWorkflow === "DIRTY_FLOW" ? "text-primary-100" : "text-neutral-500 dark:text-neutral-400"}`}>{t("housekeepingRecentlyCheckedOut")}</p>
         </div>
 
         <div
           onClick={() => setActiveWorkflow("MAINTENANCE_FLOW")}
-          className={`p-6 rounded-3xl border transition-all cursor-pointer ${
+          className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl border transition-all cursor-pointer ${
             activeWorkflow === "MAINTENANCE_FLOW"
-              ? "bg-red-600 text-white shadow-xl shadow-red-600/30 scale-[1.02]"
-              : "bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800/40 hover:bg-red-100/60"
+              ? "bg-primary-6000 border-primary-6000 text-white shadow-lg shadow-primary-6000/20"
+              : "bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 hover:border-primary-300 dark:hover:border-primary-600/60 text-neutral-900 dark:text-white"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <p className={`text-sm font-bold ${activeWorkflow === "MAINTENANCE_FLOW" ? "text-white" : "text-red-800 dark:text-red-300"}`}>
-              🔴 {t("housekeepingMaintenanceFlow")}
+          <div className="flex items-center justify-between gap-2">
+            <p className={`text-xs sm:text-sm font-semibold leading-snug ${activeWorkflow === "MAINTENANCE_FLOW" ? "text-primary-50" : "text-neutral-700 dark:text-neutral-200"}`}>
+              {t("housekeepingMaintenanceFlow")}
             </p>
-            <Wrench className="w-6 h-6" />
+            <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${activeWorkflow === "MAINTENANCE_FLOW" ? "bg-white/15 text-white" : "bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400"}`}>
+              <Wrench className="w-4 h-4" />
+            </span>
           </div>
-          <h3 className="text-3xl md:text-4xl font-extrabold mt-2">{maintenanceRooms.length}</h3>
-          <p className={`text-xs mt-1 ${activeWorkflow === "MAINTENANCE_FLOW" ? "text-red-100" : "text-neutral-500"}`}>{t("housekeepingTechnicalRepair")}</p>
+          <h3 className="text-2xl sm:text-3xl font-extrabold mt-3 tabular-nums">{maintenanceRooms.length}</h3>
+          <p className={`text-[11px] sm:text-xs mt-1 ${activeWorkflow === "MAINTENANCE_FLOW" ? "text-primary-100" : "text-neutral-500 dark:text-neutral-400"}`}>{t("housekeepingTechnicalRepair")}</p>
         </div>
 
         <div
           onClick={() => setActiveWorkflow("IN_USE_FLOW")}
-          className={`p-6 rounded-3xl border transition-all cursor-pointer ${
+          className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl border transition-all cursor-pointer ${
             activeWorkflow === "IN_USE_FLOW"
-              ? "bg-blue-600 text-white shadow-xl shadow-blue-600/30 scale-[1.02]"
-              : "bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800/40 hover:bg-blue-100/60"
+              ? "bg-primary-6000 border-primary-6000 text-white shadow-lg shadow-primary-6000/20"
+              : "bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 hover:border-primary-300 dark:hover:border-primary-600/60 text-neutral-900 dark:text-white"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <p className={`text-sm font-bold ${activeWorkflow === "IN_USE_FLOW" ? "text-white" : "text-blue-800 dark:text-blue-300"}`}>
-              🔵 {t("housekeepingInUseFlow")}
+          <div className="flex items-center justify-between gap-2">
+            <p className={`text-xs sm:text-sm font-semibold leading-snug ${activeWorkflow === "IN_USE_FLOW" ? "text-primary-50" : "text-neutral-700 dark:text-neutral-200"}`}>
+              {t("housekeepingInUseFlow")}
             </p>
-            <Layers className="w-6 h-6" />
+            <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${activeWorkflow === "IN_USE_FLOW" ? "bg-white/15 text-white" : "bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400"}`}>
+              <Layers className="w-4 h-4" />
+            </span>
           </div>
-          <h3 className="text-3xl md:text-4xl font-extrabold mt-2">{inUseRooms.length}</h3>
-          <p className={`text-xs mt-1 ${activeWorkflow === "IN_USE_FLOW" ? "text-blue-100" : "text-neutral-500"}`}>{t("housekeepingDailyCleaning")}</p>
+          <h3 className="text-2xl sm:text-3xl font-extrabold mt-3 tabular-nums">{inUseRooms.length}</h3>
+          <p className={`text-[11px] sm:text-xs mt-1 ${activeWorkflow === "IN_USE_FLOW" ? "text-primary-100" : "text-neutral-500 dark:text-neutral-400"}`}>{t("housekeepingDailyCleaning")}</p>
         </div>
 
         <div
           onClick={() => setActiveWorkflow("AVAILABLE_FLOW")}
-          className={`p-6 rounded-3xl border transition-all cursor-pointer ${
+          className={`col-span-2 lg:col-span-1 p-4 sm:p-5 rounded-2xl sm:rounded-3xl border transition-all cursor-pointer ${
             activeWorkflow === "AVAILABLE_FLOW"
-              ? "bg-emerald-600 text-white shadow-xl shadow-emerald-600/30 scale-[1.02]"
-              : "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/40 hover:bg-emerald-100/60"
+              ? "bg-primary-6000 border-primary-6000 text-white shadow-lg shadow-primary-6000/20"
+              : "bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 hover:border-primary-300 dark:hover:border-primary-600/60 text-neutral-900 dark:text-white"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <p className={`text-sm font-bold ${activeWorkflow === "AVAILABLE_FLOW" ? "text-white" : "text-emerald-800 dark:text-emerald-300"}`}>
-              🟢 {t("housekeepingAvailableFlow")}
+          <div className="flex items-center justify-between gap-2">
+            <p className={`text-xs sm:text-sm font-semibold leading-snug ${activeWorkflow === "AVAILABLE_FLOW" ? "text-primary-50" : "text-neutral-700 dark:text-neutral-200"}`}>
+              {t("housekeepingAvailableFlow")}
             </p>
-            <CheckCircle2 className="w-6 h-6" />
+            <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${activeWorkflow === "AVAILABLE_FLOW" ? "bg-white/15 text-white" : "bg-secondary-50 dark:bg-secondary-900/30 text-secondary-6000 dark:text-secondary-400"}`}>
+              <CheckCircle2 className="w-4 h-4" />
+            </span>
           </div>
-          <h3 className="text-3xl md:text-4xl font-extrabold mt-2">{availableRooms.length}</h3>
-          <p className={`text-xs mt-1 ${activeWorkflow === "AVAILABLE_FLOW" ? "text-emerald-100" : "text-neutral-500"}`}>{t("housekeepingCleanReady")}</p>
+          <h3 className="text-2xl sm:text-3xl font-extrabold mt-3 tabular-nums">{availableRooms.length}</h3>
+          <p className={`text-[11px] sm:text-xs mt-1 ${activeWorkflow === "AVAILABLE_FLOW" ? "text-primary-100" : "text-neutral-500 dark:text-neutral-400"}`}>{t("housekeepingCleanReady")}</p>
         </div>
       </div>
 
       {/* Navigation Tabs Bar */}
-      <div className="flex items-center gap-3 overflow-x-auto border-b border-neutral-200 dark:border-neutral-700 pb-4">
+      <div className="flex bg-neutral-100 dark:bg-neutral-800 p-1.5 rounded-2xl border border-neutral-200 dark:border-neutral-700 w-full lg:w-fit max-w-full overflow-x-auto hiddenScrollbar gap-1">
         <button
+          type="button"
           onClick={() => setActiveWorkflow("DIRTY_FLOW")}
-          className={`px-5 py-3 rounded-2xl text-sm font-extrabold transition-all whitespace-nowrap flex items-center gap-2 ${
+          className={`px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
             activeWorkflow === "DIRTY_FLOW"
-              ? "bg-amber-500 text-white shadow-lg shadow-amber-500/20"
-              : "bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100"
+              ? "bg-primary-6000 text-white shadow-sm"
+              : "text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-neutral-700/70"
           }`}
         >
-          <Sparkles className="w-4 h-4" />
+          <Sparkles className="w-4 h-4 shrink-0" />
           {t("housekeepingDirtyTab", { count: dirtyRooms.length })}
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveWorkflow("MAINTENANCE_FLOW")}
-          className={`px-5 py-3 rounded-2xl text-sm font-extrabold transition-all whitespace-nowrap flex items-center gap-2 ${
+          className={`px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
             activeWorkflow === "MAINTENANCE_FLOW"
-              ? "bg-red-600 text-white shadow-lg shadow-red-600/20"
-              : "bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100"
+              ? "bg-primary-6000 text-white shadow-sm"
+              : "text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-neutral-700/70"
           }`}
         >
-          <Wrench className="w-4 h-4" />
+          <Wrench className="w-4 h-4 shrink-0" />
           {t("housekeepingMaintenanceTab", { count: maintenanceRooms.length })}
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveWorkflow("IN_USE_FLOW")}
-          className={`px-5 py-3 rounded-2xl text-sm font-extrabold transition-all whitespace-nowrap flex items-center gap-2 ${
+          className={`px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
             activeWorkflow === "IN_USE_FLOW"
-              ? "bg-blue-600 text-white shadow-lg shadow-blue-600/20"
-              : "bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100"
+              ? "bg-primary-6000 text-white shadow-sm"
+              : "text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-neutral-700/70"
           }`}
         >
-          <ClipboardList className="w-4 h-4" />
+          <ClipboardList className="w-4 h-4 shrink-0" />
           {t("housekeepingInUseTab", { count: inUseRooms.length })}
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveWorkflow("AVAILABLE_FLOW")}
-          className={`px-5 py-3 rounded-2xl text-sm font-extrabold transition-all whitespace-nowrap flex items-center gap-2 ${
+          className={`px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
             activeWorkflow === "AVAILABLE_FLOW"
-              ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/20"
-              : "bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100"
+              ? "bg-primary-6000 text-white shadow-sm"
+              : "text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-neutral-700/70"
           }`}
         >
-          <CheckCheck className="w-4 h-4" />
+          <CheckCheck className="w-4 h-4 shrink-0" />
           {t("housekeepingAvailableTab", { count: availableRooms.length })}
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveWorkflow("LAUNDRY_FLOW")}
-          className={`px-5 py-3 rounded-2xl text-sm font-extrabold transition-all whitespace-nowrap flex items-center gap-2 ${
+          className={`px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
             activeWorkflow === "LAUNDRY_FLOW"
-              ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/20"
-              : "bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100"
+              ? "bg-primary-6000 text-white shadow-sm"
+              : "text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-neutral-700/70"
           }`}
         >
-          <Shirt className="w-4 h-4" />
-          {t("housekeepingLaundryTab", { count: laundryOrders.filter(o => ["assigned", "washing", "ready_to_receive", "delivering"].includes(o.status_text)).length })}
+          <Shirt className="w-4 h-4 shrink-0" />
+          {t("housekeepingLaundryTab", { count: laundryOrders.filter(o => ["assigned", "washing", "washed", "ready_to_receive", "delivering"].includes(o.status_text)).length })}
         </button>
       </div>
 
       {/* WORKFLOW 5: CHECKOUT INSPECTION FLOW */}
       {activeWorkflow === "CHECKOUT_FLOW" && (
-        <div className="bg-white dark:bg-neutral-800 rounded-3xl p-6 md:p-8 shadow-sm border border-neutral-100 dark:border-neutral-700 space-y-6">
-          <div className="border-b border-neutral-100 dark:border-neutral-700 pb-4">
-            <h2 className="text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-              🟣 {t("housekeepingCheckoutInspectionTitle")}
+        <div className="bg-white dark:bg-neutral-800 rounded-3xl p-4 sm:p-6 md:p-8 shadow-sm border border-neutral-200 dark:border-neutral-700 space-y-6">
+          <div className="border-b border-neutral-200/70 dark:border-neutral-700 pb-4">
+            <h2 className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2.5">
+              <AlertTriangle className="w-5 h-5 text-primary-6000 dark:text-primary-400 shrink-0" />
+              <span>{t("housekeepingCheckoutInspectionTitle")}</span>
             </h2>
-            <p className="text-xs text-neutral-500 mt-1">
+            <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
               {t("housekeepingCheckoutInspectionDesc")}
             </p>
           </div>
 
           {checkoutRequests.length === 0 ? (
-            <div className="p-12 text-center text-neutral-500 bg-neutral-50 dark:bg-neutral-900/50 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-700">
+            <div className="p-10 sm:p-12 text-center text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-900/50 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-700 text-sm">
               {t("housekeepingNoCheckoutRequests")}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               {checkoutRequests.map((req) => (
-                <div key={req.id} className="bg-purple-50/60 dark:bg-purple-950/20 border-2 border-purple-300 dark:border-purple-800/60 p-6 rounded-3xl flex flex-col justify-between space-y-4 shadow-sm">
-                  <div className="flex items-start justify-between">
+                <div key={req.id} className="bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200 dark:border-neutral-700/80 p-4 sm:p-6 rounded-2xl sm:rounded-3xl flex flex-col justify-between space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <span className="bg-purple-600 text-white font-extrabold px-3.5 py-1.5 rounded-2xl text-base shadow">
+                      <span className="inline-flex items-center bg-primary-50 dark:bg-primary-900/40 text-primary-700 dark:text-primary-200 border border-primary-100 dark:border-primary-700/50 font-bold px-3 py-1 rounded-full text-xs sm:text-sm">
                         {t("bookingsRoomNumber", { number: req.room?.room_number })}
                       </span>
-                      <h4 className="text-lg font-bold text-neutral-900 dark:text-white mt-2">
+                      <h4 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white mt-2.5">
                         {req.user?.full_name || req.guest?.full_name}
                       </h4>
                     </div>
-                    <span className="text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-200 dark:bg-purple-900/60 px-3 py-1 rounded-full uppercase">
+                    <span className="text-[11px] font-bold text-primary-700 dark:text-primary-200 bg-primary-50 dark:bg-primary-900/40 border border-primary-200/70 dark:border-primary-700/60 px-2.5 py-1 rounded-full">
                       {t("housekeepingAwaitingInspection")}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 pt-2">
+                  <div className="flex flex-wrap items-center gap-2.5 pt-2">
                     <button
+                      type="button"
                       onClick={() => handleCompleteInspection(req.id, req.room_id, false)}
-                      className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-2xl transition-all shadow flex items-center justify-center gap-2 text-sm"
+                      className="flex-1 min-w-[140px] bg-secondary-6000 hover:bg-secondary-700 text-white font-bold py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 text-xs sm:text-sm"
                     >
-                      <CheckCircle2 className="w-4 h-4" />
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
                       {t("housekeepingRoomNormal")}
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleCompleteInspection(req.id, req.room_id, true)}
-                      className="bg-red-100 dark:bg-red-900/40 hover:bg-red-200 text-red-800 dark:text-red-300 font-semibold py-3 px-4 rounded-2xl transition-all text-sm flex items-center gap-1.5"
+                      className="bg-white dark:bg-neutral-800 hover:bg-rose-50 dark:hover:bg-rose-900/30 text-rose-600 dark:text-rose-400 border border-neutral-200 dark:border-neutral-600 font-semibold py-2.5 px-4 rounded-xl transition-colors text-xs sm:text-sm flex items-center gap-1.5"
                     >
-                      <AlertTriangle className="w-4 h-4" />
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
                       {t("housekeepingReportDamageLoss")}
                     </button>
                   </div>
@@ -508,39 +517,40 @@ export default function HousekeepingDashboardHub() {
 
       {/* WORKFLOW 1: DIRTY TURNOVER FLOW */}
       {activeWorkflow === "DIRTY_FLOW" && (
-        <div className="bg-white dark:bg-neutral-800 rounded-3xl p-6 md:p-8 shadow-sm border border-neutral-100 dark:border-neutral-700 space-y-6">
-          <div className="border-b border-neutral-100 dark:border-neutral-700 pb-4">
-            <h2 className="text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-              🟡 {t("housekeepingDirtySectionTitle")}
+        <div className="bg-white dark:bg-neutral-800 rounded-3xl p-4 sm:p-6 md:p-8 shadow-sm border border-neutral-200 dark:border-neutral-700 space-y-6">
+          <div className="border-b border-neutral-200/70 dark:border-neutral-700 pb-4">
+            <h2 className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2.5">
+              <Sparkles className="w-5 h-5 text-primary-6000 dark:text-primary-400 shrink-0" />
+              <span>{t("housekeepingDirtySectionTitle")}</span>
             </h2>
-            <p className="text-xs text-neutral-500 mt-1">
+            <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
               {t("housekeepingDirtySectionDesc")}
             </p>
           </div>
 
           {dirtyRooms.length === 0 ? (
-            <div className="p-12 text-center text-neutral-500 bg-neutral-50 dark:bg-neutral-900/50 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-700">
+            <div className="p-10 sm:p-12 text-center text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-900/50 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-700 text-sm">
               {t("housekeepingNoDirtyRooms")}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               {dirtyRooms.map((room) => (
-                <div key={room.id} className="bg-amber-50/60 dark:bg-amber-950/20 border-2 border-amber-300 dark:border-amber-800/60 p-6 rounded-3xl flex flex-col justify-between space-y-4 shadow-sm">
-                  <div className="flex items-start justify-between">
+                <div key={room.id} className="bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200 dark:border-neutral-700/80 p-4 sm:p-6 rounded-2xl sm:rounded-3xl flex flex-col justify-between space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <span className="bg-amber-500 text-white font-extrabold px-3.5 py-1.5 rounded-2xl text-base shadow">
+                      <span className="inline-flex items-center bg-primary-50 dark:bg-primary-900/40 text-primary-700 dark:text-primary-200 border border-primary-100 dark:border-primary-700/50 font-bold px-3 py-1 rounded-full text-xs sm:text-sm">
                         {t("bookingsRoomNumber", { number: room.room_number })}
                       </span>
-                      <h4 className="text-lg font-bold text-neutral-900 dark:text-white mt-2">
+                      <h4 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white mt-2.5">
                         {room.room_type?.name || "Deluxe Ocean"} — {t("adminRoomsFloorValue", { floor: room.floor })}
                       </h4>
                     </div>
                     {room.status === "DIRTY" ? (
-                      <span className="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-200 dark:bg-amber-900/60 px-3 py-1 rounded-full uppercase">
+                      <span className="text-[11px] font-bold text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-900/40 border border-amber-200 dark:border-amber-700/60 px-2.5 py-1 rounded-full">
                         {t("adminRoomsStatusDirty")}
                       </span>
                     ) : (
-                      <span className="text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-200 dark:bg-blue-900/60 px-3 py-1 rounded-full uppercase animate-pulse">
+                      <span className="text-[11px] font-bold text-blue-700 dark:text-blue-200 bg-blue-50 dark:bg-blue-900/40 border border-blue-200 dark:border-blue-700/60 px-2.5 py-1 rounded-full animate-pulse">
                         {t("adminRoomsStatusCleaning")}
                       </span>
                     )}
@@ -548,31 +558,33 @@ export default function HousekeepingDashboardHub() {
 
                   <div className="space-y-2">
                     {room.notes && (
-                      <div className="bg-white dark:bg-neutral-900 p-3 rounded-2xl text-xs text-neutral-700 dark:text-neutral-300 border border-amber-200 dark:border-amber-800/40 flex items-start gap-2">
-                        <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <div className="bg-white dark:bg-neutral-800 p-3 rounded-2xl text-xs text-neutral-700 dark:text-neutral-200 border border-neutral-200/80 dark:border-neutral-700 flex items-start gap-2">
+                        <ShieldAlert className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                         <div><strong>{t("housekeepingRequestsNotes")}:</strong> {room.notes}</div>
                       </div>
                     )}
-                    <div className="text-xs text-neutral-400 flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" /> {t("housekeepingLastCleaned")}: {room.last_cleaned || t("housekeepingYesterday")}
+                    <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 shrink-0" /> {t("housekeepingLastCleaned")}: {room.last_cleaned || t("housekeepingYesterday")}
                     </div>
                   </div>
 
-                  <div className="flex flex-col gap-3 pt-2">
+                  <div className="flex flex-col gap-2.5 pt-2">
                     {room.status === "DIRTY" && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
-                          onClick={() => changeStatus(room.id, "CLEANING", "Đang dọn nhanh (20p)")}
-                          className="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-bold py-2.5 px-3 rounded-xl transition-all shadow flex items-center justify-center gap-1.5 text-xs"
+                          type="button"
+                          onClick={() => changeStatus(room.id, "CLEANING", t("hkActionQuickCleanNote"))}
+                          className="flex-1 min-w-[120px] bg-primary-6000 hover:bg-primary-700 text-white font-bold py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 text-xs"
                         >
-                          <Zap className="w-3.5 h-3.5" />
+                          <Zap className="w-3.5 h-3.5 shrink-0" />
                           {t("housekeepingQuickClean")}
                         </button>
                         <button
-                          onClick={() => changeStatus(room.id, "CLEANING", "Đang dọn kỹ (45p)")}
-                          className="flex-1 bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2.5 px-3 rounded-xl transition-all shadow flex items-center justify-center gap-1.5 text-xs"
+                          type="button"
+                          onClick={() => changeStatus(room.id, "CLEANING", t("hkActionDeepCleanNote"))}
+                          className="flex-1 min-w-[120px] bg-white dark:bg-neutral-800 hover:bg-primary-50 dark:hover:bg-primary-900/30 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-700/60 font-bold py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 text-xs"
                         >
-                          <SprayCan className="w-3.5 h-3.5" />
+                          <SprayCan className="w-3.5 h-3.5 shrink-0" />
                           {t("housekeepingDeepClean")}
                         </button>
                       </div>
@@ -580,21 +592,23 @@ export default function HousekeepingDashboardHub() {
                     
                     {room.status === "CLEANING" && (
                       <button
+                        type="button"
                         onClick={() => changeStatus(room.id, "AVAILABLE")}
-                        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-2xl transition-all shadow flex items-center justify-center gap-2 text-sm"
+                        className="w-full bg-secondary-6000 hover:bg-secondary-700 text-white font-bold py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 text-xs sm:text-sm"
                       >
-                        <Sparkles className="w-4 h-4" />
-                        ✨ {t("housekeepingCompleteCleaning")}
+                        <Sparkles className="w-4 h-4 shrink-0" />
+                        {t("housekeepingCompleteCleaning")}
                       </button>
                     )}
                     
                     {room.status === "DIRTY" && (
                       <button
+                        type="button"
                         onClick={() => setReportingRoomId(room.id)}
-                        className="bg-red-100 dark:bg-red-900/40 hover:bg-red-200 text-red-800 dark:text-red-300 font-semibold py-2 px-4 rounded-xl transition-all text-xs flex items-center justify-center gap-1.5 mx-auto w-full mt-2"
+                        className="bg-white dark:bg-neutral-800 hover:bg-rose-50 dark:hover:bg-rose-900/30 text-rose-600 dark:text-rose-400 border border-neutral-200 dark:border-neutral-600 font-semibold py-2 px-4 rounded-xl transition-colors text-xs flex items-center justify-center gap-1.5 w-full"
                         title={t("housekeepingReportTechnicalTitle")}
                       >
-                        <Wrench className="w-3.5 h-3.5" />
+                        <Wrench className="w-3.5 h-3.5 shrink-0" />
                         {t("housekeepingReportMaintenance")}
                       </button>
                     )}
@@ -608,57 +622,59 @@ export default function HousekeepingDashboardHub() {
 
       {/* WORKFLOW 2: MAINTENANCE & INCIDENT FLOW */}
       {activeWorkflow === "MAINTENANCE_FLOW" && (
-        <div className="bg-white dark:bg-neutral-800 rounded-3xl p-6 md:p-8 shadow-sm border border-neutral-100 dark:border-neutral-700 space-y-6">
-          <div className="border-b border-neutral-100 dark:border-neutral-700 pb-4">
-            <h2 className="text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-              🔴 {t("housekeepingMaintenanceSectionTitle")}
+        <div className="bg-white dark:bg-neutral-800 rounded-3xl p-4 sm:p-6 md:p-8 shadow-sm border border-neutral-200 dark:border-neutral-700 space-y-6">
+          <div className="border-b border-neutral-200/70 dark:border-neutral-700 pb-4">
+            <h2 className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2.5">
+              <Wrench className="w-5 h-5 text-primary-6000 dark:text-primary-400 shrink-0" />
+              <span>{t("housekeepingMaintenanceSectionTitle")}</span>
             </h2>
-            <p className="text-xs text-neutral-500 mt-1">
+            <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
               {t("housekeepingMaintenanceSectionDesc")}
             </p>
           </div>
 
           {maintenanceRooms.length === 0 ? (
-            <div className="p-12 text-center text-neutral-500 bg-neutral-50 dark:bg-neutral-900/50 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-700">
+            <div className="p-10 sm:p-12 text-center text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-900/50 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-700 text-sm">
               {t("housekeepingNoMaintenance")}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               {maintenanceRooms.map((room) => (
-                <div key={room.id} className="bg-red-50/60 dark:bg-red-950/20 border-2 border-red-300 dark:border-red-800/60 p-6 rounded-3xl flex flex-col justify-between space-y-4 shadow-sm">
-                  <div className="flex items-start justify-between">
+                <div key={room.id} className="bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200 dark:border-neutral-700/80 p-4 sm:p-6 rounded-2xl sm:rounded-3xl flex flex-col justify-between space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <span className="bg-red-600 text-white font-extrabold px-3.5 py-1.5 rounded-2xl text-base shadow">
+                      <span className="inline-flex items-center bg-primary-50 dark:bg-primary-900/40 text-primary-700 dark:text-primary-200 border border-primary-100 dark:border-primary-700/50 font-bold px-3 py-1 rounded-full text-xs sm:text-sm">
                         {t("bookingsRoomNumber", { number: room.room_number })}
                       </span>
-                      <h4 className="text-lg font-bold text-neutral-900 dark:text-white mt-2">
+                      <h4 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white mt-2.5">
                         {room.room_type?.name || "Presidential Suite"} — {t("adminRoomsFloorValue", { floor: room.floor })}
                       </h4>
                     </div>
-                    <span className="text-xs font-bold text-red-700 dark:text-red-300 bg-red-200 dark:bg-red-900/60 px-3 py-1 rounded-full uppercase">
+                    <span className="text-[11px] font-bold text-rose-700 dark:text-rose-200 bg-rose-50 dark:bg-rose-900/40 border border-rose-200 dark:border-rose-700/60 px-2.5 py-1 rounded-full">
                       {t("housekeepingMaintenanceLocked")}
                     </span>
                   </div>
 
-                  <div className="bg-white dark:bg-neutral-900 p-3.5 rounded-2xl text-sm text-red-900 dark:text-red-200 border border-red-200 dark:border-red-800/40 flex items-start gap-2.5">
-                    <Wrench className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                  <div className="bg-white dark:bg-neutral-800 p-3.5 rounded-2xl text-xs sm:text-sm text-neutral-800 dark:text-neutral-200 border border-rose-200/70 dark:border-rose-700/50 flex items-start gap-2.5">
+                    <Wrench className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                     <div>
-                      <strong className="font-bold">{t("housekeepingTechnicalIncident")}:</strong> {room.notes || t("housekeepingCheckingUtilities")}
+                      <strong className="font-bold text-rose-700 dark:text-rose-300">{t("housekeepingTechnicalIncident")}:</strong> {room.notes || t("housekeepingCheckingUtilities")}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3 pt-2">
                     {user?.role === "HOUSEKEEPING" ? (
-                      <div className="text-[11px] text-neutral-500 italic text-center w-full py-2 bg-neutral-100 dark:bg-neutral-800 rounded-xl">
+                      <div className="text-xs text-neutral-500 dark:text-neutral-400 italic text-center w-full py-2.5 px-3 bg-white dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 rounded-xl">
                         {t("housekeepingMaintenancePermission")}
                       </div>
                     ) : (
                       <button
-                        onClick={() => changeStatus(room.id, "AVAILABLE", "Đã sửa chữa xong & dọn vệ sinh sạch sẽ")}
-                        className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 px-4 rounded-2xl transition-all shadow flex items-center justify-center gap-2 text-sm"
+                        type="button"
+                        onClick={() => changeStatus(room.id, "AVAILABLE", t("hkActionRepairedNote"))}
+                        className="w-full bg-primary-6000 hover:bg-primary-700 text-white font-bold py-3 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 text-xs sm:text-sm"
                       >
-                        <CheckCheck className="w-5 h-5" />
-                        🛠️ {t("housekeepingCompleteMaintenance")}
+                        <CheckCheck className="w-4 h-4 shrink-0" />
+                        {t("housekeepingCompleteMaintenance")}
                       </button>
                     )}
                   </div>
@@ -671,62 +687,65 @@ export default function HousekeepingDashboardHub() {
 
       {/* WORKFLOW 3: IN_USE STAYOVER CLEANING FLOW */}
       {activeWorkflow === "IN_USE_FLOW" && (
-        <div className="bg-white dark:bg-neutral-800 rounded-3xl p-6 md:p-8 shadow-sm border border-neutral-100 dark:border-neutral-700 space-y-6">
-          <div className="border-b border-neutral-100 dark:border-neutral-700 pb-4">
-            <h2 className="text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-              🔵 {t("housekeepingStayoverSectionTitle")}
+        <div className="bg-white dark:bg-neutral-800 rounded-3xl p-4 sm:p-6 md:p-8 shadow-sm border border-neutral-200 dark:border-neutral-700 space-y-6">
+          <div className="border-b border-neutral-200/70 dark:border-neutral-700 pb-4">
+            <h2 className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2.5">
+              <ClipboardList className="w-5 h-5 text-primary-6000 dark:text-primary-400 shrink-0" />
+              <span>{t("housekeepingStayoverSectionTitle")}</span>
             </h2>
-            <p className="text-xs text-neutral-500 mt-1">
+            <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
               {t("housekeepingStayoverSectionDesc")}
             </p>
           </div>
 
           {inUseRooms.length === 0 ? (
-            <div className="p-12 text-center text-neutral-500 bg-neutral-50 dark:bg-neutral-900/50 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-700">
+            <div className="p-10 sm:p-12 text-center text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-900/50 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-700 text-sm">
               {t("housekeepingNoStayoverRooms")}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               {inUseRooms.map((room) => (
-                <div key={room.id} className="bg-blue-50/60 dark:bg-blue-950/20 border-2 border-blue-300 dark:border-blue-800/60 p-6 rounded-3xl flex flex-col justify-between space-y-4 shadow-sm">
-                  <div className="flex items-start justify-between">
+                <div key={room.id} className="bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200 dark:border-neutral-700/80 p-4 sm:p-6 rounded-2xl sm:rounded-3xl flex flex-col justify-between space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <span className="bg-blue-600 text-white font-extrabold px-3.5 py-1.5 rounded-2xl text-base shadow">
+                      <span className="inline-flex items-center bg-primary-50 dark:bg-primary-900/40 text-primary-700 dark:text-primary-200 border border-primary-100 dark:border-primary-700/50 font-bold px-3 py-1 rounded-full text-xs sm:text-sm">
                         {t("bookingsRoomNumber", { number: room.room_number })}
                       </span>
-                      <h4 className="text-lg font-bold text-neutral-900 dark:text-white mt-2">
+                      <h4 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white mt-2.5">
                         {room.room_type?.name || "Family King"} — {t("adminRoomsFloorValue", { floor: room.floor })}
                       </h4>
                     </div>
-                    <span className="text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-200 dark:bg-blue-900/60 px-3 py-1 rounded-full uppercase">
+                    <span className="text-[11px] font-bold text-blue-700 dark:text-blue-200 bg-blue-50 dark:bg-blue-900/40 border border-blue-200 dark:border-blue-700/60 px-2.5 py-1 rounded-full">
                       {t("adminRoomsStatusInUse")}
                     </span>
                   </div>
 
                   {room.notes && (
-                    <div className="bg-white dark:bg-neutral-900 p-3 rounded-2xl text-xs text-neutral-700 dark:text-neutral-300 border border-blue-200 dark:border-blue-800/40 flex items-start gap-2">
-                      <ClipboardList className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                    <div className="bg-white dark:bg-neutral-800 p-3 rounded-2xl text-xs text-neutral-700 dark:text-neutral-200 border border-neutral-200/80 dark:border-neutral-700 flex items-start gap-2">
+                      <ClipboardList className="w-4 h-4 text-primary-6000 dark:text-primary-400 shrink-0 mt-0.5" />
                       <div><strong>{t("housekeepingGuestRequest")}:</strong> {room.notes}</div>
                     </div>
                   )}
 
-                  <div className="flex items-center gap-3 pt-2">
+                  <div className="flex flex-wrap items-center gap-2.5 pt-2">
                     <button
+                      type="button"
                       onClick={() => {
                         alert(t("housekeepingDailyCleaningSuccess", { room: room.room_number }));
-                        changeStatus(room.id, "IN_USE", "Đã làm vệ sinh lưu trú hôm nay");
+                        changeStatus(room.id, "IN_USE", t("hkActionStayoverDoneNote"));
                       }}
-                      className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-2xl transition-all shadow flex items-center justify-center gap-2 text-sm"
+                      className="flex-1 min-w-[140px] bg-primary-6000 hover:bg-primary-700 text-white font-bold py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 text-xs sm:text-sm"
                     >
-                      <CheckCircle2 className="w-4 h-4" />
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
                       {t("housekeepingConfirmDailyCleaning")}
                     </button>
                     <button
+                      type="button"
                       onClick={() => {
                         const reason = prompt(t("housekeepingStayoverIssuePrompt"), t("housekeepingStayoverIssueDefault"));
                         if (reason !== null) changeStatus(room.id, "MAINTENANCE", reason);
                       }}
-                      className="bg-red-100 dark:bg-red-900/40 hover:bg-red-200 text-red-800 dark:text-red-300 font-semibold py-3 px-3 rounded-2xl transition-all text-xs"
+                      className="bg-white dark:bg-neutral-800 hover:bg-rose-50 dark:hover:bg-rose-900/30 text-rose-600 dark:text-rose-400 border border-neutral-200 dark:border-neutral-600 font-semibold py-2.5 px-3 rounded-xl transition-colors text-xs"
                       title={t("housekeepingReportMaintenance")}
                     >
                       {t("housekeepingReportDamage")}
@@ -741,58 +760,64 @@ export default function HousekeepingDashboardHub() {
 
       {/* WORKFLOW 4: AVAILABLE AUDIT FLOW */}
       {activeWorkflow === "AVAILABLE_FLOW" && (
-        <div className="bg-white dark:bg-neutral-800 rounded-3xl p-6 md:p-8 shadow-sm border border-neutral-100 dark:border-neutral-700 space-y-6">
-          <div className="border-b border-neutral-100 dark:border-neutral-700 pb-4">
-            <h2 className="text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-              🟢 {t("housekeepingAvailableSectionTitle")}
+        <div className="bg-white dark:bg-neutral-800 rounded-3xl p-4 sm:p-6 md:p-8 shadow-sm border border-neutral-200 dark:border-neutral-700 space-y-6">
+          <div className="border-b border-neutral-200/70 dark:border-neutral-700 pb-4">
+            <h2 className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2.5">
+              <CheckCheck className="w-5 h-5 text-secondary-6000 dark:text-secondary-400 shrink-0" />
+              <span>{t("housekeepingAvailableSectionTitle")}</span>
             </h2>
-            <p className="text-xs text-neutral-500 mt-1">
+            <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
               {t("housekeepingAvailableSectionDesc")}
             </p>
           </div>
 
           {availableRooms.length === 0 ? (
-            <div className="p-12 text-center text-neutral-500 bg-neutral-50 dark:bg-neutral-900/50 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-700">
+            <div className="p-10 sm:p-12 text-center text-neutral-500 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-900/50 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-700 text-sm">
               {t("housekeepingNoAvailableRooms")}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
               {availableRooms.map((room) => (
-                <div key={room.id} className="bg-emerald-50/60 dark:bg-emerald-950/20 border-2 border-emerald-300 dark:border-emerald-800/60 p-6 rounded-3xl flex flex-col justify-between space-y-4 shadow-sm">
-                  <div className="flex items-start justify-between">
+                <div key={room.id} className="bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200 dark:border-neutral-700/80 p-4 sm:p-6 rounded-2xl sm:rounded-3xl flex flex-col justify-between space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <span className="bg-emerald-600 text-white font-extrabold px-3.5 py-1.5 rounded-2xl text-base shadow">
+                      <span className="inline-flex items-center bg-primary-50 dark:bg-primary-900/40 text-primary-700 dark:text-primary-200 border border-primary-100 dark:border-primary-700/50 font-bold px-3 py-1 rounded-full text-xs sm:text-sm">
                         {t("bookingsRoomNumber", { number: room.room_number })}
                       </span>
-                      <h4 className="text-base font-bold text-neutral-900 dark:text-white mt-2">
+                      <h4 className="text-base font-bold text-neutral-900 dark:text-white mt-2.5">
                         {room.room_type?.name || "Deluxe Ocean"} — {t("adminRoomsFloorValue", { floor: room.floor })}
                       </h4>
                     </div>
-                    <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-200 dark:bg-emerald-900/60 px-2.5 py-1 rounded-full uppercase">
+                    <span className="text-[11px] font-bold text-secondary-700 dark:text-secondary-200 bg-secondary-50 dark:bg-secondary-900/40 border border-secondary-200 dark:border-secondary-700/60 px-2.5 py-1 rounded-full">
                       {t("adminRoomsStatusAvailable")}
                     </span>
                   </div>
 
-                  <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                    <div>⏱️ {t("housekeepingLastInspection")}: {room.last_cleaned || t("housekeepingThisMorning")}</div>
-                    {room.notes && <div className="mt-1 text-emerald-800 dark:text-emerald-300 font-medium">✓ {room.notes}</div>}
+                  <div className="text-xs text-neutral-500 dark:text-neutral-400 space-y-1">
+                    <div className="flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                      <span>{t("housekeepingLastInspection")}: {room.last_cleaned || t("housekeepingThisMorning")}</span>
+                    </div>
+                    {room.notes && <div className="text-secondary-700 dark:text-secondary-300 font-medium">✓ {room.notes}</div>}
                   </div>
 
                   {user?.role === "HOUSEKEEPING" ? (
-                    <div className="text-[11px] text-neutral-550 italic text-center w-full py-2 bg-emerald-100/40 dark:bg-emerald-950/20 rounded-xl border border-emerald-200/30">
+                    <div className="text-[11px] text-neutral-500 dark:text-neutral-400 italic text-center w-full py-2 px-3 bg-white dark:bg-neutral-800 rounded-xl border border-neutral-200/80 dark:border-neutral-700">
                       {t("housekeepingAvailablePermission")}
                     </div>
                   ) : (
-                    <div className="pt-2 border-t border-emerald-200 dark:border-emerald-800/40 flex justify-between gap-2 w-full">
+                    <div className="pt-3 border-t border-neutral-200/70 dark:border-neutral-700/80 flex flex-wrap justify-between gap-2 w-full">
                       <button
-                        onClick={() => changeStatus(room.id, "DIRTY", "Yêu cầu dọn lại trước khi đón khách đoàn")}
-                        className="text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 py-2 px-3 rounded-xl transition-all"
+                        type="button"
+                        onClick={() => changeStatus(room.id, "DIRTY", t("hkActionRecleanNote"))}
+                        className="text-xs font-semibold text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-900/30 hover:bg-amber-100 dark:hover:bg-amber-900/50 border border-amber-200 dark:border-amber-700/50 py-2 px-3 rounded-xl transition-colors"
                       >
                         {t("housekeepingCleanAgain")}
                       </button>
                       <button
-                        onClick={() => changeStatus(room.id, "MAINTENANCE", "Phát hiện lỗi kỹ thuật đột xuất")}
-                        className="text-xs font-semibold text-red-700 dark:text-red-400 bg-red-100 dark:bg-red-900/30 hover:bg-red-200 py-2 px-3 rounded-xl transition-all"
+                        type="button"
+                        onClick={() => changeStatus(room.id, "MAINTENANCE", t("hkActionTechFaultNote"))}
+                        className="text-xs font-semibold text-rose-700 dark:text-rose-200 bg-rose-50 dark:bg-rose-900/30 hover:bg-rose-100 dark:hover:bg-rose-900/50 border border-rose-200 dark:border-rose-700/50 py-2 px-3 rounded-xl transition-colors"
                       >
                         {t("housekeepingLockMaintenance")}
                       </button>
@@ -807,13 +832,13 @@ export default function HousekeepingDashboardHub() {
 
       {/* WORKFLOW 5: LAUNDRY SERVICES OPERATION FLOW */}
       {activeWorkflow === "LAUNDRY_FLOW" && (
-        <div className="bg-white dark:bg-neutral-800 rounded-3xl p-6 md:p-8 shadow-sm border border-neutral-100 dark:border-neutral-700 space-y-6">
-          <div className="border-b border-neutral-100 dark:border-neutral-700 pb-4">
-            <h2 className="text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-              <Shirt className="w-5 h-5 text-indigo-500" />
-              👕 {t("housekeepingLaundrySectionTitle")}
+        <div className="bg-white dark:bg-neutral-800 rounded-3xl p-4 sm:p-6 md:p-8 shadow-sm border border-neutral-200 dark:border-neutral-700 space-y-6">
+          <div className="border-b border-neutral-200/70 dark:border-neutral-700 pb-4">
+            <h2 className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2.5">
+              <Shirt className="w-5 h-5 text-primary-6000 dark:text-primary-400 shrink-0" />
+              <span>{t("housekeepingLaundrySectionTitle")}</span>
             </h2>
-            <p className="text-xs text-neutral-500 mt-1">
+            <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
               {t("housekeepingLaundrySectionDesc")}
             </p>
           </div>
@@ -821,7 +846,7 @@ export default function HousekeepingDashboardHub() {
           {laundryLoading ? (
             <div className="text-center py-10">
               <div className="w-6 h-6 border-2 border-primary-6000 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-              <p className="text-xs text-neutral-450">{t("laundryOrdersLoading")}</p>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">{t("laundryOrdersLoading")}</p>
             </div>
           ) : laundryOrders.length === 0 ? (
             <div className="p-12 text-center text-neutral-500 bg-neutral-50 dark:bg-neutral-900/50 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-700">
@@ -830,6 +855,7 @@ export default function HousekeepingDashboardHub() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {laundryOrders.map((order) => {
+                const isPending = order.status_text === "pending";
                 const isAssigned = order.status_text === "assigned";
                 const isWashing = order.status_text === "washing";
                 const isWashed = order.status_text === "washed";
@@ -841,62 +867,75 @@ export default function HousekeepingDashboardHub() {
                 let statusBadge = "";
                 let cardBorder = "";
 
-                if (isAssigned) {
+                if (isPending) {
+                  statusBadge = `⏳ ${t("laundryOrdersStatusPending", { defaultValue: "Pending approval" })}`;
+                  cardBorder = "border-neutral-200 dark:border-neutral-700/80 bg-neutral-50 dark:bg-neutral-900/60";
+                } else if (isAssigned) {
                   statusBadge = `⏳ ${t("housekeepingLaundryWaitingPickup")}`;
-                  cardBorder = "border-purple-300 dark:border-purple-800/50 bg-purple-50/20 dark:bg-purple-950/10";
+                  cardBorder = "border-neutral-200 dark:border-neutral-700/80 bg-neutral-50 dark:bg-neutral-900/60";
                 } else if (isWashing) {
                   statusBadge = `🌀 ${t("laundryOrdersStatusWashing")}`;
-                  cardBorder = "border-amber-300 dark:border-amber-800/50 bg-amber-50/20 dark:bg-amber-950/10";
+                  cardBorder = "border-neutral-200 dark:border-neutral-700/80 bg-neutral-50 dark:bg-neutral-900/60";
                 } else if (isWashed) {
                   statusBadge = `👕 ${t("housekeepingLaundryWashedWaitingGuest")}`;
-                  cardBorder = "border-indigo-300 dark:border-indigo-800/50 bg-indigo-50/20 dark:bg-indigo-950/10";
+                  cardBorder = "border-neutral-200 dark:border-neutral-700/80 bg-neutral-50 dark:bg-neutral-900/60";
                 } else if (isReadyToReceive) {
                   statusBadge = `⏳ ${t("laundryOrdersWaitingDeliveryApproval")}`;
-                  cardBorder = "border-orange-300 dark:border-orange-800/50 bg-orange-50/20 dark:bg-orange-950/10 animate-pulse";
+                  cardBorder = "border-primary-300 dark:border-primary-700/60 bg-primary-50/40 dark:bg-primary-900/15 animate-pulse";
                 } else if (isDelivering) {
                   statusBadge = `🚚 ${t("laundryOrdersStatusDelivering")}`;
-                  cardBorder = "border-blue-300 dark:border-blue-800/50 bg-blue-50/20 dark:bg-blue-950/10 animate-bounce";
+                  cardBorder = "border-neutral-200 dark:border-neutral-700/80 bg-neutral-50 dark:bg-neutral-900/60";
                 } else if (isDelivered) {
                   statusBadge = `✅ ${t("laundryOrdersStatusDelivered")}`;
-                  cardBorder = "border-emerald-300 dark:border-emerald-800/50 bg-emerald-50/20 dark:bg-emerald-950/10";
+                  cardBorder = "border-neutral-200 dark:border-neutral-700/80 bg-neutral-50 dark:bg-neutral-900/60";
                 } else {
                   statusBadge = `❌ ${t("carOrdersStatusRejected")}`;
-                  cardBorder = "border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/20";
+                  cardBorder = "border-neutral-200 dark:border-neutral-700/80 bg-neutral-50 dark:bg-neutral-900/60";
                 }
 
+                const roomLabel = order.booking?.room?.room_number || order.room_number || "—";
+                const guestName = order.booking?.user?.full_name || order.booking?.guest?.full_name || t("carOrdersAnonymous");
+                const serviceTypeLabel =
+                  order.service_type === "Wash & Fold"
+                    ? t("laundryOrdersWashFold")
+                    : order.service_type === "Dry Cleaning"
+                      ? t("laundryOrdersDryCleaning")
+                      : t("laundryOrdersPressingOnly");
+
                 return (
-                  <div key={order.id} className={`border-2 p-6 rounded-3xl flex flex-col justify-between space-y-4 shadow-sm transition-all ${cardBorder}`}>
-                    <div className="flex items-start justify-between">
+                  <div key={order.id} className={`border p-4 sm:p-6 rounded-2xl sm:rounded-3xl flex flex-col justify-between space-y-4 transition-colors ${cardBorder}`}>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <span className="bg-neutral-800 text-white dark:bg-neutral-900 font-extrabold px-3 py-1 rounded-2xl text-xs shadow">
-                          {t("bookingsRoomNumber", { number: order.room_number || "P-VIP" })}
+                        <span className="inline-flex items-center bg-primary-50 dark:bg-primary-900/40 text-primary-700 dark:text-primary-200 border border-primary-100 dark:border-primary-700/50 font-bold px-3 py-1 rounded-full text-xs">
+                          {t("bookingsRoomNumber", { number: roomLabel })}
                         </span>
-                        <h4 className="text-base font-bold text-neutral-900 dark:text-white mt-3">
+                        <h4 className="text-base font-bold text-neutral-900 dark:text-white mt-2.5">
                           {t("kitchenOrderCode")}: #{order.id.slice(0, 8).toUpperCase()}
                         </h4>
                       </div>
-                      <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 shadow-sm text-neutral-600 dark:text-neutral-300">
+                      <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200">
                         {statusBadge}
                       </span>
                     </div>
 
                     <div className="text-xs space-y-2">
+                      <div className="font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
+                        <User className="w-3.5 h-3.5 text-neutral-500" />
+                        <span>{t("carOrdersCustomer")}: <span className="font-bold text-neutral-900 dark:text-white">{guestName}</span></span>
+                      </div>
                       <div className="font-semibold text-neutral-700 dark:text-neutral-300">
-                        {t("laundryOrdersServiceType")}: <span className="text-indigo-600 dark:text-indigo-400 font-black">{order.service_type}</span>
+                        {t("laundryOrdersServiceType")}: <span className="text-indigo-600 dark:text-indigo-400 font-black">{serviceTypeLabel}</span>
                       </div>
                       
                       {/* Items */}
-                      <div className="bg-white/80 dark:bg-neutral-900/60 p-3 rounded-2xl border border-neutral-100 dark:border-neutral-850 space-y-1">
-                        <span className="text-[9px] text-neutral-400 font-bold uppercase block tracking-wider mb-1">{t("laundryOrdersClothingList")}:</span>
+                      <div className="bg-white/90 dark:bg-neutral-900/60 p-3 rounded-2xl border border-neutral-200/70 dark:border-neutral-700/80 space-y-1.5">
+                        <span className="text-[10px] text-neutral-500 dark:text-neutral-400 font-bold uppercase block tracking-wider mb-1">{t("laundryOrdersClothingList")}:</span>
                         {order.items?.map((it: any, i: number) => (
-                          <div key={i} className="flex justify-between items-center text-xs">
-                            <span className="font-semibold">{it.quantity}x {it.service?.name.replace("Laundry - ", "")}</span>
-                            <span className="text-neutral-500 font-mono text-[10px]">
+                          <div key={i} className="flex justify-between items-center gap-2 text-xs text-neutral-800 dark:text-neutral-200">
+                            <span className="font-semibold truncate">{it.quantity}x {it.service?.name.replace("Laundry - ", "")}</span>
+                            <span className="text-neutral-500 dark:text-neutral-400 font-mono text-[10px] shrink-0 tabular-nums">
                               ({t("laundryOrdersPricePerItem", {
-                                price: new Intl.NumberFormat(formattingLocale, {
-                                  style: "currency",
-                                  currency: "VND",
-                                }).format(it.unit_price),
+                                price: formatPrice(Number(it.unit_price || 0), "VND"),
                               })})
                             </span>
                           </div>
@@ -904,56 +943,119 @@ export default function HousekeepingDashboardHub() {
                       </div>
 
                       {order.customer_notes && (
-                        <div className="p-3 bg-amber-500/10 rounded-2xl text-[11px] italic text-neutral-750 dark:text-neutral-300 border border-amber-500/20">
+                        <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-2xl text-[11px] italic text-neutral-700 dark:text-neutral-200 border border-amber-200/70 dark:border-amber-700/50">
                           <strong>{t("laundryOrdersCustomerNotes")}:</strong> {order.customer_notes}
                         </div>
                       )}
                       
-                      <div className="flex justify-between text-[11px] text-neutral-400 pt-2 border-t border-neutral-100 dark:border-neutral-850">
+                      <div className="flex flex-wrap justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400 pt-2 border-t border-neutral-200/70 dark:border-neutral-700/80">
                         <span>{t("laundryOrdersOrderedAt")}: {new Date(order.created_at).toLocaleTimeString(formattingLocale)} - {new Date(order.created_at).toLocaleDateString(formattingLocale)}</span>
-                        <span className="font-bold text-red-600 dark:text-red-400">{t("bookingDetailGrandTotal")}: {new Intl.NumberFormat(toFormattingLocale(isAppLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : DEFAULT_LANGUAGE), { style: "currency", currency: "VND" }).format(order.total_amount || 0)}</span>
+                        <span className="font-bold text-rose-600 dark:text-rose-400 tabular-nums">{t("bookingDetailGrandTotal")}: {formatPrice(Number(order.total_amount || 0), "VND")}</span>
                       </div>
                     </div>
 
                     {/* Actions */}
-                    <div className="flex items-center gap-3 pt-2">
-                      {isAssigned && (
-                        <button
-                          onClick={() => handleUpdateLaundryStatus(order.id, "PENDING", "washing")}
-                          className="flex-1 bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/20 dark:text-red-400 border border-red-200 dark:border-red-900/50 font-bold py-2.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
-                        >
-                          🌀 {t("laundryOrdersStartWashing")}
-                        </button>
-                      )}
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-2">
+                      {user?.role === "HOUSEKEEPING" ? (
+                        <>
+                          {isPending && (
+                            <div className="text-[10px] text-neutral-500 italic text-center w-full py-2 bg-neutral-100 dark:bg-neutral-800 rounded-xl">
+                              ⏳ {t("laundryOrdersWaitingApproval")}
+                            </div>
+                          )}
 
-                      {isWashing && (
-                        <button
-                          onClick={() => handleUpdateLaundryStatus(order.id, "PENDING", "washed")}
-                          className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl transition-all shadow flex items-center justify-center gap-2 text-xs"
-                        >
-                          👕 {t("laundryOrdersMarkWashed")}
-                        </button>
-                      )}
+                          {isAssigned && (
+                            <button
+                              onClick={() => handleUpdateLaundryStatus(order.id, "IN_PROGRESS", "washing")}
+                              className="flex-1 bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/20 dark:text-red-400 border border-red-200 dark:border-red-900/50 font-bold py-2.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-xs"
+                            >
+                              🌀 {t("laundryOrdersStartWashing")}
+                            </button>
+                          )}
 
-                      {isReadyToReceive && (
-                        <div className="text-[10px] text-neutral-500 italic text-center w-full py-2 bg-neutral-100 dark:bg-neutral-800 rounded-xl">
-                          ⏳ {t("laundryOrdersWaitingDeliveryApproval")}
-                        </div>
-                      )}
+                          {isWashing && (
+                            <button
+                              onClick={() => handleUpdateLaundryStatus(order.id, "IN_PROGRESS", "washed")}
+                              className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl transition-all shadow flex items-center justify-center gap-2 text-xs"
+                            >
+                              👕 {t("laundryOrdersMarkWashed")}
+                            </button>
+                          )}
 
-                      {isDelivering && (
-                        <button
-                          onClick={() => handleUpdateLaundryStatus(order.id, "COMPLETED", "delivered")}
-                          className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl transition-all shadow flex items-center justify-center gap-2 text-xs animate-bounce"
-                        >
-                          <Truck className="w-4 h-4" /> {t("laundryOrdersMarkDelivered")}
-                        </button>
-                      )}
+                          {isReadyToReceive && (
+                            <div className="text-[10px] text-neutral-500 italic text-center w-full py-2 bg-neutral-100 dark:bg-neutral-800 rounded-xl">
+                              ⏳ {t("laundryOrdersWaitingDeliveryApproval")}
+                            </div>
+                          )}
 
-                      {isWashed && (
-                        <div className="text-[10px] text-neutral-500 italic text-center w-full py-2 bg-neutral-100 dark:bg-neutral-800 rounded-xl">
-                          ⏳ {t("laundryOrdersWaitingCustomerReady")}
-                        </div>
+                          {isDelivering && (
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateLaundryStatus(order.id, "COMPLETED", "delivered")}
+                              className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl transition-colors shadow flex items-center justify-center gap-2 text-xs"
+                            >
+                              <Truck className="w-4 h-4" /> {t("laundryOrdersMarkDelivered")}
+                            </button>
+                          )}
+
+                          {isWashed && (
+                            <div className="text-[10px] text-neutral-500 italic text-center w-full py-2 bg-neutral-100 dark:bg-neutral-800 rounded-xl">
+                              ⏳ {t("laundryOrdersWaitingCustomerReady")}
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          {isPending && (
+                            <>
+                              <button
+                                onClick={() => handleUpdateLaundryStatus(order.id, "CANCELLED", "rejected")}
+                                className="px-4 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-red-600 dark:text-red-400 font-extrabold text-xs transition-colors flex items-center gap-1"
+                              >
+                                <X className="w-3.5 h-3.5" /> {t("carOrdersReject")}
+                              </button>
+                              <button
+                                onClick={() => handleUpdateLaundryStatus(order.id, "IN_PROGRESS", "assigned")}
+                                className="flex-1 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-1.5"
+                              >
+                                <Check className="w-4 h-4" /> {t("laundryOrdersApproveAndAssign")}
+                              </button>
+                            </>
+                          )}
+
+                          {isAssigned && (
+                            <div className="text-[10px] text-neutral-500 italic text-center w-full py-2 bg-neutral-100 dark:bg-neutral-800 rounded-xl flex items-center justify-center gap-1.5">
+                              <Clock className="w-3.5 h-3.5 text-purple-500 animate-spin" /> {t("laundryOrdersAssignedWaitingPickup", { room: roomLabel })}
+                            </div>
+                          )}
+
+                          {isWashing && (
+                            <div className="text-[10px] text-amber-600 dark:text-amber-400 font-bold text-center w-full py-2 bg-amber-50 dark:bg-amber-950/20 rounded-xl flex items-center justify-center gap-1.5">
+                              <Clock className="w-3.5 h-3.5 text-amber-500 animate-spin" /> {t("laundryOrdersHousekeepingWashing")}
+                            </div>
+                          )}
+
+                          {isWashed && (
+                            <div className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold text-center w-full py-2 bg-indigo-50 dark:bg-indigo-950/20 rounded-xl flex items-center justify-center gap-1.5">
+                              <Truck className="w-3.5 h-3.5 text-indigo-500" /> {t("laundryOrdersWaitingCustomerReady")}
+                            </div>
+                          )}
+
+                          {isReadyToReceive && (
+                            <button
+                              onClick={() => handleUpdateLaundryStatus(order.id, "IN_PROGRESS", "delivering")}
+                              className="flex-1 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-1.5"
+                            >
+                              <Check className="w-4 h-4" /> {t("laundryOrdersApproveDelivery")}
+                            </button>
+                          )}
+
+                          {isDelivering && (
+                            <div className="text-[10px] text-blue-600 dark:text-blue-400 font-bold text-center w-full py-2 bg-blue-50 dark:bg-blue-950/20 rounded-xl animate-pulse">
+                              🚚 {t("laundryOrdersReturningItems")}
+                            </div>
+                          )}
+                        </>
                       )}
 
                       {isDelivered && (

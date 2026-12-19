@@ -2,45 +2,29 @@
 
 import React, { Fragment, useState, useEffect, FC } from "react";
 import { Dialog, Popover, Transition } from "@headlessui/react";
-import NcInputNumber from "@/components/NcInputNumber";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import ButtonThird from "@/shared/ButtonThird";
 import ButtonClose from "@/shared/ButtonClose";
 import Checkbox from "@/shared/Checkbox";
-import convertNumbThousand from "@/utils/convertNumbThousand";
 import Slider from "rc-slider";
+import { useTranslation } from "react-i18next";
+import { useCurrency } from "@/hooks/useCurrency";
+import {
+  convertDisplayRangeToUsd,
+  convertUsdRangeToDisplay,
+  formatDisplayAmount,
+  getCurrencySliderConfig,
+  getCurrencySymbol,
+} from "@/lib/currency-range";
 
-// DEMO DATA
 const typeOfCar = [
-  { name: "Small", description: "Economy and compact" },
-  { name: "Medium", description: "Mid-size vehicles" },
-  { name: "Large", description: "Full-size vehicles" },
-  { name: "SUV", description: "Sport utility vehicles" },
-  { name: "Van", description: "Passenger vans" },
-  { name: "Luxury", description: "Premium and luxury" },
-  { name: "Motorbike", description: "Scooters and motorcycles" },
-];
-
-const carSpecifications = [
-  { name: "With air conditioning" },
-  { name: "Automatic transmission" },
-  { name: "Manual transmission" },
-  { name: "2 doors" },
-  { name: "4+ doors" },
-];
-
-//
-const mileage = [{ name: "Unlimited" }, { name: "Limited" }];
-const supplier = [
-  { name: "Alamo" },
-  { name: "Avis" },
-  { name: "Budget" },
-  { name: "Dollar" },
-];
-const insurance = [
-  { name: "No insurance" },
-  { name: "Zero excess " },
-  { name: "Inclusive" },
+  { name: "Small", labelKey: "listingCarTypeSmall", descKey: "listingCarTypeSmallDesc" },
+  { name: "Medium", labelKey: "listingCarTypeMedium", descKey: "listingCarTypeMediumDesc" },
+  { name: "Large", labelKey: "listingCarTypeLarge", descKey: "listingCarTypeLargeDesc" },
+  { name: "SUV", labelKey: "listingCarTypeSUV", descKey: "listingCarTypeSUVDesc" },
+  { name: "Van", labelKey: "listingCarTypeVan", descKey: "listingCarTypeVanDesc" },
+  { name: "Luxury", labelKey: "listingCarTypeLuxury", descKey: "listingCarTypeLuxuryDesc" },
+  { name: "Motorbike", labelKey: "listingCarTypeMotorbike", descKey: "listingCarTypeMotorbikeDesc" },
 ];
 
 export interface TabFiltersProps {
@@ -48,6 +32,7 @@ export interface TabFiltersProps {
   setRangePrices: (prices: number[]) => void;
   typeOfCarSelected: string[];
   setTypeOfCarSelected: (types: string[]) => void;
+  maxUsd?: number;
 }
 
 const TabFilters: FC<TabFiltersProps> = ({
@@ -55,31 +40,47 @@ const TabFilters: FC<TabFiltersProps> = ({
   setRangePrices,
   typeOfCarSelected,
   setTypeOfCarSelected,
+  maxUsd = 100,
 }) => {
-  const [isOpenMoreFilter, setisOpenMoreFilter] = useState(false);
+  const { t } = useTranslation();
+  const { currency, EXCHANGE_RATE } = useCurrency();
+  const sliderConfig = getCurrencySliderConfig(
+    { minUsd: 0, maxUsd, stepUsd: 1, stepVnd: 25000 },
+    currency,
+    EXCHANGE_RATE
+  );
+  const symbol = getCurrencySymbol(currency);
+
   const [isOpenMoreFilterMobile, setisOpenMoreFilterMobile] = useState(false);
-  const [localRangePrices, setLocalRangePrices] = useState<number[]>(rangePrices);
+  const [localDisplayRange, setLocalDisplayRange] = useState<[number, number]>(() =>
+    convertUsdRangeToDisplay(rangePrices, currency, EXCHANGE_RATE, sliderConfig)
+  );
   const [localTypeOfCar, setLocalTypeOfCar] = useState<string[]>(typeOfCarSelected);
-  const [isOnSale, setIsOnSale] = useState(true);
 
   useEffect(() => {
-    setLocalRangePrices(rangePrices);
-  }, [rangePrices]);
+    setLocalDisplayRange(
+      convertUsdRangeToDisplay(rangePrices, currency, EXCHANGE_RATE, sliderConfig)
+    );
+  }, [rangePrices, currency, EXCHANGE_RATE, sliderConfig.max, sliderConfig.step]);
 
   useEffect(() => {
     setLocalTypeOfCar(typeOfCarSelected);
   }, [typeOfCarSelected]);
 
-  //
-  const closeModalMoreFilter = () => setisOpenMoreFilter(false);
-  const openModalMoreFilter = () => setisOpenMoreFilter(true);
-  //
   const closeModalMoreFilterMobile = () => setisOpenMoreFilterMobile(false);
   const openModalMoreFilterMobile = () => setisOpenMoreFilterMobile(true);
 
-  const renderXClear = () => {
+  const renderXClear = (onClick?: (e: React.MouseEvent) => void) => {
     return (
-      <span className="w-4 h-4 rounded-full bg-primary-500 text-white flex items-center justify-center ml-3 cursor-pointer">
+      <span
+        onClick={(e) => {
+          if (onClick) {
+            e.stopPropagation();
+            onClick(e);
+          }
+        }}
+        className="w-4 h-4 rounded-full bg-primary-500 text-white flex items-center justify-center ml-3 cursor-pointer"
+      >
         <svg
           xmlns="http://www.w3.org/2000/svg"
           className="h-3 w-3"
@@ -99,17 +100,19 @@ const TabFilters: FC<TabFiltersProps> = ({
   const renderTabsTypeOfCars = () => {
     return (
       <Popover className="relative">
-        {({ open, close }) => (
+        {({ close }) => (
           <>
             <Popover.Button
               className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border border-neutral-300 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-6000 focus:outline-none ${
-                typeOfCarSelected.length > 0 ? "border-primary-500 bg-primary-50 text-primary-700" : ""
+                typeOfCarSelected.length > 0
+                  ? "border-primary-500 bg-primary-50 text-primary-700"
+                  : ""
               }`}
             >
               <span>
                 {typeOfCarSelected.length > 0
-                  ? `Car type (${typeOfCarSelected.length})`
-                  : "Car type"}
+                  ? `${t("listingCarTypeFilter")} (${typeOfCarSelected.length})`
+                  : t("listingCarTypeFilter")}
               </span>
               <i className="las la-angle-down ml-2"></i>
             </Popover.Button>
@@ -126,17 +129,19 @@ const TabFilters: FC<TabFiltersProps> = ({
                 <div className="overflow-hidden rounded-2xl shadow-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700">
                   <div className="relative flex flex-col px-5 py-6 space-y-5">
                     {typeOfCar.map((item) => (
-                      <div key={item.name} className="">
+                      <div key={item.name}>
                         <Checkbox
                           name={item.name}
-                          label={item.name}
-                          subLabel={item.description}
+                          label={t(item.labelKey)}
+                          subLabel={t(item.descKey)}
                           defaultChecked={localTypeOfCar.includes(item.name)}
                           onChange={(checked) => {
                             if (checked) {
                               setLocalTypeOfCar([...localTypeOfCar, item.name]);
                             } else {
-                              setLocalTypeOfCar(localTypeOfCar.filter((t) => t !== item.name));
+                              setLocalTypeOfCar(
+                                localTypeOfCar.filter((val) => val !== item.name)
+                              );
                             }
                           }}
                         />
@@ -152,7 +157,7 @@ const TabFilters: FC<TabFiltersProps> = ({
                       }}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Clear
+                      {t("listingClear")}
                     </ButtonThird>
                     <ButtonPrimary
                       onClick={() => {
@@ -161,7 +166,7 @@ const TabFilters: FC<TabFiltersProps> = ({
                       }}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Apply
+                      {t("listingApply")}
                     </ButtonPrimary>
                   </div>
                 </div>
@@ -173,11 +178,111 @@ const TabFilters: FC<TabFiltersProps> = ({
     );
   };
 
-  const renderTabsPriceRage = () => {
-    const isPriceActive = rangePrices[0] !== 0 || rangePrices[1] !== 1000;
+  const renderPriceSliderBlock = (inputPrefix: string) => (
+    <div className="relative flex flex-col space-y-6">
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <span className="font-medium">{t("listingPricePerDay")}</span>
+          <span className="text-xs font-semibold text-primary-6000 dark:text-primary-400">
+            {formatDisplayAmount(localDisplayRange[0], currency)} –{" "}
+            {formatDisplayAmount(localDisplayRange[1], currency)}
+          </span>
+        </div>
+        <Slider
+          range
+          className="text-red-400"
+          min={sliderConfig.min}
+          max={sliderConfig.max}
+          step={sliderConfig.step}
+          value={localDisplayRange}
+          allowCross={false}
+          onChange={(e) => setLocalDisplayRange(e as [number, number])}
+        />
+      </div>
+
+      <div className="flex justify-between space-x-5">
+        <div className="flex-1">
+          <label
+            htmlFor={`${inputPrefix}-minPrice`}
+            className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+          >
+            {t("listingMinPrice")}
+          </label>
+          <div className="mt-1 relative rounded-md">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <span className="text-neutral-500 sm:text-sm">{symbol}</span>
+            </div>
+            <input
+              type="number"
+              min={sliderConfig.min}
+              max={sliderConfig.max}
+              step={sliderConfig.step}
+              name="minPrice"
+              id={`${inputPrefix}-minPrice`}
+              className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-3 sm:text-sm border-neutral-200 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 rounded-full text-neutral-900"
+              value={localDisplayRange[0]}
+              onChange={(e) => {
+                const parsed = parseFloat(e.target.value);
+                const minVal = Number.isNaN(parsed)
+                  ? sliderConfig.min
+                  : Math.max(sliderConfig.min, Math.min(sliderConfig.max, parsed));
+                setLocalDisplayRange([
+                  Math.min(minVal, localDisplayRange[1]),
+                  localDisplayRange[1],
+                ]);
+              }}
+            />
+          </div>
+        </div>
+        <div className="flex-1">
+          <label
+            htmlFor={`${inputPrefix}-maxPrice`}
+            className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
+          >
+            {t("listingMaxPrice")}
+          </label>
+          <div className="mt-1 relative rounded-md">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <span className="text-neutral-500 sm:text-sm">{symbol}</span>
+            </div>
+            <input
+              type="number"
+              min={sliderConfig.min}
+              max={sliderConfig.max}
+              step={sliderConfig.step}
+              name="maxPrice"
+              id={`${inputPrefix}-maxPrice`}
+              className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-3 sm:text-sm border-neutral-200 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 rounded-full text-neutral-900"
+              value={localDisplayRange[1]}
+              onChange={(e) => {
+                const parsed = parseFloat(e.target.value);
+                const maxVal = Number.isNaN(parsed)
+                  ? sliderConfig.max
+                  : Math.max(sliderConfig.min, Math.min(sliderConfig.max, parsed));
+                setLocalDisplayRange([
+                  localDisplayRange[0],
+                  Math.max(maxVal, localDisplayRange[0]),
+                ]);
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderTabsPriceRange = () => {
+    const isPriceActive = rangePrices.length === 2;
+    const activeDisplay = convertUsdRangeToDisplay(
+      rangePrices,
+      currency,
+      EXCHANGE_RATE,
+      sliderConfig
+    );
+
     return (
       <Popover className="relative">
-        {({ open, close }) => (
+        {({ close }) => (
           <>
             <Popover.Button
               className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border focus:outline-none ${
@@ -187,21 +292,15 @@ const TabFilters: FC<TabFiltersProps> = ({
               }`}
             >
               <span>
-                {`$${convertNumbThousand(
-                  rangePrices[0]
-                )} - $${convertNumbThousand(rangePrices[1])}`}
+                {isPriceActive
+                  ? `${formatDisplayAmount(activeDisplay[0], currency)} – ${formatDisplayAmount(activeDisplay[1], currency)}`
+                  : t("listingPriceRangeLabel")}
               </span>
-              {isPriceActive && (
-                <span
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setRangePrices([0, 1000]);
-                    setLocalRangePrices([0, 1000]);
-                  }}
-                >
-                  {renderXClear()}
-                </span>
-              )}
+              {isPriceActive &&
+                renderXClear(() => {
+                  setRangePrices([]);
+                  setLocalDisplayRange([sliderConfig.min, sliderConfig.max]);
+                })}
             </Popover.Button>
             <Transition
               as={Fragment}
@@ -212,154 +311,36 @@ const TabFilters: FC<TabFiltersProps> = ({
               leaveFrom="opacity-100 translate-y-0"
               leaveTo="opacity-0 translate-y-1"
             >
-              <Popover.Panel className="absolute z-10 w-screen max-w-sm px-4 mt-3 left-0 sm:px-0 ">
+              <Popover.Panel className="absolute z-10 w-screen max-w-sm px-4 mt-3 left-0 sm:px-0">
                 <div className="overflow-hidden rounded-2xl shadow-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700">
-                  <div className="relative flex flex-col px-5 py-6 space-y-8">
-                    <div className="space-y-5">
-                      <span className="font-medium">Price per day</span>
-                      <Slider
-                        range
-                        className="text-red-400"
-                        min={0}
-                        max={2000}
-                        value={localRangePrices}
-                        allowCross={false}
-                        onChange={(e) => setLocalRangePrices(e as number[])}
-                      />
-                    </div>
-
-                    <div className="flex justify-between space-x-5">
-                      <div>
-                        <label
-                          htmlFor="minPrice"
-                          className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
-                        >
-                          Min price
-                        </label>
-                        <div className="mt-1 relative rounded-md">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <span className="text-neutral-500 sm:text-sm">
-                              $
-                            </span>
-                          </div>
-                          <input
-                            type="text"
-                            name="minPrice"
-                            disabled
-                            id="minPrice"
-                            className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-3 sm:text-sm border-neutral-200 rounded-full text-neutral-900"
-                            value={localRangePrices[0]}
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="maxPrice"
-                          className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
-                        >
-                          Max price
-                        </label>
-                        <div className="mt-1 relative rounded-md">
-                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <span className="text-neutral-500 sm:text-sm">
-                              $
-                            </span>
-                          </div>
-                          <input
-                            type="text"
-                            disabled
-                            name="maxPrice"
-                            id="maxPrice"
-                            className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-3 sm:text-sm border-neutral-200 rounded-full text-neutral-900"
-                            value={localRangePrices[1]}
-                          />
-                        </div>
-                      </div>
-                    </div>
+                  <div className="px-5 py-6">
+                    {renderPriceSliderBlock("car-desktop")}
                   </div>
                   <div className="p-5 bg-neutral-50 dark:bg-neutral-900 dark:border-t dark:border-neutral-800 flex items-center justify-between">
                     <ButtonThird
                       onClick={() => {
-                        setLocalRangePrices([0, 1000]);
-                        setRangePrices([0, 1000]);
+                        setLocalDisplayRange([sliderConfig.min, sliderConfig.max]);
+                        setRangePrices([]);
                         close();
                       }}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Clear
+                      {t("listingClear")}
                     </ButtonThird>
                     <ButtonPrimary
                       onClick={() => {
-                        setRangePrices(localRangePrices);
+                        setRangePrices(
+                          convertDisplayRangeToUsd(
+                            localDisplayRange,
+                            currency,
+                            EXCHANGE_RATE
+                          )
+                        );
                         close();
                       }}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Apply
-                    </ButtonPrimary>
-                  </div>
-                </div>
-              </Popover.Panel>
-            </Transition>
-          </>
-        )}
-      </Popover>
-    );
-  };
-
-  const renderTabOnSale = () => {
-    return (
-      <div
-        className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border focus:outline-none cursor-pointer transition-all ${
-          isOnSale
-            ? "border-primary-500 bg-primary-50 text-primary-700"
-            : "border-neutral-300 dark:border-neutral-700"
-        }`}
-        onClick={() => setIsOnSale(!isOnSale)}
-      >
-        <span>On sale</span>
-        {isOnSale && renderXClear()}
-      </div>
-    );
-  };
-
-  const renderTabsGuestsAndBags = () => {
-    return (
-      <Popover className="relative">
-        {({ open, close }) => (
-          <>
-            <Popover.Button
-              className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border border-neutral-300 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-6000 focus:outline-none ${
-                open ? "!border-primary-500 " : ""
-              }`}
-            >
-              <span>Guests & Bags</span>
-              <i className="las la-angle-down ml-2"></i>
-            </Popover.Button>
-            <Transition
-              as={Fragment}
-              enter="transition ease-out duration-200"
-              enterFrom="opacity-0 translate-y-1"
-              enterTo="opacity-100 translate-y-0"
-              leave="transition ease-in duration-150"
-              leaveFrom="opacity-100 translate-y-0"
-              leaveTo="opacity-0 translate-y-1"
-            >
-              <Popover.Panel className="absolute z-10 w-screen max-w-sm px-4 mt-3 left-0 sm:px-0 lg:max-w-md">
-                <div className="overflow-hidden rounded-2xl shadow-xl bg-white dark:bg-neutral-900   border border-neutral-200 dark:border-neutral-700">
-                  <div className="relative flex flex-col px-5 py-6 space-y-5">
-                    <NcInputNumber label="Passengers" max={40} />
-                    <NcInputNumber label="Bags" max={40} />
-                  </div>
-                  <div className="p-5 bg-neutral-50 dark:bg-neutral-900 dark:border-t dark:border-neutral-800 flex items-center justify-between">
-                    <ButtonThird onClick={close} sizeClass="px-4 py-2 sm:px-5">
-                      Clear
-                    </ButtonThird>
-                    <ButtonPrimary
-                      onClick={close}
-                      sizeClass="px-4 py-2 sm:px-5"
-                    >
-                      Apply
+                      {t("listingApply")}
                     </ButtonPrimary>
                   </div>
                 </div>
@@ -374,7 +355,8 @@ const TabFilters: FC<TabFiltersProps> = ({
   const renderMoreFilterItem = (
     data: {
       name: string;
-      description?: string;
+      labelKey?: string;
+      descKey?: string;
       defaultChecked?: boolean;
     }[],
     selectedValues?: string[],
@@ -389,10 +371,16 @@ const TabFilters: FC<TabFiltersProps> = ({
             <Checkbox
               key={item.name}
               name={item.name}
-              subLabel={item.description}
-              label={item.name}
-              defaultChecked={selectedValues ? selectedValues.includes(item.name) : !!item.defaultChecked}
-              onChange={(checked) => onChangeValue && onChangeValue(item.name, checked)}
+              subLabel={item.descKey ? t(item.descKey) : undefined}
+              label={item.labelKey ? t(item.labelKey) : item.name}
+              defaultChecked={
+                selectedValues
+                  ? selectedValues.includes(item.name)
+                  : !!item.defaultChecked
+              }
+              onChange={(checked) =>
+                onChangeValue && onChangeValue(item.name, checked)
+              }
             />
           ))}
         </div>
@@ -401,10 +389,16 @@ const TabFilters: FC<TabFiltersProps> = ({
             <Checkbox
               key={item.name}
               name={item.name}
-              subLabel={item.description}
-              label={item.name}
-              defaultChecked={selectedValues ? selectedValues.includes(item.name) : !!item.defaultChecked}
-              onChange={(checked) => onChangeValue && onChangeValue(item.name, checked)}
+              subLabel={item.descKey ? t(item.descKey) : undefined}
+              label={item.labelKey ? t(item.labelKey) : item.name}
+              defaultChecked={
+                selectedValues
+                  ? selectedValues.includes(item.name)
+                  : !!item.defaultChecked
+              }
+              onChange={(checked) =>
+                onChangeValue && onChangeValue(item.name, checked)
+              }
             />
           ))}
         </div>
@@ -412,18 +406,25 @@ const TabFilters: FC<TabFiltersProps> = ({
     );
   };
 
-  // Morefilter for mobile mode
+  const activeFilterCount =
+    (typeOfCarSelected.length > 0 ? 1 : 0) + (rangePrices.length === 2 ? 1 : 0);
+
   const renderTabMobileFilter = () => {
     return (
       <div>
         <div
-          className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border border-primary-500 bg-primary-50 text-primary-700 focus:outline-none cursor-pointer`}
+          className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border focus:outline-none cursor-pointer ${
+            activeFilterCount > 0
+              ? "border-primary-500 bg-primary-50 text-primary-700"
+              : "border-neutral-300 dark:border-neutral-700"
+          }`}
           onClick={openModalMoreFilterMobile}
         >
           <span>
-            <span className="hidden sm:inline">Car</span> filters (3)
+            {activeFilterCount > 0
+              ? `${t("listingCarFilters")} (${activeFilterCount})`
+              : t("listingCarFilters")}
           </span>
-          {renderXClear()}
         </div>
 
         <Transition appear show={isOpenMoreFilterMobile} as={Fragment}>
@@ -445,7 +446,6 @@ const TabFilters: FC<TabFiltersProps> = ({
                 <Dialog.Overlay className="fixed inset-0 bg-black bg-opacity-40 dark:bg-opacity-60" />
               </Transition.Child>
 
-              {/* This element is to trick the browser into centering the modal contents. */}
               <span
                 className="inline-block h-screen align-middle"
                 aria-hidden="true"
@@ -465,9 +465,9 @@ const TabFilters: FC<TabFiltersProps> = ({
                   <div className="relative flex-shrink-0 px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 text-center">
                     <Dialog.Title
                       as="h3"
-                      className="text-lg font-medium leading-6 text-gray-900"
+                      className="text-lg font-medium leading-6 text-gray-900 dark:text-white"
                     >
-                      Experiences filters
+                      {t("listingCarFilters")}
                     </Dialog.Title>
                     <span className="absolute left-3 top-3">
                       <ButtonClose onClick={closeModalMoreFilterMobile} />
@@ -476,132 +476,33 @@ const TabFilters: FC<TabFiltersProps> = ({
 
                   <div className="flex-grow overflow-y-auto">
                     <div className="px-4 sm:px-6 divide-y divide-neutral-200 dark:divide-neutral-800">
-                      {/* ------ */}
                       <div className="py-7">
-                        <h3 className="text-xl font-medium">Type of car</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(typeOfCar, localTypeOfCar, (name, checked) => {
-                            if (checked) {
-                              setLocalTypeOfCar([...localTypeOfCar, name]);
-                            } else {
-                              setLocalTypeOfCar(localTypeOfCar.filter((t) => t !== name));
+                        <h3 className="text-xl font-medium">
+                          {t("listingCarTypeFilter")}
+                        </h3>
+                        <div className="mt-6 relative">
+                          {renderMoreFilterItem(
+                            typeOfCar,
+                            localTypeOfCar,
+                            (name, checked) => {
+                              if (checked) {
+                                setLocalTypeOfCar([...localTypeOfCar, name]);
+                              } else {
+                                setLocalTypeOfCar(
+                                  localTypeOfCar.filter((val) => val !== name)
+                                );
+                              }
                             }
-                          })}
+                          )}
                         </div>
                       </div>
 
-                      {/* ------ */}
                       <div className="py-7">
                         <h3 className="text-xl font-medium">
-                          Car specifications
+                          {t("listingRangePrices")}
                         </h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(carSpecifications)}
-                        </div>
-                      </div>
-
-                      {/* --------- */}
-                      {/* ---- */}
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">Range Prices</h3>
-                        <div className="mt-6 relative ">
-                          <div className="relative flex flex-col space-y-8">
-                            <div className="space-y-5">
-                              <Slider
-                                range
-                                className="text-red-400"
-                                min={0}
-                                max={2000}
-                                value={localRangePrices}
-                                allowCross={false}
-                                onChange={(e) => setLocalRangePrices(e as number[])}
-                              />
-                            </div>
-
-                            <div className="flex justify-between space-x-5">
-                              <div>
-                                <label
-                                  htmlFor="minPrice"
-                                  className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
-                                >
-                                  Min price
-                                </label>
-                                <div className="mt-1 relative rounded-md">
-                                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <span className="text-neutral-500 sm:text-sm">
-                                      $
-                                    </span>
-                                  </div>
-                                  <input
-                                    type="text"
-                                    name="minPrice"
-                                    disabled
-                                    id="minPrice"
-                                    className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-3 sm:text-sm border-neutral-200 rounded-full text-neutral-900"
-                                    value={localRangePrices[0]}
-                                  />
-                                </div>
-                              </div>
-                              <div>
-                                <label
-                                  htmlFor="maxPrice"
-                                  className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
-                                >
-                                  Max price
-                                </label>
-                                <div className="mt-1 relative rounded-md">
-                                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <span className="text-neutral-500 sm:text-sm">
-                                      $
-                                    </span>
-                                  </div>
-                                  <input
-                                    type="text"
-                                    disabled
-                                    name="maxPrice"
-                                    id="maxPrice"
-                                    className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-7 pr-3 sm:text-sm border-neutral-200 rounded-full text-neutral-900"
-                                    value={localRangePrices[1]}
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* ------ */}
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">
-                          Passengers & Bags
-                        </h3>
-                        <div className="mt-6 relative flex-col px-5 py-6 space-y-5">
-                          <NcInputNumber label="Passengers" max={40} />
-                          <NcInputNumber label="Bags" max={40} />
-                        </div>
-                      </div>
-
-                      {/* ------ */}
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">Mileage</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(mileage)}
-                        </div>
-                      </div>
-
-                      {/* ------ */}
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">Supplier</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(supplier)}
-                        </div>
-                      </div>
-
-                      {/* ------ */}
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">Insurance</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(insurance)}
+                        <div className="mt-6 relative">
+                          {renderPriceSliderBlock("car-mobile")}
                         </div>
                       </div>
                     </div>
@@ -611,138 +512,30 @@ const TabFilters: FC<TabFiltersProps> = ({
                     <ButtonThird
                       onClick={() => {
                         setLocalTypeOfCar([]);
-                        setLocalRangePrices([0, 1000]);
+                        setLocalDisplayRange([sliderConfig.min, sliderConfig.max]);
                         setTypeOfCarSelected([]);
-                        setRangePrices([0, 1000]);
+                        setRangePrices([]);
                         closeModalMoreFilterMobile();
                       }}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Clear
+                      {t("listingClear")}
                     </ButtonThird>
                     <ButtonPrimary
                       onClick={() => {
                         setTypeOfCarSelected(localTypeOfCar);
-                        setRangePrices(localRangePrices);
+                        setRangePrices(
+                          convertDisplayRangeToUsd(
+                            localDisplayRange,
+                            currency,
+                            EXCHANGE_RATE
+                          )
+                        );
                         closeModalMoreFilterMobile();
                       }}
                       sizeClass="px-4 py-2 sm:px-5"
                     >
-                      Apply
-                    </ButtonPrimary>
-                  </div>
-                </div>
-              </Transition.Child>
-            </div>
-          </Dialog>
-        </Transition>
-      </div>
-    );
-  };
-
-  //
-  const renderTabMoreFilter = () => {
-    return (
-      <div>
-        <div
-          className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border border-primary-500 bg-primary-50 text-primary-700 focus:outline-none cursor-pointer`}
-          onClick={openModalMoreFilter}
-        >
-          <span>More filters</span>
-          {renderXClear()}
-        </div>
-
-        <Transition appear show={isOpenMoreFilter} as={Fragment}>
-          <Dialog
-            as="div"
-            className="fixed inset-0 z-50 overflow-y-auto"
-            onClose={closeModalMoreFilter}
-          >
-            <div className="min-h-screen text-center">
-              <Transition.Child
-                as={Fragment}
-                enter="ease-out duration-300"
-                enterFrom="opacity-0"
-                enterTo="opacity-100"
-                leave="ease-in duration-200"
-                leaveFrom="opacity-100"
-                leaveTo="opacity-0"
-              >
-                <Dialog.Overlay className="fixed inset-0 bg-black bg-opacity-40 dark:bg-opacity-60" />
-              </Transition.Child>
-
-              {/* This element is to trick the browser into centering the modal contents. */}
-              <span
-                className="inline-block h-screen align-middle"
-                aria-hidden="true"
-              >
-                &#8203;
-              </span>
-              <Transition.Child
-                className="inline-block py-8 px-2 h-screen w-full max-w-4xl"
-                enter="ease-out duration-300"
-                enterFrom="opacity-0 scale-95"
-                enterTo="opacity-100 scale-100"
-                leave="ease-in duration-200"
-                leaveFrom="opacity-100 scale-100"
-                leaveTo="opacity-0 scale-95"
-              >
-                <div className="inline-flex flex-col w-full max-w-4xl text-left align-middle transition-all transform overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 dark:border dark:border-neutral-700 dark:text-neutral-100 shadow-xl h-full">
-                  <div className="relative flex-shrink-0 px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 text-center">
-                    <Dialog.Title
-                      as="h3"
-                      className="text-lg font-medium leading-6 text-gray-900"
-                    >
-                      More filters
-                    </Dialog.Title>
-                    <span className="absolute left-3 top-3">
-                      <ButtonClose onClick={closeModalMoreFilter} />
-                    </span>
-                  </div>
-
-                  <div className="flex-grow overflow-y-auto">
-                    <div className="px-4 sm:px-6 divide-y divide-neutral-200 dark:divide-neutral-800">
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">
-                          Car specifications
-                        </h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(carSpecifications)}
-                        </div>
-                      </div>
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">Mileage</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(mileage)}
-                        </div>
-                      </div>
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">Supplier</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(supplier)}
-                        </div>
-                      </div>
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">Insurance</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(insurance)}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-6 flex-shrink-0 bg-neutral-50 dark:bg-neutral-900 dark:border-t dark:border-neutral-800 flex items-center justify-between">
-                    <ButtonThird
-                      onClick={closeModalMoreFilter}
-                      sizeClass="px-4 py-2 sm:px-5"
-                    >
-                      Clear
-                    </ButtonThird>
-                    <ButtonPrimary
-                      onClick={closeModalMoreFilter}
-                      sizeClass="px-4 py-2 sm:px-5"
-                    >
-                      Apply
+                      {t("listingApply")}
                     </ButtonPrimary>
                   </div>
                 </div>
@@ -755,16 +548,13 @@ const TabFilters: FC<TabFiltersProps> = ({
   };
 
   return (
-    <div className="flex lg:space-x-4">
-      <div className="hidden lg:flex space-x-4">
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="hidden lg:flex flex-wrap items-center gap-3">
         {renderTabsTypeOfCars()}
-        {renderTabsPriceRage()}
-        {renderTabsGuestsAndBags()}
-        {renderTabMoreFilter()}
+        {renderTabsPriceRange()}
       </div>
-      <div className="flex lg:hidden space-x-4">
+      <div className="flex lg:hidden items-center gap-3">
         {renderTabMobileFilter()}
-        {renderTabOnSale()}
       </div>
     </div>
   );

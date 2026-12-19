@@ -12,6 +12,7 @@ import { DEMO_AUTHORS } from "@/data/authors";
 import { DEMO_STAY_CATEGORIES } from "@/data/taxonomies";
 import { useTranslation } from "react-i18next";
 import { getRoomFeaturedImage, getRoomGalleryImages } from "@/lib/room-galleries";
+import { resolveCanonicalRoomPriceUsd } from "@/lib/listing-utils";
 
 export interface SectionGridFeaturePlacesProps {
   stayListings?: StayDataType[];
@@ -61,12 +62,34 @@ const SectionGridFeaturePlaces: FC<SectionGridFeaturePlacesProps> = ({
 
     const fetchHomeRooms = async () => {
       try {
-        const { data: dbData, error } = await supabaseBrowser
-          .from("hotel_rooms")
-          .select("*")
-          .order("created_at", { ascending: false });
+        const [{ data: dbData, error }, roomsRes] = await Promise.all([
+          supabaseBrowser
+            .from("hotel_rooms")
+            .select("*")
+            .order("created_at", { ascending: false }),
+          fetch("/api/rooms?all=true").catch(() => null),
+        ]);
 
         if (error) throw error;
+
+        const basePriceByListing = new Map<string, number>();
+        if (roomsRes && roomsRes.ok) {
+          const allRooms = await roomsRes.json();
+          if (Array.isArray(allRooms)) {
+            for (const r of allRooms) {
+              if (
+                r.hotel_room_id &&
+                !basePriceByListing.has(r.hotel_room_id) &&
+                Number(r.room_type?.base_price) > 0
+              ) {
+                basePriceByListing.set(
+                  r.hotel_room_id,
+                  Number(r.room_type.base_price)
+                );
+              }
+            }
+          }
+        }
 
         if (dbData && dbData.length > 0) {
           const mapped = dbData.map((h: any, index: number) => {
@@ -97,7 +120,10 @@ const SectionGridFeaturePlaces: FC<SectionGridFeaturePlacesProps> = ({
               city,
               reviewStart: h.rating,
               reviewCount: 28,
-              price: `$${(1.1 + ((h.id.split("").reduce((acc: number, ch: string) => acc + ch.charCodeAt(0), 0) % 19) * 0.1)).toFixed(2)}`,
+              price: `$${resolveCanonicalRoomPriceUsd(
+                basePriceByListing.get(h.id),
+                h.price_per_night
+              )}`,
               maxGuests: h.guests,
               bedrooms: h.beds,
               bathrooms: 3,

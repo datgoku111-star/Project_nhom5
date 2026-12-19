@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/auth-server";
 import { createNotification, NOTIFICATION_CONTENT } from "@/lib/notifications";
+import { appendCancelReason } from "@/lib/booking-meta";
 
 export async function PATCH(
   request: Request,
@@ -41,11 +42,8 @@ export async function PATCH(
       );
     }
 
-    // Update status to CANCELLED and append reason if provided
-    let newRequests = booking.special_requests || "";
-    if (reason) {
-      newRequests = newRequests ? `${newRequests}\n[CANCEL_REASON: ${reason}]` : `[CANCEL_REASON: ${reason}]`;
-    }
+    // Update status to CANCELLED and persist reason without corrupting JSON metadata
+    const newRequests = appendCancelReason(booking.special_requests, reason);
 
     const { data: updatedBooking, error: updateError } = await supabaseServer
       .from("bookings")

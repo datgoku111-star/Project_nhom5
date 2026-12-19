@@ -1,4 +1,7 @@
+"use client";
+
 import React, { FC } from "react";
+import { useTranslation } from "react-i18next";
 import TabFilters from "./TabFilters";
 import Heading2 from "@/shared/Heading2";
 import FlightCard, { FlightCardProps } from "@/components/FlightCard";
@@ -70,19 +73,21 @@ const DEMO_DATA: FlightCardProps["data"][] = [
 const SectionGridFilterCard: FC<SectionGridFilterCardProps> = ({
   className = "",
 }) => {
+  const { t } = useTranslation();
   return (
     <div
       className={`nc-SectionGridFilterCard ${className}`}
       data-nc-id="SectionGridFilterCard"
     >
       <Heading2
-        heading="Singapore - Tokyo"
+        heading={t("listingFlightsHeading")}
         subHeading={
           <span className="block text-neutral-500 dark:text-neutral-400 mt-3">
-            22 flights
+            {t("listingFlightsSummary")}
             <span className="mx-2">·</span>
-            round trip
-            <span className="mx-2">·</span>2 Guests
+            {t("listingRoundTripLabel")}
+            <span className="mx-2">·</span>
+            {t("listingArchiveGuestsSample")}
           </span>
         }
       />
@@ -95,7 +100,7 @@ const SectionGridFilterCard: FC<SectionGridFilterCardProps> = ({
         ))}
 
         <div className="flex mt-12 justify-center items-center">
-          <ButtonPrimary loading>Show more</ButtonPrimary>
+          <ButtonPrimary loading>{t("listingShowMore")}</ButtonPrimary>
         </div>
       </div>
     </div>

@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { resolveAppLanguage, toFormattingLocale } from "@/lib/locale";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -35,6 +37,10 @@ import type { RoomIncident } from "@/types/incident";
 import IncidentTimeline from "@/components/incidents/IncidentTimeline";
 
 export default function ReceptionistIncidentsPage() {
+  const { t, i18n } = useTranslation();
+  const formattingLocale = toFormattingLocale(
+    resolveAppLanguage(i18n.resolvedLanguage || i18n.language)
+  );
   const { user, isLoading } = useAuth();
   const router = useRouter();
 
@@ -79,25 +85,25 @@ export default function ReceptionistIncidentsPage() {
       const res = await fetch(`/api/incidents?${params.toString()}`);
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(json.error || "Không thể tải danh sách sự cố phòng.");
+        throw new Error(json.error || t("recIncLoadError"));
       }
 
       const list: RoomIncident[] = Array.isArray(json.data) ? json.data : [];
       setIncidents(list);
 
-      // Đồng bộ lại đơn đang chọn nếu có
+      // Keep selected incident in sync with refreshed list
       setSelectedIncident((prev) => {
         if (!prev) return null;
         const found = list.find((item) => item.id === prev.id);
         return found || prev;
       });
     } catch (err: any) {
-      setError(err.message || "Lỗi kết nối máy chủ khi tải danh sách sự cố.");
+      setError(err.message || t("recIncConnectionError"));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [isAuthorized, statusFilter, severityFilter, searchKeyword]);
+  }, [isAuthorized, statusFilter, severityFilter, searchKeyword, t]);
 
   useEffect(() => {
     if (isAuthorized) {
@@ -140,10 +146,11 @@ export default function ReceptionistIncidentsPage() {
 
     const trimmedNote = processingNote.trim();
     if (trimmedNote.length < 5) {
-      setActionError("Vui lòng nhập ghi chú xử lý (tối thiểu 5 ký tự) trước khi cập nhật trạng thái.");
+      setActionError(t("recIncNoteMinError"));
       return;
     }
 
+    setNextStatus(targetStatus);
     setUpdating(true);
     try {
       const res = await fetch(`/api/incidents/${selectedIncident.id}`, {
@@ -162,7 +169,7 @@ export default function ReceptionistIncidentsPage() {
         if (res.status === 409) {
           await fetchIncidents();
         }
-        throw new Error(json.error || "Cập nhật trạng thái thất bại.");
+        throw new Error(json.error || t("recIncUpdateError"));
       }
 
       const updated: RoomIncident = json.data;
@@ -172,11 +179,11 @@ export default function ReceptionistIncidentsPage() {
       const newAllowed = getAllowedNextStatuses(updated.incident_type, updated.status);
       setNextStatus(newAllowed[0] || "");
       setActionSuccess(
-        `Đã cập nhật trạng thái sang "${getIncidentStatusLabel(updated.status)}" và lưu lịch sử xử lý.`
+        t("recIncUpdateSuccess", { status: getIncidentStatusLabel(updated.status, t) })
       );
       await fetchIncidents();
     } catch (err: any) {
-      setActionError(err.message || "Đã xảy ra lỗi khi cập nhật trạng thái.");
+      setActionError(err.message || t("recIncUpdateGenericError"));
     } finally {
       setUpdating(false);
     }
@@ -189,7 +196,7 @@ export default function ReceptionistIncidentsPage() {
 
     const trimmedNote = processingNote.trim();
     if (trimmedNote.length < 5) {
-      setActionError("Vui lòng nhập ghi chú xử lý (tối thiểu 5 ký tự).");
+      setActionError(t("recIncNoteMinSaveError"));
       return;
     }
 
@@ -211,16 +218,16 @@ export default function ReceptionistIncidentsPage() {
         if (res.status === 409) {
           await fetchIncidents();
         }
-        throw new Error(json.error || "Không thể lưu ghi chú xử lý.");
+        throw new Error(json.error || t("recIncSaveNoteError"));
       }
 
       setSelectedIncident(json.data);
       setProcessingNote("");
       setShareWithCustomer(false);
-      setActionSuccess("Đã lưu ghi chú quá trình xử lý vào lịch sử.");
+      setActionSuccess(t("recIncSaveNoteSuccess"));
       await fetchIncidents();
     } catch (err: any) {
-      setActionError(err.message || "Đã xảy ra lỗi khi lưu ghi chú.");
+      setActionError(err.message || t("recIncSaveNoteGenericError"));
     } finally {
       setUpdating(false);
     }
@@ -248,7 +255,7 @@ export default function ReceptionistIncidentsPage() {
     return (
       <div className="container py-20 text-center">
         <div className="w-8 h-8 border-4 border-primary-6000 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-        <p className="text-neutral-500 font-medium">Đang kiểm tra quyền truy cập...</p>
+        <p className="text-neutral-500 font-medium">{t("recIncCheckingAccess")}</p>
       </div>
     );
   }
@@ -257,7 +264,7 @@ export default function ReceptionistIncidentsPage() {
     inc.customer?.full_name ||
     inc.booking?.guest?.full_name ||
     inc.booking?.user?.full_name ||
-    "Khách lưu trú";
+    t("recIncGuestFallback");
 
   const allowedNextStatuses = selectedIncident
     ? getAllowedNextStatuses(selectedIncident.incident_type, selectedIncident.status)
@@ -276,17 +283,17 @@ export default function ReceptionistIncidentsPage() {
               href={"/dashboard/receptionist" as Route}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 hover:text-primary-6000 mb-2 md:hidden"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Quay lại Receptionist Console
+              <ArrowLeft className="w-3.5 h-3.5" /> {t("recIncBackConsole")}
             </Link>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">
               <AlertTriangle className="w-4 h-4" />
-              <span>Quầy Lễ Tân &bull; Tiếp nhận &amp; Xử lý</span>
+              <span>{t("recIncEyebrow")}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-neutral-900 dark:text-white">
-              Sự cố phòng
+              {t("recIncTitle")}
             </h1>
             <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-              Theo dõi, tiếp nhận và cập nhật tiến độ xử lý các sự cố phòng do khách hàng gửi.
+              {t("recIncSubtitle")}
             </p>
           </div>
 
@@ -298,13 +305,13 @@ export default function ReceptionistIncidentsPage() {
               className="px-4 py-2.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 font-semibold text-sm flex items-center gap-2 transition"
             >
               <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin text-primary-6000" : ""}`} />
-              <span>Làm mới</span>
+              <span>{t("recIncRefresh")}</span>
             </button>
             <Link
               href={"/dashboard/receptionist" as Route}
               className="px-4 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-200 font-semibold text-sm transition"
             >
-              Console Lễ tân
+              {t("recIncConsoleBtn")}
             </Link>
           </div>
         </div>
@@ -312,26 +319,26 @@ export default function ReceptionistIncidentsPage() {
         {/* Summary Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-5 rounded-2xl">
-            <p className="text-xs font-bold uppercase text-neutral-500">Tổng sự cố</p>
+            <p className="text-xs font-bold uppercase text-neutral-500">{t("recIncStatTotal")}</p>
             <p className="text-2xl font-extrabold text-neutral-900 dark:text-white mt-1">
               {summary.total}
             </p>
           </div>
           <div className="bg-white dark:bg-neutral-900 border border-blue-200 dark:border-blue-900/50 p-5 rounded-2xl">
-            <p className="text-xs font-bold uppercase text-blue-600 dark:text-blue-400">Mới báo cáo</p>
+            <p className="text-xs font-bold uppercase text-blue-600 dark:text-blue-400">{t("recIncStatNew")}</p>
             <p className="text-2xl font-extrabold text-blue-700 dark:text-blue-300 mt-1">
               {summary.reported}
             </p>
           </div>
           <div className="bg-white dark:bg-neutral-900 border border-amber-200 dark:border-amber-900/50 p-5 rounded-2xl">
-            <p className="text-xs font-bold uppercase text-amber-600 dark:text-amber-400">Đang xử lý</p>
+            <p className="text-xs font-bold uppercase text-amber-600 dark:text-amber-400">{t("recIncStatInProgress")}</p>
             <p className="text-2xl font-extrabold text-amber-700 dark:text-amber-300 mt-1">
               {summary.inProgress}
             </p>
           </div>
           <div className="bg-white dark:bg-neutral-900 border border-emerald-200 dark:border-emerald-900/50 p-5 rounded-2xl">
             <p className="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400">
-              Đã giải quyết / Đóng
+              {t("recIncStatResolved")}
             </p>
             <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-1">
               {summary.resolved}
@@ -343,22 +350,22 @@ export default function ReceptionistIncidentsPage() {
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5 space-y-4">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-500">
             <Filter className="w-4 h-4" />
-            <span>Bộ lọc &amp; Tìm kiếm</span>
+            <span>{t("recIncFiltersTitle")}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-neutral-500 mb-1">Trạng thái</label>
+              <label className="block text-xs font-semibold text-neutral-500 mb-1">{t("recIncStatusLabel")}</label>
               <select
-                aria-label="Lọc theo trạng thái"
+                aria-label={t("recIncFilterStatusAria")}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm text-neutral-900 dark:text-neutral-100"
               >
-                <option value="ALL">Tất cả trạng thái</option>
+                <option value="ALL">{t("recIncAllStatuses")}</option>
                 {Object.values(INCIDENT_STATUS).map((st) => (
                   <option key={st} value={st}>
-                    {getIncidentStatusLabel(st)} ({st})
+                    {getIncidentStatusLabel(st, t)} ({st})
                   </option>
                 ))}
               </select>
@@ -366,18 +373,18 @@ export default function ReceptionistIncidentsPage() {
 
             <div>
               <label className="block text-xs font-semibold text-neutral-500 mb-1">
-                Mức độ nghiêm trọng
+                {t("recIncSeverityLabel")}
               </label>
               <select
-                aria-label="Lọc theo mức độ"
+                aria-label={t("recIncFilterSeverityAria")}
                 value={severityFilter}
                 onChange={(e) => setSeverityFilter(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm text-neutral-900 dark:text-neutral-100"
               >
-                <option value="ALL">Tất cả mức độ</option>
+                <option value="ALL">{t("recIncAllSeverities")}</option>
                 {Object.values(INCIDENT_SEVERITY).map((sev) => (
                   <option key={sev} value={sev}>
-                    {getIncidentSeverityLabel(sev)} ({sev})
+                    {getIncidentSeverityLabel(sev, t)} ({sev})
                   </option>
                 ))}
               </select>
@@ -385,7 +392,7 @@ export default function ReceptionistIncidentsPage() {
 
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-neutral-500 mb-1">
-                Tìm kiếm nhanh
+                {t("recIncQuickSearch")}
               </label>
               <div className="relative">
                 <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -393,7 +400,7 @@ export default function ReceptionistIncidentsPage() {
                   type="text"
                   value={searchKeyword}
                   onChange={(e) => setSearchKeyword(e.target.value)}
-                  placeholder="Tìm theo mã sự cố (INC-...), số phòng, tên khách hàng, mã booking..."
+                  placeholder={t("recIncSearchPlaceholder")}
                   className="w-full h-10 pl-9 pr-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm text-neutral-900 dark:text-neutral-100"
                 />
               </div>
@@ -410,7 +417,7 @@ export default function ReceptionistIncidentsPage() {
               onClick={fetchIncidents}
               className="px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-900/40 font-semibold text-xs"
             >
-              Thử lại
+              {t("recIncRetry")}
             </button>
           </div>
         )}
@@ -429,21 +436,21 @@ export default function ReceptionistIncidentsPage() {
                       selectedIncident.severity
                     )}`}
                   >
-                    {getIncidentSeverityLabel(selectedIncident.severity)}
+                    {getIncidentSeverityLabel(selectedIncident.severity, t)}
                   </span>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getIncidentStatusBadgeClass(
                       selectedIncident.status
                     )}`}
                   >
-                    {getIncidentStatusLabel(selectedIncident.status)}
+                    {getIncidentStatusLabel(selectedIncident.status, t)}
                   </span>
                 </div>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5" />
-                  <span>Gửi lúc: {new Date(selectedIncident.created_at).toLocaleString("vi-VN")}</span>
+                  <span>{t("recIncSentAt", { date: new Date(selectedIncident.created_at).toLocaleString(formattingLocale) })}</span>
                   {selectedIncident.assigned_to?.full_name && (
-                    <span>&bull; Phụ trách: {selectedIncident.assigned_to.full_name}</span>
+                    <span>&bull; {t("recIncAssignedTo", { name: selectedIncident.assigned_to.full_name })}</span>
                   )}
                 </p>
               </div>
@@ -453,12 +460,12 @@ export default function ReceptionistIncidentsPage() {
                 onClick={() => setSelectedIncident(null)}
                 className="self-start sm:self-center px-3 py-1.5 rounded-xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-xs font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-1"
               >
-                <X className="w-4 h-4" /> Đóng chi tiết
+                <X className="w-4 h-4" /> {t("recIncCloseDetail")}
               </button>
             </div>
 
             {loadingDetail && (
-              <p className="text-xs text-primary-6000 font-medium">Đang đồng bộ lịch sử xử lý mới nhất...</p>
+              <p className="text-xs text-primary-6000 font-medium">{t("recIncSyncing")}</p>
             )}
 
             {/* 3 Info Cards */}
@@ -466,7 +473,7 @@ export default function ReceptionistIncidentsPage() {
               {/* Customer Info */}
               <div className="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 space-y-1.5">
                 <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-neutral-500">
-                  <User className="w-3.5 h-3.5" /> Thông tin khách hàng
+                  <User className="w-3.5 h-3.5" /> {t("recIncGuestInfo")}
                 </div>
                 <p className="font-bold text-sm text-neutral-900 dark:text-white">
                   {getCustomerDisplayName(selectedIncident)}
@@ -479,7 +486,7 @@ export default function ReceptionistIncidentsPage() {
                     "—"}
                 </p>
                 <p className="text-xs text-neutral-600 dark:text-neutral-300">
-                  SĐT:{" "}
+                  {t("recIncPhone")}{" "}
                   {selectedIncident.customer?.phone ||
                     selectedIncident.booking?.guest?.phone ||
                     selectedIncident.booking?.user?.phone ||
@@ -490,7 +497,7 @@ export default function ReceptionistIncidentsPage() {
               {/* Booking Info */}
               <div className="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 space-y-1.5">
                 <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-neutral-500">
-                  <Calendar className="w-3.5 h-3.5" /> Thông tin Booking
+                  <Calendar className="w-3.5 h-3.5" /> {t("recIncBookingInfo")}
                 </div>
                 {selectedIncident.booking_id ? (
                   <>
@@ -498,39 +505,39 @@ export default function ReceptionistIncidentsPage() {
                       #{selectedIncident.booking_id.slice(0, 8).toUpperCase()}
                     </p>
                     <p className="text-xs text-neutral-600 dark:text-neutral-300">
-                      Lưu trú: {selectedIncident.booking?.check_in_date || "—"} &rarr;{" "}
+                      {t("recIncStayPeriod")} {selectedIncident.booking?.check_in_date || "—"} &rarr;{" "}
                       {selectedIncident.booking?.check_out_date || "—"}
                     </p>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-neutral-600 dark:text-neutral-300">
-                        Trạng thái: <strong>{selectedIncident.booking?.status || "—"}</strong>
+                        {t("recIncBookingStatus")} <strong>{selectedIncident.booking?.status || "—"}</strong>
                       </span>
                       <Link
                         href={`/bookings/${selectedIncident.booking_id}` as Route}
                         className="text-primary-6000 hover:underline font-semibold"
                       >
-                        Xem booking
+                        {t("recIncViewBooking")}
                       </Link>
                     </div>
                   </>
                 ) : (
-                  <p className="text-xs text-neutral-500">Sự cố nội bộ (không gắn booking)</p>
+                  <p className="text-xs text-neutral-500">{t("recIncInternalIncident")}</p>
                 )}
               </div>
 
               {/* Room Info */}
               <div className="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 space-y-1.5">
                 <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-neutral-500">
-                  <BedDouble className="w-3.5 h-3.5" /> Thông tin Phòng
+                  <BedDouble className="w-3.5 h-3.5" /> {t("recIncRoomInfo")}
                 </div>
                 <p className="font-bold text-sm text-neutral-900 dark:text-white">
-                  Phòng {selectedIncident.room?.room_number || selectedIncident.room_id.slice(0, 8)}
+                  {t("recIncRoomNumber", { number: selectedIncident.room?.room_number || selectedIncident.room_id.slice(0, 8) })}
                 </p>
                 <p className="text-xs text-neutral-600 dark:text-neutral-300">
-                  Loại phòng: {selectedIncident.room?.room_type?.name || "—"}
+                  {t("recIncRoomType")} {selectedIncident.room?.room_type?.name || "—"}
                 </p>
                 <p className="text-xs text-neutral-600 dark:text-neutral-300">
-                  Tầng: {selectedIncident.room?.floor ?? "—"} &bull; Trạng thái phòng:{" "}
+                  {t("recIncFloor")} {selectedIncident.room?.floor ?? "—"} &bull; {t("recIncRoomStatus")}{" "}
                   <strong>{selectedIncident.room?.status || "—"}</strong>
                 </p>
               </div>
@@ -541,10 +548,10 @@ export default function ReceptionistIncidentsPage() {
               <div className="space-y-4">
                 <div className="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200 dark:border-neutral-700 space-y-2">
                   <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-neutral-500">
-                    <FileText className="w-3.5 h-3.5" /> Nội dung khách báo cáo
+                    <FileText className="w-3.5 h-3.5" /> {t("recIncReportedContent")}
                   </div>
                   <p className="text-xs font-semibold text-primary-6000 dark:text-primary-400">
-                    Loại sự cố: {getIncidentTypeLabel(selectedIncident.incident_type)}
+                    {t("recIncTypePrefix")} {getIncidentTypeLabel(selectedIncident.incident_type, t)}
                   </p>
                   <p className="text-sm text-neutral-800 dark:text-neutral-200 whitespace-pre-line">
                     {selectedIncident.description}
@@ -554,7 +561,7 @@ export default function ReceptionistIncidentsPage() {
                 {selectedIncident.detailed_note && (
                   <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 space-y-1">
                     <p className="text-xs font-bold uppercase text-amber-700 dark:text-amber-300">
-                      Ghi chú chi tiết ban đầu
+                      {t("recIncInitialNote")}
                     </p>
                     <p className="text-sm text-neutral-800 dark:text-neutral-200">
                       {selectedIncident.detailed_note}
@@ -566,7 +573,7 @@ export default function ReceptionistIncidentsPage() {
                 <div className="p-5 rounded-2xl border border-neutral-200 dark:border-neutral-700 space-y-4">
                   <h4 className="font-bold text-sm text-neutral-900 dark:text-white flex items-center gap-2">
                     <ClipboardList className="w-4 h-4 text-primary-6000" />
-                    <span>Xử lý &amp; Cập nhật trạng thái</span>
+                    <span>{t("recIncProcessHeading")}</span>
                   </h4>
 
                   {actionError && (
@@ -584,19 +591,19 @@ export default function ReceptionistIncidentsPage() {
 
                   {isTerminal ? (
                     <p className="text-sm text-neutral-500 dark:text-neutral-400">
-                      Đơn sự cố này đã ở trạng thái kết thúc ({getIncidentStatusLabel(selectedIncident.status)}), không thể chuyển trạng thái tiếp.
+                      {t("recIncTerminalNotice", { status: getIncidentStatusLabel(selectedIncident.status, t) })}
                     </p>
                   ) : (
                     <>
                       <div>
                         <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1.5">
-                          Ghi chú quá trình xử lý *
+                          {t("recIncNoteFieldLabel")}
                         </label>
                         <textarea
                           rows={3}
                           value={processingNote}
                           onChange={(e) => setProcessingNote(e.target.value)}
-                          placeholder="Nhập ghi chú tiếp nhận, kết quả kiểm tra hoặc phương án xử lý (tối thiểu 5 ký tự)..."
+                          placeholder={t("recIncNotePlaceholder")}
                           className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-sm text-neutral-900 dark:text-neutral-100"
                         />
                         <label className="mt-2.5 inline-flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-300 cursor-pointer select-none">
@@ -607,7 +614,7 @@ export default function ReceptionistIncidentsPage() {
                             className="h-4 w-4 rounded border-neutral-300 text-primary-6000 focus:ring-primary-500"
                           />
                           <span>
-                            Hiển thị ghi chú / phản hồi này cho khách hàng (bỏ chọn để lưu ghi chú nội bộ)
+                            {t("recIncVisibleToGuest")}
                           </span>
                         </label>
                       </div>
@@ -615,7 +622,7 @@ export default function ReceptionistIncidentsPage() {
                       {allowedNextStatuses.length > 0 && (
                         <div className="space-y-2">
                           <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-300">
-                            Chọn trạng thái tiếp theo hợp lệ:
+                            {t("recIncNextStatusLabel")}
                           </label>
                           <div className="flex flex-wrap gap-2">
                             {allowedNextStatuses.map((statusOption) => {
@@ -639,8 +646,8 @@ export default function ReceptionistIncidentsPage() {
                                   }`}
                                 >
                                   {updating && nextStatus === statusOption
-                                    ? "Đang cập nhật..."
-                                    : `Chuyển: ${getIncidentStatusLabel(statusOption)}`}
+                                    ? t("recIncUpdating")
+                                    : t("recIncTransitionBtn", { status: getIncidentStatusLabel(statusOption, t) })}
                                 </button>
                               );
                             })}
@@ -656,7 +663,7 @@ export default function ReceptionistIncidentsPage() {
                           className="px-4 py-2 rounded-xl border border-neutral-300 dark:border-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-200 flex items-center gap-1.5 disabled:opacity-50"
                         >
                           <MessageSquarePlus className="w-4 h-4" />
-                          <span>Lưu ghi chú (giữ nguyên trạng thái)</span>
+                          <span>{t("recIncSaveNoteOnly")}</span>
                         </button>
                       </div>
                     </>
@@ -667,7 +674,7 @@ export default function ReceptionistIncidentsPage() {
               {/* History Timeline */}
               <div className="p-5 rounded-2xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200 dark:border-neutral-700 space-y-4">
                 <h4 className="font-bold text-sm text-neutral-900 dark:text-white">
-                  Lịch sử thay đổi trạng thái &amp; xử lý
+                  {t("recIncTimelineTitle")}
                 </h4>
                 <IncidentTimeline history={selectedIncident.history || []} showVisibility />
               </div>
@@ -680,16 +687,16 @@ export default function ReceptionistIncidentsPage() {
           {loading ? (
             <div className="py-16 text-center">
               <div className="w-8 h-8 border-4 border-primary-6000 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-              <p className="text-sm text-neutral-500">Đang tải danh sách sự cố phòng...</p>
+              <p className="text-sm text-neutral-500">{t("recIncLoading")}</p>
             </div>
           ) : incidents.length === 0 ? (
             <div className="py-16 px-6 text-center space-y-2">
               <AlertTriangle className="w-10 h-10 text-neutral-300 mx-auto" />
               <p className="text-base font-semibold text-neutral-700 dark:text-neutral-300">
-                Không có đơn sự cố phòng nào phù hợp
+                {t("recIncEmptyTitle")}
               </p>
               <p className="text-sm text-neutral-500 dark:text-neutral-400">
-                Thử thay đổi bộ lọc trạng thái, mức độ hoặc từ khóa tìm kiếm.
+                {t("recIncEmptyDesc")}
               </p>
             </div>
           ) : (
@@ -697,15 +704,15 @@ export default function ReceptionistIncidentsPage() {
               <table className="w-full text-left text-sm text-neutral-600 dark:text-neutral-300">
                 <thead className="bg-neutral-50 dark:bg-neutral-800/80 text-neutral-800 dark:text-neutral-200 border-b border-neutral-200 dark:border-neutral-800">
                   <tr>
-                    <th className="px-5 py-4 font-bold whitespace-nowrap">Mã sự cố</th>
-                    <th className="px-5 py-4 font-bold whitespace-nowrap">Khách hàng</th>
-                    <th className="px-5 py-4 font-bold whitespace-nowrap">Số phòng</th>
-                    <th className="px-5 py-4 font-bold whitespace-nowrap">Mã booking</th>
-                    <th className="px-5 py-4 font-bold whitespace-nowrap">Loại sự cố</th>
-                    <th className="px-5 py-4 font-bold whitespace-nowrap">Mức độ</th>
-                    <th className="px-5 py-4 font-bold whitespace-nowrap">Trạng thái</th>
-                    <th className="px-5 py-4 font-bold whitespace-nowrap">Ngày tạo</th>
-                    <th className="px-5 py-4 font-bold text-right whitespace-nowrap">Thao tác</th>
+                    <th className="px-5 py-4 font-bold whitespace-nowrap">{t("recIncColCode")}</th>
+                    <th className="px-5 py-4 font-bold whitespace-nowrap">{t("recIncColGuest")}</th>
+                    <th className="px-5 py-4 font-bold whitespace-nowrap">{t("recIncColRoom")}</th>
+                    <th className="px-5 py-4 font-bold whitespace-nowrap">{t("recIncColBooking")}</th>
+                    <th className="px-5 py-4 font-bold whitespace-nowrap">{t("recIncColType")}</th>
+                    <th className="px-5 py-4 font-bold whitespace-nowrap">{t("recIncColSeverity")}</th>
+                    <th className="px-5 py-4 font-bold whitespace-nowrap">{t("recIncColStatus")}</th>
+                    <th className="px-5 py-4 font-bold whitespace-nowrap">{t("recIncColCreated")}</th>
+                    <th className="px-5 py-4 font-bold text-right whitespace-nowrap">{t("recIncColAction")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -727,13 +734,13 @@ export default function ReceptionistIncidentsPage() {
                           {getCustomerDisplayName(inc)}
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap font-semibold">
-                          {inc.room?.room_number ? `Phòng ${inc.room.room_number}` : inc.room_id.slice(0, 8)}
+                          {inc.room?.room_number ? t("recIncRoomNumber", { number: inc.room.room_number }) : inc.room_id.slice(0, 8)}
                         </td>
                         <td className="px-5 py-4 font-mono text-xs whitespace-nowrap">
                           {inc.booking_id ? `#${inc.booking_id.slice(0, 8).toUpperCase()}` : "—"}
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap">
-                          {getIncidentTypeLabel(inc.incident_type)}
+                          {getIncidentTypeLabel(inc.incident_type, t)}
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap">
                           <span
@@ -741,7 +748,7 @@ export default function ReceptionistIncidentsPage() {
                               inc.severity
                             )}`}
                           >
-                            {getIncidentSeverityLabel(inc.severity)}
+                            {getIncidentSeverityLabel(inc.severity, t)}
                           </span>
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap">
@@ -750,11 +757,11 @@ export default function ReceptionistIncidentsPage() {
                               inc.status
                             )}`}
                           >
-                            {getIncidentStatusLabel(inc.status)}
+                            {getIncidentStatusLabel(inc.status, t)}
                           </span>
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap text-xs text-neutral-500 dark:text-neutral-400">
-                          {new Date(inc.created_at).toLocaleString("vi-VN")}
+                          {new Date(inc.created_at).toLocaleString(formattingLocale)}
                         </td>
                         <td className="px-5 py-4 text-right whitespace-nowrap">
                           <button
@@ -763,7 +770,7 @@ export default function ReceptionistIncidentsPage() {
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary-6000 hover:bg-primary-700 text-white text-xs font-semibold transition"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            <span>Chi tiết &amp; Xử lý</span>
+                            <span>{t("recIncDetailAction")}</span>
                           </button>
                         </td>
                       </tr>

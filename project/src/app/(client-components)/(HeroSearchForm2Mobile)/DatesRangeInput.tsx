@@ -4,6 +4,8 @@ import DatePicker from "react-datepicker";
 import React, { FC, Fragment, useEffect, useState } from "react";
 import DatePickerCustomHeaderTwoMonth from "@/components/DatePickerCustomHeaderTwoMonth";
 import DatePickerCustomDay from "@/components/DatePickerCustomDay";
+import { useTranslation } from "react-i18next";
+import { formatDatePickerWeekDay, resolveAppLanguage } from "@/lib/locale";
 
 export interface StayDatesRangeInputProps {
   className?: string;
@@ -12,6 +14,8 @@ export interface StayDatesRangeInputProps {
 const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
   className = "",
 }) => {
+  const { t, i18n } = useTranslation();
+  const activeLanguage = resolveAppLanguage(i18n.resolvedLanguage || i18n.language);
   const [startDate, setStartDate] = useState<Date | null>(
     new Date()
   );
@@ -27,7 +31,7 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
     <div>
       <div className="p-5">
         <span className="block font-semibold text-xl sm:text-2xl">
-          {` When's your trip?`}
+          {t("searchTripPrompt")}
         </span>
       </div>
       <div
@@ -43,6 +47,7 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
           showPopperArrow={false}
           inline
           minDate={new Date(new Date().setHours(0, 0, 0, 0))}
+          formatWeekDay={(day) => formatDatePickerWeekDay(day, activeLanguage)}
           renderCustomHeader={(p) => <DatePickerCustomHeaderTwoMonth {...p} />}
           renderDayContents={(day, date) => (
             <DatePickerCustomDay dayOfMonth={day} date={date} />

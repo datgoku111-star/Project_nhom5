@@ -6,6 +6,7 @@ import Nav from "@/shared/Nav";
 import NavItem from "@/shared/NavItem";
 import ButtonSecondary from "@/shared/ButtonSecondary";
 import { ArrowRightIcon } from "@heroicons/react/24/outline";
+import { useTranslation } from "react-i18next";
 
 export interface HeaderFilterProps {
   tabActive: string;
@@ -19,9 +20,10 @@ const HeaderFilter: FC<HeaderFilterProps> = ({
   tabActive,
   tabs,
   subHeading = "",
-  heading = "Latest Articles 🎈",
+  heading,
   onClickTab = () => {},
 }) => {
+  const { t } = useTranslation();
   const [tabActiveState, setTabActiveState] = useState(tabActive);
 
   useEffect(() => {
@@ -35,7 +37,7 @@ const HeaderFilter: FC<HeaderFilterProps> = ({
 
   return (
     <div className="flex flex-col mb-8 relative">
-      <Heading desc={subHeading}>{heading}</Heading>
+      <Heading desc={subHeading}>{heading || t("latestArticlesTitle")}</Heading>
       <div className="flex items-center justify-between">
         <Nav
           className="sm:space-x-2"
@@ -47,7 +49,7 @@ const HeaderFilter: FC<HeaderFilterProps> = ({
               isActive={tabActiveState === item}
               onClick={() => handleClickTab(item)}
             >
-              {item}
+              {item === "All" ? t("listingTabAll") : item}
             </NavItem>
           ))}
         </Nav>

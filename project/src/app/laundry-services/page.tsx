@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter } from "next/navigation";
 import { Route } from "@/routers/types";
+import DashboardLayout from "../dashboard/layout";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import { ShoppingCart, Plus, Minus, Trash2, X, Shirt, Info, FileText } from "lucide-react";
 import type { Service, Booking } from "@/types/hotel";
@@ -165,7 +166,7 @@ export default function LaundryServicesPage() {
       
       // Chuyển hướng sau 2 giây
       setTimeout(() => {
-        router.push("/dashboard/customer" as Route);
+        router.push("/laundry-bookings" as Route);
       }, 2000);
     } catch (err: any) {
       setError(err.message || t("laundryOrderError"));
@@ -184,7 +185,8 @@ export default function LaundryServicesPage() {
   }
 
   return (
-    <div className="container py-16 mb-24 lg:mb-32 relative max-w-6xl mx-auto px-4">
+    <DashboardLayout>
+      <div className="container py-16 mb-24 lg:mb-32 relative max-w-6xl mx-auto px-4">
       {/* Header Section */}
       <div className="flex justify-between items-center mb-10 pb-6 border-b border-neutral-200 dark:border-neutral-700">
         <div className="space-y-2">
@@ -450,6 +452,7 @@ export default function LaundryServicesPage() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }

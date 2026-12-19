@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/auth-server";
 import { createNotification, NOTIFICATION_CONTENT } from "@/lib/notifications";
+import {
+  extractServiceOrderId,
+  isServicePaymentRef,
+} from "@/lib/admin-payments";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
@@ -37,7 +43,7 @@ export async function GET() {
 
     const list = [];
     for (const p of (rawPayments || [])) {
-      const isService = p.transaction_ref?.includes("_service_") || false;
+      const isService = isServicePaymentRef(p.transaction_ref);
       let serviceOrderId = "";
       let serviceItemsText = "";
       let guest_name = (p.booking as any)?.user?.full_name || "Khách ẩn danh";
@@ -46,7 +52,7 @@ export async function GET() {
       let details = "";
 
       if (isService) {
-        serviceOrderId = p.transaction_ref.split("_service_")[1];
+        serviceOrderId = extractServiceOrderId(p.transaction_ref) || "";
         try {
           const { data: orderData } = await supabaseServer
             .from("service_orders")
@@ -127,11 +133,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Payment not found" }, { status: 404 });
     }
 
-    const isService = payment.transaction_ref?.includes("_service_") || false;
-    let serviceOrderId = "";
-    if (isService) {
-      serviceOrderId = payment.transaction_ref.split("_service_")[1];
+    if (payment.status !== "PENDING") {
+      return NextResponse.json(
+        { error: "Payment has already been processed" },
+        { status: 409 }
+      );
     }
+
+    const isService = isServicePaymentRef(payment.transaction_ref);
+    const serviceOrderId = isService
+      ? extractServiceOrderId(payment.transaction_ref) || ""
+      : "";
 
     if (action === "approve") {
       // Approve Flow

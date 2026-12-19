@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { FC } from "react";
 import Slider from "rc-slider";
 import convertNumbThousand from "@/utils/convertNumbThousand";
@@ -14,6 +15,7 @@ const PriceRangeInput: FC<PriceRangeInputProps> = ({
   onChange,
   defaultValue,
 }) => {
+  const { t } = useTranslation();
   const [rangePrices, setRangePrices] = useState(
     defaultValue || [100000, 4000000]
   );
@@ -26,7 +28,7 @@ const PriceRangeInput: FC<PriceRangeInputProps> = ({
   return (
     <div className="p-5">
       <span className="block font-semibold text-xl sm:text-2xl">
-        Range Price?
+        {t("searchRangePriceQuestion")}
       </span>
       <div className="relative flex flex-col space-y-8 mt-7">
         <Slider
@@ -49,7 +51,7 @@ const PriceRangeInput: FC<PriceRangeInputProps> = ({
               htmlFor="minPrice"
               className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
             >
-              Min price
+              {t("listingMinPrice")}
             </label>
             <div className="mt-1 relative rounded-md">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -70,7 +72,7 @@ const PriceRangeInput: FC<PriceRangeInputProps> = ({
               htmlFor="maxPrice"
               className="block text-sm font-medium text-neutral-700 dark:text-neutral-300"
             >
-              Max price
+              {t("listingMaxPrice")}
             </label>
             <div className="mt-1 relative rounded-md">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">

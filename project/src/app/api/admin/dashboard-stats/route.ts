@@ -32,6 +32,7 @@ export async function GET(request: Request) {
         .in("status", ["CONFIRMED", "CHECKED_IN"]),
       supabaseServer.from("users").select("role, created_at, is_active"),
       supabaseServer.from("bookings").select(`
+        id,
         status,
         total_amount,
         created_at,
@@ -41,7 +42,9 @@ export async function GET(request: Request) {
           )
         )
       `),
-      supabaseServer.from("payments").select("amount, status, method, created_at"),
+      supabaseServer
+        .from("payments")
+        .select("booking_id, amount, status, method, created_at"),
       supabaseServer
         .from("feedbacks")
         .select("id, rating, comment, listing_title, created_at")

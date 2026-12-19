@@ -22,7 +22,14 @@ export default function Modal({
   const router = useRouter();
   const thisPathname = usePathname();
   const photoId = searchParams?.get("photoId");
-  let index = Number(photoId);
+  const rawIndex = Number(photoId);
+  const resolvedIndex = images.findIndex((img) => img.id === rawIndex);
+  const index =
+    resolvedIndex >= 0
+      ? resolvedIndex
+      : Number.isFinite(rawIndex) && rawIndex >= 0 && rawIndex < images.length
+        ? rawIndex
+        : 0;
 
   const [direction, setDirection] = useState(0);
   const [curIndex, setCurIndex] = useState(index);
@@ -32,24 +39,32 @@ export default function Modal({
   }
 
   function changePhotoId(newVal: number) {
-    if (newVal > index) {
+    if (newVal < 0 || newVal >= images.length) return;
+    if (newVal > curIndex) {
       setDirection(1);
     } else {
       setDirection(-1);
     }
     setCurIndex(newVal);
-    router.push(`${thisPathname}/?${getNewParam({ value: newVal })}` as Route);
+    const nextPhotoId = images[newVal]?.id ?? newVal;
+    router.push(
+      `${thisPathname}?${getNewParam({
+        value: nextPhotoId,
+        currentSearch: searchParams?.toString() || "",
+      })}` as Route,
+      { scroll: false }
+    );
   }
 
   useKeypress("ArrowRight", () => {
-    if (index + 1 < images.length) {
-      changePhotoId(index + 1);
+    if (curIndex + 1 < images.length) {
+      changePhotoId(curIndex + 1);
     }
   });
 
   useKeypress("ArrowLeft", () => {
-    if (index > 0) {
-      changePhotoId(index - 1);
+    if (curIndex > 0) {
+      changePhotoId(curIndex - 1);
     }
   });
 

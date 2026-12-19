@@ -5,6 +5,8 @@ import { Popover, Transition } from "@headlessui/react";
 import DatePickerCustomHeaderTwoMonth from "@/components/DatePickerCustomHeaderTwoMonth";
 import DatePickerCustomDay from "@/components/DatePickerCustomDay";
 import DatePicker from "react-datepicker";
+import { useTranslation } from "react-i18next";
+import { formatDatePickerWeekDay, resolveAppLanguage, toFormattingLocale } from "@/lib/locale";
 import ClearDataButton from "../ClearDataButton";
 
 export interface StayDatesRangeInputProps {
@@ -16,6 +18,9 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
   className = "[ lg:nc-flex-2 ]",
   fieldClassName = "[ nc-hero-field-padding--small ]",
 }) => {
+  const { t, i18n } = useTranslation();
+  const activeLanguage = resolveAppLanguage(i18n.resolvedLanguage || i18n.language);
+  const formattingLocale = toFormattingLocale(activeLanguage);
   const [startDate, setStartDate] = useState<Date | null>(
     new Date()
   );
@@ -33,20 +38,20 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
       <>
         <div className="flex-grow text-left">
           <span className="block xl:text-base font-semibold">
-            {startDate?.toLocaleDateString("en-US", {
+            {startDate?.toLocaleDateString(formattingLocale, {
               month: "short",
               day: "2-digit",
-            }) || "Add dates"}
+            }) || t("homeSearchAddDates")}
             {endDate
               ? " - " +
-                endDate?.toLocaleDateString("en-US", {
+                endDate?.toLocaleDateString(formattingLocale, {
                   month: "short",
                   day: "2-digit",
                 })
               : ""}
           </span>
           <span className="block mt-1 text-sm text-neutral-400 leading-none font-light">
-            {"Check in - Check out"}
+            {t("homeSearchCheckInOut")}
           </span>
         </div>
       </>
@@ -93,6 +98,7 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
                   showPopperArrow={false}
                   inline
                   minDate={new Date()}
+                  formatWeekDay={(day) => formatDatePickerWeekDay(day, activeLanguage)}
                   renderCustomHeader={(p) => (
                     <DatePickerCustomHeaderTwoMonth {...p} />
                   )}

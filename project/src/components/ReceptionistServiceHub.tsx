@@ -28,17 +28,19 @@ import ButtonPrimary from "@/shared/ButtonPrimary";
 import ButtonThird from "@/shared/ButtonThird";
 import Input from "@/shared/Input";
 import type { Room, Service, ServiceOrder } from "@/types/hotel";
+import { normalizeUnitPriceToVnd } from "@/lib/booking-meta";
+import { useCurrency } from "@/hooks/useCurrency";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
 
 export default function ReceptionistServiceHub() {
   const { t, i18n } = useTranslation();
+  const { formatPrice } = useCurrency();
   const activeLanguage = isAppLanguage(i18n.resolvedLanguage)
     ? i18n.resolvedLanguage
     : DEFAULT_LANGUAGE;
   const formattingLocale = toFormattingLocale(activeLanguage);
-  const formatVnd = (amount: number) =>
-    new Intl.NumberFormat(formattingLocale, { style: "currency", currency: "VND" }).format(amount);
+  const formatVnd = (amount: number) => formatPrice(Number(amount || 0), "VND");
   const [rooms, setRooms] = useState<any[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [activeOrders, setActiveOrders] = useState<any[]>([]);
@@ -69,35 +71,23 @@ export default function ReceptionistServiceHub() {
 
       if (roomsRes.ok) {
         const rData = await roomsRes.json();
-        if (Array.isArray(rData) && rData.length > 0) {
-          setRooms(rData);
-        } else {
-          setRooms(fallbackRooms);
-        }
+        setRooms(Array.isArray(rData) ? rData : []);
       } else {
-        setRooms(fallbackRooms);
+        setRooms([]);
       }
 
       if (servicesRes.ok) {
         const sData = await servicesRes.json();
-        if (Array.isArray(sData) && sData.length > 0) {
-          setServices(sData);
-        } else {
-          setServices(fallbackServices);
-        }
+        setServices(Array.isArray(sData) ? sData : []);
       } else {
-        setServices(fallbackServices);
+        setServices([]);
       }
 
       if (ordersRes.ok) {
         const oData = await ordersRes.json();
-        if (Array.isArray(oData) && oData.length > 0) {
-          setActiveOrders(oData);
-        } else {
-          setActiveOrders(fallbackOrders);
-        }
+        setActiveOrders(Array.isArray(oData) ? oData : []);
       } else {
-        setActiveOrders(fallbackOrders);
+        setActiveOrders([]);
       }
 
       if (carRes && carRes.ok) {
@@ -114,9 +104,9 @@ export default function ReceptionistServiceHub() {
       }
     } catch (err) {
       console.error("ReceptionistServiceHub fetch error:", err);
-      setRooms(fallbackRooms);
-      setServices(fallbackServices);
-      setActiveOrders(fallbackOrders);
+      setRooms([]);
+      setServices([]);
+      setActiveOrders([]);
     } finally {
       setLoading(false);
     }
@@ -126,53 +116,26 @@ export default function ReceptionistServiceHub() {
     fetchAllData();
   }, []);
 
-  const fallbackRooms = [
-    { id: "rm-101", room_number: "P101", floor: 1, status: "AVAILABLE", room_type: { name: "Deluxe Ocean View", base_price: 1500000 } },
-    { id: "rm-102", room_number: "P102", floor: 1, status: "DIRTY", notes: "Guest just checked out at 12:00", room_type: { name: "Standard Garden", base_price: 950000 } },
-    { id: "rm-201", room_number: "P201", floor: 2, status: "IN_USE", notes: "VIP Guest: Trần Đức Đạt (Check-out tomorrow)", room_type: { name: "Suite Premium King", base_price: 2800000 }, current_booking_id: "BK-201" },
-    { id: "rm-202", room_number: "P202", floor: 2, status: "IN_USE", notes: "Family Guest: Lê Thị Mai", room_type: { name: "Family King", base_price: 2200000 }, current_booking_id: "BK-202" },
-    { id: "rm-301", room_number: "P301", floor: 3, status: "MAINTENANCE", notes: "Repairing bathroom faucet", room_type: { name: "Presidential Suite", base_price: 5000000 } },
-  ];
-
-  const fallbackServices: any[] = [
-    { id: "s-1", name: "Special Kobe Beef Pho", category: "FOOD", price: 180000, description: "24h simmered broth", is_available: true },
-    { id: "s-2", name: "Fresh Orange Juice", category: "BEVERAGE", price: 65000, description: "100% fresh orange, no sugar", is_available: true },
-    { id: "s-3", name: "Hanoi Egg Coffee", category: "BEVERAGE", price: 55000, description: "Traditional rich flavor", is_available: true },
-    { id: "s-4", name: "Express Laundry (3 items)", category: "LAUNDRY", price: 80000, description: "Express 3h return", is_available: true },
-    { id: "s-5", name: "Extra VIP Towel Set", category: "AMENITY", price: 30000, description: "100% premium cotton", is_available: true },
-  ];
-
-  const fallbackOrders = [
-    {
-      id: "ORD-101",
-      booking_id: "BK-201",
-      status: "IN_PROGRESS",
-      total_amount: 310000,
-      notes: "Deliver to room P201 for Mr. Dat",
-      created_at: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
-      room_number: "P201",
-      items: [
-        { service_name: "Special Kobe Beef Pho", quantity: 1, unit_price: 180000, subtotal: 180000 },
-        { service_name: "Fresh Orange Juice", quantity: 2, unit_price: 65000, subtotal: 130000 },
-      ],
-    },
-  ];
-
   const handleStatusChange = async (roomId: string, newStatus: string) => {
+    const previousRooms = rooms;
     setRooms((prev) =>
       prev.map((r) => (r.id === roomId ? { ...r, status: newStatus } : r))
     );
 
-    if (!roomId.startsWith("rm-")) {
-      try {
-        await fetch(`/api/rooms/${roomId}/status`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: newStatus }),
-        });
-      } catch (err) {
-        console.error("Sync room status error:", err);
+    try {
+      const res = await fetch(`/api/rooms/${roomId}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (!res.ok) {
+        setRooms(previousRooms);
+        alert(t("serviceHubUpdateFailed"));
       }
+    } catch (err) {
+      console.error("Sync room status error:", err);
+      setRooms(previousRooms);
+      alert(t("serviceHubGenericError"));
     }
   };
 
@@ -219,7 +182,20 @@ export default function ReceptionistServiceHub() {
       return;
     }
 
-    const bookingId = selectedRoomForService?.current_booking_id || "BK-DEMO";
+    const matchedBooking = bookings.find(
+      (b: any) =>
+        b.room_id === selectedRoomForService?.id && b.status === "CHECKED_IN"
+    );
+    const bookingId =
+      selectedRoomForService?.current_booking_id || matchedBooking?.id;
+    if (!bookingId) {
+      alert(
+        t("serviceHubNoActiveBooking", {
+          defaultValue: "No active checked-in booking found for this room.",
+        })
+      );
+      return;
+    }
     const finalNotes = "[FORWARDED_TO_KITCHEN] " + (orderNotes || "");
     const newOrderPayload = {
       booking_id: bookingId,
@@ -237,28 +213,17 @@ export default function ReceptionistServiceHub() {
         body: JSON.stringify(newOrderPayload),
       });
 
-      const newOrderUI = {
-        id: "ORD-" + Math.floor(100 + Math.random() * 900),
-        booking_id: bookingId,
-        status: "PENDING",
-        total_amount: totalOrderAmount,
-        notes: finalNotes.trim(),
-        created_at: new Date().toISOString(),
-        room_number: selectedRoomForService?.room_number || "P-VIP",
-        items: orderItems.map((i) => ({
-          service_name: i.service.name,
-          quantity: i.quantity,
-          unit_price: i.service.price,
-          subtotal: i.service.price * i.quantity,
-        })),
-      };
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || "Failed to create order");
+      }
 
-      setActiveOrders((prev) => [newOrderUI, ...prev]);
       alert(t("serviceHubOrderCreated", {
         room: selectedRoomForService?.room_number,
         total: formatVnd(totalOrderAmount),
       }));
       setIsOrderModalOpen(false);
+      await fetchAllData();
     } catch (err: any) {
       alert(t("serviceHubOrderCreateError", { error: err.message }));
     }
@@ -320,15 +285,21 @@ export default function ReceptionistServiceHub() {
 
   const handleCompleteCheckout = async (bookingId: string) => {
     try {
-      const res = await fetch(`/api/bookings/${bookingId}/confirm`, {
+      const res = await fetch(`/api/bookings/${bookingId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "CHECKED_OUT" })
+        body: JSON.stringify({ status: "CHECKED_OUT" }),
       });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        alert(errData?.error || t("serviceHubUpdateFailed"));
+        return;
+      }
       alert(t("serviceHubCheckoutComplete"));
       fetchAllData();
     } catch (err) {
       console.error(err);
+      alert(t("serviceHubGenericError"));
     }
   };
 
@@ -353,77 +324,77 @@ export default function ReceptionistServiceHub() {
   return (
     <div className="space-y-6">
       {/* Top Bar Banner for Receptionist Services */}
-      <div className="bg-gradient-to-r from-primary-6000 to-indigo-700 rounded-3xl p-6 md:p-8 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="bg-gradient-to-r from-primary-6000 to-indigo-700 rounded-3xl p-4 sm:p-6 md:p-8 text-white shadow-xl flex flex-col xl:flex-row xl:items-center justify-between gap-4 md:gap-6">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold uppercase tracking-wider">
             <Utensils className="w-3.5 h-3.5" />
             {t("serviceHubBadge")}
           </div>
-          <h2 className="text-2xl md:text-3xl font-extrabold flex items-center gap-3">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold flex items-center gap-3">
             {t("serviceHubTitle")}
           </h2>
-          <p className="text-primary-100 text-sm max-w-2xl">
+          <p className="text-primary-100 text-xs sm:text-sm max-w-2xl">
             {t("serviceHubDescription")}
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 w-full xl:w-auto xl:flex-wrap">
           <button
             onClick={() => setActiveSubTab("ROOMS")}
-            className={`px-5 py-3 rounded-2xl font-bold text-sm transition-all flex items-center gap-2 ${
+            className={`px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl font-bold text-xs sm:text-sm transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
               activeSubTab === "ROOMS"
-                ? "bg-white text-primary-700 shadow-lg scale-105"
+                ? "bg-white text-primary-700 shadow-lg"
                 : "bg-white/10 text-white hover:bg-white/20"
             }`}
           >
-            <Home className="w-4 h-4" />
+            <Home className="w-4 h-4 shrink-0" />
             {t("serviceHubRoomsTab", { count: rooms.length })}
           </button>
           <button
             onClick={() => setActiveSubTab("ORDERS")}
-            className={`px-5 py-3 rounded-2xl font-bold text-sm transition-all flex items-center gap-2 ${
+            className={`px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl font-bold text-xs sm:text-sm transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
               activeSubTab === "ORDERS"
-                ? "bg-white text-primary-700 shadow-lg scale-105"
+                ? "bg-white text-primary-700 shadow-lg"
                 : "bg-white/10 text-white hover:bg-white/20"
             }`}
           >
-            <Clock className="w-4 h-4" />
+            <Clock className="w-4 h-4 shrink-0" />
             {t("serviceHubOrdersTab", { count: activeOrders.length })}
           </button>
           <button
             onClick={() => setActiveSubTab("CAR_RENTALS")}
-            className={`px-5 py-3 rounded-2xl font-bold text-sm transition-all flex items-center gap-2 ${
+            className={`px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl font-bold text-xs sm:text-sm transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
               activeSubTab === "CAR_RENTALS"
-                ? "bg-white text-primary-700 shadow-lg scale-105"
+                ? "bg-white text-primary-700 shadow-lg"
                 : "bg-white/10 text-white hover:bg-white/20"
             }`}
           >
-            <Car className="w-4 h-4" />
+            <Car className="w-4 h-4 shrink-0" />
             {t("serviceHubCarsTab", { count: carRentals.length })}
           </button>
           <button
             onClick={() => setActiveSubTab("EXPERIENCES")}
-            className={`px-5 py-3 rounded-2xl font-bold text-sm transition-all flex items-center gap-2 ${
+            className={`px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl font-bold text-xs sm:text-sm transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
               activeSubTab === "EXPERIENCES"
-                ? "bg-white text-primary-700 shadow-lg scale-105"
+                ? "bg-white text-primary-700 shadow-lg"
                 : "bg-white/10 text-white hover:bg-white/20"
             }`}
           >
-            <Sparkles className="w-4 h-4" />
+            <Sparkles className="w-4 h-4 shrink-0" />
             {t("serviceHubExperiencesTab")}
           </button>
           <button
             onClick={() => setActiveSubTab("CHECKOUTS")}
-            className={`px-5 py-3 rounded-2xl font-bold text-sm transition-all flex items-center gap-2 ${
+            className={`px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl font-bold text-xs sm:text-sm transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
               activeSubTab === "CHECKOUTS"
-                ? "bg-white text-primary-700 shadow-lg scale-105"
+                ? "bg-white text-primary-700 shadow-lg"
                 : "bg-white/10 text-white hover:bg-white/20"
             }`}
           >
-            <CheckCircle2 className="w-4 h-4" />
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
             {t("serviceHubCheckoutsTab")}
           </button>
-          <button onClick={fetchAllData} className="p-3 rounded-2xl bg-white/10 hover:bg-white/20 transition-colors" title={t("serviceHubRefresh")}>
+          <button onClick={fetchAllData} className="p-2.5 sm:p-3 rounded-2xl bg-white/10 hover:bg-white/20 transition-colors shrink-0" title={t("serviceHubRefresh")}>
             <RefreshCw className="w-5 h-5" />
           </button>
         </div>
@@ -476,12 +447,14 @@ export default function ReceptionistServiceHub() {
                 AVAILABLE: "border-emerald-500/60 bg-emerald-50/30 dark:bg-emerald-950/20",
                 IN_USE: "border-blue-500/60 bg-blue-50/30 dark:bg-blue-950/20",
                 DIRTY: "border-amber-500/60 bg-amber-50/30 dark:bg-amber-950/20",
+                CLEANING: "border-cyan-500/60 bg-cyan-50/30 dark:bg-cyan-950/20",
                 MAINTENANCE: "border-red-500/60 bg-red-50/30 dark:bg-red-950/20",
               };
               const statusBadge = {
                 AVAILABLE: { label: `✨ ${t("serviceHubAvailable")}`, color: "bg-emerald-600 text-white" },
                 IN_USE: { label: `👤 ${t("serviceHubInUse")}`, color: "bg-blue-600 text-white" },
                 DIRTY: { label: `🧹 ${t("serviceHubWaitingCleaning")}`, color: "bg-amber-500 text-white" },
+                CLEANING: { label: `🧼 ${t("receptionistDashboardCleaning", { defaultValue: "Đang dọn dẹp" })}`, color: "bg-cyan-600 text-white" },
                 MAINTENANCE: { label: `🔧 ${t("serviceHubMaintenance")}`, color: "bg-red-600 text-white" },
               };
               const currentBadge = statusBadge[room.status as keyof typeof statusBadge] || statusBadge.AVAILABLE;
@@ -528,7 +501,7 @@ export default function ReceptionistServiceHub() {
                             const res = await fetch('/api/receptionist/checkout-request', {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ bookingId: currentBooking.id, action: 'REQUEST_OVERDUE' })
+                              body: JSON.stringify({ bookingId: currentBooking.id, action: 'SEND_CLEANER' })
                             });
                             if (res.ok) {
                               alert(t("serviceHubCheckoutRequestSent"));
@@ -650,7 +623,7 @@ export default function ReceptionistServiceHub() {
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-3">
                           <span className="bg-primary-6000 text-white font-black px-3 py-1 rounded-xl text-sm">
-                            {t("serviceHubRoom", { room: order.room_number || "P201" })}
+                            {t("serviceHubRoom", { room: order.booking?.room?.room_number || order.room_number || "—" })}
                           </span>
                           <span className="text-xs font-bold text-neutral-500">{t("serviceHubOrderCode")}: #{order.id}</span>
                           <span className={`px-3 py-1 rounded-full text-xs font-bold ${statusColor}`}>
@@ -661,7 +634,7 @@ export default function ReceptionistServiceHub() {
                         <div className="flex flex-wrap gap-2 pt-1">
                           {order.items?.map((it: any, i: number) => (
                             <span key={i} className="bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 px-3 py-1.5 rounded-xl font-bold text-sm text-neutral-800 dark:text-neutral-200">
-                              {it.service_name} <strong className="text-primary-6000">x{it.quantity}</strong>
+                              {it.service?.name || it.service_name} <strong className="text-primary-6000">x{it.quantity}</strong>
                             </span>
                           ))}
                         </div>
@@ -712,7 +685,7 @@ export default function ReceptionistServiceHub() {
         <div className="space-y-6">
           <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-700 pb-4">
             <h3 className="text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-              <Car className="w-6 h-6 text-primary-600" />
+              <Car className="w-6 h-6 text-primary-6000" />
               {t("serviceHubCarTitle", { count: carRentals.length })}
             </h3>
           </div>
@@ -724,9 +697,10 @@ export default function ReceptionistServiceHub() {
           ) : (
             <div className="space-y-4">
               {carRentals.map((rental) => {
-                const checkInCccd = rental.booking?.guest?.id_card_number || rental.booking?.user?.id_card_number || t("serviceHubNotCheckedIn");
+                const rawCheckInCccd = rental.booking?.guest?.id_card_number || rental.booking?.user?.id_card_number || "";
+                const checkInCccd = rawCheckInCccd || t("serviceHubNotCheckedIn");
                 const gplxCccd = rental.gplx_cccd;
-                const isMatching = checkInCccd && gplxCccd && checkInCccd.trim() === gplxCccd.trim();
+                const isMatching = rawCheckInCccd && gplxCccd && rawCheckInCccd.trim() === gplxCccd.trim();
 
                 let statusColor = "bg-blue-100 text-blue-800 border border-blue-300 dark:bg-blue-900/40 dark:text-blue-300";
                 let statusText = `⏳ ${t("serviceHubCarPending")}`;
@@ -753,8 +727,8 @@ export default function ReceptionistServiceHub() {
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="space-y-2 flex-grow">
                         <div className="flex flex-wrap items-center gap-3">
-                          <span className="bg-primary-600 text-white font-black px-3 py-1 rounded-xl text-sm">
-                            {t("serviceHubRoom", { room: rental.booking?.room?.room_number || "P101" })}
+                          <span className="bg-primary-6000 text-white font-black px-3 py-1 rounded-xl text-sm">
+                            {t("serviceHubRoom", { room: rental.booking?.room?.room_number || "—" })}
                           </span>
                           <span className="text-xs font-bold text-neutral-600 dark:text-neutral-400">{t("serviceHubCode")}: #{rental.id.split("-")[0].toUpperCase()}</span>
                           <span className={`px-3 py-1 rounded-full text-xs font-bold ${statusColor}`}>
@@ -792,7 +766,7 @@ export default function ReceptionistServiceHub() {
                               <span className="text-sm font-black font-mono text-neutral-800 dark:text-neutral-200">
                                 🪪 {gplxCccd || t("serviceHubNotEntered")}
                               </span>
-                              {checkInCccd && gplxCccd ? (
+                              {rawCheckInCccd && gplxCccd ? (
                                 isMatching ? (
                                   <span className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 text-[10px] font-black px-1.5 py-0.5 rounded-md border border-green-200">{t("serviceHubIdMatch")}</span>
                                 ) : (
@@ -809,7 +783,7 @@ export default function ReceptionistServiceHub() {
                             <div className="relative max-w-[240px] rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-800 shadow-md group cursor-pointer hover:shadow-lg transition-all">
                               <img 
                                 src={rental.gplx_image} 
-                                alt="GPLX" 
+                                alt={t("carOrdersLicenseAlt")} 
                                 className="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-300"
                                 onClick={() => {
                                   const win = window.open();
@@ -821,7 +795,7 @@ export default function ReceptionistServiceHub() {
                         ) : (
                           <div className="text-xs text-neutral-500 flex items-center gap-1.5 pt-1">
                             <span>📂 {t("serviceHubManualLicenseFile")}:</span>
-                            <span className="text-primary-600 underline font-bold select-all cursor-pointer">{rental.gplx_image || "gplx_manual_upload.png"}</span>
+                            <span className="text-primary-6000 underline font-bold select-all cursor-pointer">{rental.gplx_image || "gplx_manual_upload.png"}</span>
                           </div>
                         )}
                       </div>
@@ -830,9 +804,9 @@ export default function ReceptionistServiceHub() {
                         <div className="space-y-0.5">
                           <div className="text-xs text-neutral-400">{t("serviceHubRentalValue")}</div>
                           <div className="text-xl font-black text-red-600 dark:text-red-400">
-                            {formatVnd(rental.total_amount * 26320)}
+                            {formatPrice(Number(rental.total_amount || 0), "USD")}
                           </div>
-                          <span className="text-xs text-neutral-400 font-mono">({rental.total_amount.toLocaleString(formattingLocale)} USD)</span>
+                          <span className="text-xs text-neutral-400 font-mono">({Number(rental.total_amount || 0).toLocaleString(formattingLocale)} USD)</span>
                         </div>
                       </div>
                     </div>
@@ -986,7 +960,7 @@ export default function ReceptionistServiceHub() {
                       <td className="px-6 py-4 space-y-1">
                         {!hasExp && <span className="text-neutral-400 text-xs">{t("serviceHubNoExperience")}</span>}
                         {onlineExps.map((b: any) => {
-                          let title = "Experience Tour";
+                          let title = t("receptionistHubExpTourTitle");
                           try {
                             const parsed = JSON.parse(b.special_requests);
                             title = parsed.title || title;
@@ -1008,13 +982,22 @@ export default function ReceptionistServiceHub() {
                         {counterExps.map((item: any, idx: number) => <div key={idx}>{t("serviceHubAtReception")}</div>)}
                       </td>
                       <td className="px-6 py-4 space-y-1">
-                        {onlineExps.map((b: any) => (
-                          <div key={b.id}>
-                            <span className="px-2 py-0.5 rounded text-xs font-bold bg-green-100 text-green-800 dark:bg-green-950/40 dark:text-green-300">
-                              {t("serviceHubPaidOnline")}
-                            </span>
-                          </div>
-                        ))}
+                        {onlineExps.map((b: any) => {
+                          const isPaidOnline = ["CONFIRMED", "CHECKED_IN", "CHECKED_OUT"].includes(b.status);
+                          return (
+                            <div key={b.id}>
+                              <span
+                                className={`px-2 py-0.5 rounded text-xs font-bold ${
+                                  isPaidOnline
+                                    ? "bg-green-100 text-green-800 dark:bg-green-950/40 dark:text-green-300"
+                                    : "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                                }`}
+                              >
+                                {isPaidOnline ? t("serviceHubPaidOnline") : t("serviceHubChargedPending")}
+                              </span>
+                            </div>
+                          );
+                        })}
                         {counterExps.map((item: any, idx: number) => {
                           const isPaid = item.status === "COMPLETED";
                           return (
@@ -1031,7 +1014,9 @@ export default function ReceptionistServiceHub() {
                         })}
                       </td>
                       <td className="px-6 py-4 text-right font-black text-neutral-900 dark:text-white">
-                        {onlineExps.map((b: any) => <div key={b.id}>{formatVnd(b.total_amount || 0)}</div>)}
+                        {onlineExps.map((b: any) => (
+                          <div key={b.id}>{formatVnd(normalizeUnitPriceToVnd(b.total_amount))}</div>
+                        ))}
                         {counterExps.map((item: any, idx: number) => <div key={idx}>{formatVnd(item.price || 0)}</div>)}
                       </td>
                     </tr>
@@ -1048,7 +1033,7 @@ export default function ReceptionistServiceHub() {
         <div className="space-y-6">
           <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-700 pb-4">
             <h3 className="text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-              <CheckCircle2 className="w-6 h-6 text-primary-600" />
+              <CheckCircle2 className="w-6 h-6 text-primary-6000" />
               {t("serviceHubCheckoutsTab")}
             </h3>
           </div>
@@ -1061,7 +1046,7 @@ export default function ReceptionistServiceHub() {
                 <div>
                   <h4 className="font-bold text-lg">{t("serviceHubRoom", { room: b.room?.room_number })}</h4>
                   <p className="text-sm text-neutral-500">{t("serviceHubGuest")}: {b.user?.full_name || b.guest?.full_name}</p>
-                  <p className="text-sm font-semibold mt-1 text-primary-600">{t("serviceHubStatus")}: {b.checkout_step}</p>
+                  <p className="text-sm font-semibold mt-1 text-primary-6000">{t("serviceHubStatus")}: {b.checkout_step}</p>
                   {b.checkout_message && <p className="text-sm mt-1">{t("serviceHubMessage")}: {b.checkout_message}</p>}
                 </div>
                 <div className="flex gap-2">
@@ -1084,10 +1069,10 @@ export default function ReceptionistServiceHub() {
 
       {/* MODAL ORDER ROOM SERVICE / F&B FOR GUEST */}
       {isOrderModalOpen && selectedRoomForService && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-neutral-800 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-neutral-100 dark:border-neutral-700 overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4">
+          <div className="bg-white dark:bg-neutral-800 rounded-2xl sm:rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-neutral-100 dark:border-neutral-700 overflow-hidden">
             {/* Modal Header */}
-            <div className="p-6 bg-neutral-900 text-white flex items-center justify-between border-b border-neutral-800">
+            <div className="p-4 sm:p-6 bg-neutral-900 text-white flex items-center justify-between gap-2 border-b border-neutral-800">
               <div>
                 <h3 className="text-xl font-extrabold flex items-center gap-2">
                   <Utensils className="w-6 h-6 text-primary-500" />
@@ -1206,15 +1191,15 @@ export default function ReceptionistServiceHub() {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-6 bg-neutral-50 dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-700 flex items-center justify-between">
+            <div className="p-4 sm:p-6 bg-neutral-50 dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <span className="text-xs text-neutral-400">{t("serviceHubTotalPayment")}</span>
-                <div className="text-2xl font-black text-primary-6000 dark:text-primary-400">
+                <div className="text-xl sm:text-2xl font-black text-primary-6000 dark:text-primary-400">
                   {formatVnd(totalOrderAmount)}
                 </div>
               </div>
 
-              <div className="flex gap-3">
+              <div className="flex flex-wrap sm:flex-nowrap gap-2 sm:gap-3 justify-end">
                 <ButtonThird type="button" onClick={() => setIsOrderModalOpen(false)}>{t("serviceHubCancel")}</ButtonThird>
                 <ButtonPrimary type="button" onClick={() => handleSubmitOrder()} disabled={orderItems.length === 0}>
                   {t("serviceHubConfirmChargeRoom")}

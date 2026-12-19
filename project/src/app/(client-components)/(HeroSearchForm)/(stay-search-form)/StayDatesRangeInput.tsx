@@ -8,7 +8,7 @@ import DatePickerCustomDay from "@/components/DatePickerCustomDay";
 import DatePicker from "react-datepicker";
 import ClearDataButton from "../ClearDataButton";
 import { useTranslation } from "react-i18next";
-import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import { DEFAULT_LANGUAGE, formatDatePickerWeekDay, isAppLanguage, toFormattingLocale } from "@/lib/locale";
 
 export interface StayDatesRangeInputProps {
   className?: string;
@@ -104,6 +104,7 @@ const StayDatesRangeInput: FC<StayDatesRangeInputProps> = ({
                   showPopperArrow={false}
                   inline
                   minDate={new Date()}
+                  formatWeekDay={(day) => formatDatePickerWeekDay(day, activeLanguage)}
                   renderCustomHeader={(p) => (
                     <DatePickerCustomHeaderTwoMonth {...p} />
                   )}

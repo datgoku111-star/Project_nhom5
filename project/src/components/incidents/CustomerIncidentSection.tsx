@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2, Clock, RefreshCw, Send, ChevronDown, ChevronUp } from "lucide-react";
+import { resolveAppLanguage, toFormattingLocale } from "@/lib/locale";
 import {
   CUSTOMER_REPORTABLE_INCIDENT_TYPES,
   INCIDENT_HISTORY_ACTIONS,
@@ -32,6 +34,10 @@ export default function CustomerIncidentSection({
   roomNumber,
   roomTypeName,
 }: CustomerIncidentSectionProps) {
+  const { t, i18n } = useTranslation();
+  const formattingLocale = toFormattingLocale(
+    resolveAppLanguage(i18n.resolvedLanguage || i18n.language)
+  );
   const [incidents, setIncidents] = useState<RoomIncident[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [listError, setListError] = useState("");
@@ -55,16 +61,16 @@ export default function CustomerIncidentSection({
       const res = await fetch(`/api/incidents?booking_id=${encodeURIComponent(bookingId)}`);
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || "Không thể tải danh sách sự cố đã báo cáo.");
+        throw new Error(errData.error || t("incCustomerLoadError"));
       }
       const json = await res.json();
       setIncidents(Array.isArray(json.data) ? json.data : []);
     } catch (err: any) {
-      setListError(err.message || "Lỗi kết nối khi tải danh sách sự cố.");
+      setListError(err.message || t("incCustomerConnectionError"));
     } finally {
       setLoadingList(false);
     }
-  }, [bookingId]);
+  }, [bookingId, t]);
 
   useEffect(() => {
     if (bookingId) {
@@ -79,7 +85,7 @@ export default function CustomerIncidentSection({
 
     const trimmedDesc = description.trim();
     if (trimmedDesc.length < 10) {
-      setSubmitError("Mô tả chi tiết sự cố phải có ít nhất 10 ký tự.");
+      setSubmitError(t("incCustomerMinLengthError"));
       return;
     }
 
@@ -98,18 +104,18 @@ export default function CustomerIncidentSection({
 
       const resData = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(resData.error || "Gửi báo cáo sự cố thất bại.");
+        throw new Error(resData.error || t("incCustomerSubmitError"));
       }
 
       const code = resData?.data?.incident_code || "";
       setSubmitSuccess(
-        `Đã gửi báo cáo sự cố${code ? ` (${code})` : ""} thành công! Lễ tân sẽ tiếp nhận và xử lý sớm nhất.`
+        t("incCustomerSubmitSuccess", { code: code ? ` (${code})` : "" })
       );
       setDescription("");
       setShowForm(false);
       await fetchMyBookingIncidents();
     } catch (err: any) {
-      setSubmitError(err.message || "Đã xảy ra lỗi khi gửi báo cáo sự cố.");
+      setSubmitError(err.message || t("incCustomerSubmitGenericError"));
     } finally {
       setSubmitting(false);
     }
@@ -125,14 +131,19 @@ export default function CustomerIncidentSection({
         <div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">
             <AlertTriangle className="w-4 h-4" />
-            <span>Hỗ trợ lưu trú &amp; Sự cố phòng</span>
+            <span>{t("incCustomerBadge")}</span>
           </div>
           <h3 className="text-xl font-bold text-neutral-900 dark:text-white">
-            Báo cáo sự cố phòng
+            {t("incCustomerTitle")}
           </h3>
           <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-            {roomNumber ? `Phòng ${roomNumber}${roomTypeName ? ` (${roomTypeName})` : ""} • ` : ""}
-            Mã booking #{bookingId.slice(0, 8).toUpperCase()}
+            {roomNumber
+              ? t("incCustomerRoomPrefix", {
+                  number: roomNumber,
+                  type: roomTypeName ? ` (${roomTypeName})` : "",
+                })
+              : ""}
+            {t("incCustomerBookingRef", { code: bookingId.slice(0, 8).toUpperCase() })}
           </p>
         </div>
 
@@ -144,7 +155,7 @@ export default function CustomerIncidentSection({
             className="px-3.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 text-xs font-semibold text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition flex items-center gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingList ? "animate-spin" : ""}`} />
-            <span>Làm mới</span>
+            <span>{t("incCustomerRefresh")}</span>
           </button>
 
           {canReport && (
@@ -157,7 +168,7 @@ export default function CustomerIncidentSection({
               className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2"
             >
               <AlertTriangle className="w-4 h-4" />
-              <span>{showForm ? "Đóng biểu mẫu" : "Báo cáo sự cố phòng"}</span>
+              <span>{showForm ? t("incCustomerCloseForm") : t("incCustomerTitle")}</span>
             </button>
           )}
         </div>
@@ -167,10 +178,10 @@ export default function CustomerIncidentSection({
       {!canReport && (
         <div className="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-sm text-neutral-600 dark:text-neutral-300">
           {bookingStatus === "CANCELLED"
-            ? "Đơn đặt phòng đã bị hủy nên không thể tạo báo cáo sự cố mới."
+            ? t("incCustomerCancelledDisabled")
             : bookingStatus === "CHECKED_OUT"
-            ? "Đơn đặt phòng đã trả phòng (Check-out). Bạn vẫn có thể theo dõi lịch sử các đơn sự cố đã gửi bên dưới."
-            : "Chức năng báo cáo sự cố phòng chỉ khả dụng khi đơn đặt phòng đã được xác nhận hoặc đang lưu trú."}
+            ? t("incCustomerCheckedOutDisabled")
+            : t("incCustomerPendingDisabled")}
         </div>
       )}
 
@@ -200,7 +211,7 @@ export default function CustomerIncidentSection({
                 htmlFor="customer-incident-type"
                 className="block text-xs font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-300 mb-1.5"
               >
-                Loại sự cố *
+                {t("incCustomerTypeLabel")}
               </label>
               <select
                 id="customer-incident-type"
@@ -210,7 +221,7 @@ export default function CustomerIncidentSection({
               >
                 {CUSTOMER_REPORTABLE_INCIDENT_TYPES.map((typeKey) => (
                   <option key={typeKey} value={typeKey}>
-                    {getIncidentTypeLabel(typeKey)}
+                    {getIncidentTypeLabel(typeKey, t)}
                   </option>
                 ))}
               </select>
@@ -221,7 +232,7 @@ export default function CustomerIncidentSection({
                 htmlFor="customer-incident-severity"
                 className="block text-xs font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-300 mb-1.5"
               >
-                Mức độ nghiêm trọng *
+                {t("incCustomerSeverityLabel")}
               </label>
               <select
                 id="customer-incident-severity"
@@ -231,7 +242,7 @@ export default function CustomerIncidentSection({
               >
                 {Object.keys(INCIDENT_SEVERITY).map((sevKey) => (
                   <option key={sevKey} value={sevKey}>
-                    {getIncidentSeverityLabel(sevKey)}
+                    {getIncidentSeverityLabel(sevKey, t)}
                   </option>
                 ))}
               </select>
@@ -243,7 +254,7 @@ export default function CustomerIncidentSection({
               htmlFor="customer-incident-description"
               className="block text-xs font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-300 mb-1.5"
             >
-              Mô tả chi tiết sự cố *
+              {t("incCustomerDescLabel")}
             </label>
             <textarea
               id="customer-incident-description"
@@ -251,11 +262,11 @@ export default function CustomerIncidentSection({
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
               required
-              placeholder="Vui lòng mô tả rõ vấn đề bạn gặp phải tại phòng (ví dụ: điều hòa không mát, vòi nước bị rò rỉ, thiếu khăn tắm...)"
+              placeholder={t("incCustomerDescPlaceholder")}
               className="w-full px-3.5 py-3 rounded-xl border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-sm text-neutral-900 dark:text-neutral-100 focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
             />
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-              Tối thiểu 10 ký tự. Không cần nhập mã phòng hay mã đặt phòng thủ công.
+              {t("incCustomerDescHint")}
             </p>
           </div>
 
@@ -266,7 +277,7 @@ export default function CustomerIncidentSection({
               disabled={submitting}
               className="px-4 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-600 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
             >
-              Hủy
+              {t("incCustomerCancel")}
             </button>
             <button
               type="submit"
@@ -274,22 +285,22 @@ export default function CustomerIncidentSection({
               className="px-5 py-2.5 rounded-xl bg-primary-6000 hover:bg-primary-700 text-white text-sm font-semibold shadow-sm transition disabled:opacity-50 flex items-center gap-2"
             >
               <Send className="w-4 h-4" />
-              <span>{submitting ? "Đang gửi báo cáo..." : "Gửi báo cáo"}</span>
+              <span>{submitting ? t("incCustomerSubmitting") : t("incCustomerSubmit")}</span>
             </button>
           </div>
         </form>
       )}
 
-      {/* Danh sách sự cố đã gửi */}
+      {/* Incident history list */}
       <div className="space-y-4">
         <h4 className="text-sm font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-          Các đơn sự cố đã gửi ({incidents.length})
+          {t("incCustomerListTitle", { count: incidents.length })}
         </h4>
 
         {loadingList ? (
           <div className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400 flex items-center justify-center gap-2">
             <div className="w-4 h-4 border-2 border-primary-6000 border-t-transparent rounded-full animate-spin" />
-            <span>Đang tải danh sách sự cố...</span>
+            <span>{t("incCustomerLoading")}</span>
           </div>
         ) : listError ? (
           <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-sm text-red-700 dark:text-red-300 flex items-center justify-between gap-3">
@@ -299,12 +310,12 @@ export default function CustomerIncidentSection({
               onClick={fetchMyBookingIncidents}
               className="px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-900/40 font-semibold text-xs hover:bg-red-200"
             >
-              Thử lại
+              {t("incCustomerRetry")}
             </button>
           </div>
         ) : incidents.length === 0 ? (
           <div className="p-6 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-700 text-center text-sm text-neutral-500 dark:text-neutral-400">
-            Bạn chưa gửi báo cáo sự cố nào cho đặt phòng này.
+            {t("incCustomerEmpty")}
           </div>
         ) : (
           <div className="space-y-3">
@@ -334,25 +345,27 @@ export default function CustomerIncidentSection({
                           inc.severity
                         )}`}
                       >
-                        Mức độ: {getIncidentSeverityLabel(inc.severity)}
+                        {t("incCustomerSeverityPrefix", {
+                          label: getIncidentSeverityLabel(inc.severity, t),
+                        })}
                       </span>
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getIncidentStatusBadgeClass(
                           inc.status
                         )}`}
                       >
-                        {getIncidentStatusLabel(inc.status)}
+                        {getIncidentStatusLabel(inc.status, t)}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
                       <Clock className="w-3.5 h-3.5" />
-                      <span>{new Date(inc.created_at).toLocaleString("vi-VN")}</span>
+                      <span>{new Date(inc.created_at).toLocaleString(formattingLocale)}</span>
                     </div>
                   </div>
 
                   <div className="text-sm">
                     <span className="font-semibold text-neutral-800 dark:text-neutral-200">
-                      {getIncidentTypeLabel(inc.incident_type)}:
+                      {getIncidentTypeLabel(inc.incident_type, t)}:
                     </span>{" "}
                     <span className="text-neutral-700 dark:text-neutral-300">{inc.description}</span>
                   </div>
@@ -360,7 +373,7 @@ export default function CustomerIncidentSection({
                   {latestPublicReply?.note && (
                     <div className="text-xs sm:text-sm bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-xl p-3 text-neutral-700 dark:text-neutral-300">
                       <span className="font-semibold text-primary-6000 dark:text-primary-400">
-                        Phản hồi từ lễ tân:
+                        {t("incCustomerReplyLabel")}
                       </span>{" "}
                       {latestPublicReply.note}
                     </div>
@@ -372,7 +385,7 @@ export default function CustomerIncidentSection({
                       onClick={() => setExpandedId(isExpanded ? null : inc.id)}
                       className="text-xs font-semibold text-primary-6000 hover:text-primary-700 flex items-center gap-1"
                     >
-                      <span>{isExpanded ? "Ẩn lịch sử xử lý" : "Xem lịch sử xử lý"}</span>
+                      <span>{isExpanded ? t("incCustomerHideTimeline") : t("incCustomerShowTimeline")}</span>
                       {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </button>
                   </div>

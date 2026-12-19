@@ -17,11 +17,13 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toFormattingLocale } from "@/lib/locale";
+import { useCurrency } from "@/hooks/useCurrency";
 
 export default function CustomerCarBookingsPage() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const { t, i18n } = useTranslation();
+  const { formatPrice } = useCurrency();
   const formattingLocale = toFormattingLocale(
     i18n.resolvedLanguage === "en" ? "en" : "vn",
   );
@@ -175,7 +177,7 @@ export default function CustomerCarBookingsPage() {
             <AlertCircle className="w-12 h-12 text-neutral-400 mx-auto mb-3" />
             <p className="text-neutral-500 dark:text-neutral-450 font-medium text-lg">{t("carBookingEmpty")}</p>
             <button 
-              onClick={() => router.push("/services")}
+              onClick={() => router.push("/listing-car")}
               className="mt-4 px-5 py-2.5 bg-primary-6000 text-white rounded-xl text-xs font-bold shadow-md hover:bg-primary-700 transition-all flex items-center gap-1.5 mx-auto"
             >
               {t("carBookingBookNow")} <ArrowRight className="w-4 h-4" />
@@ -184,7 +186,7 @@ export default function CustomerCarBookingsPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {carBookings.map((cb) => {
-              const formattedPrice = `${(cb.total_amount * 26320).toLocaleString(formattingLocale)} VND`;
+              const formattedPrice = formatPrice(Number(cb.total_amount || 0), "USD");
               return (
                 <div 
                   key={cb.id} 
@@ -242,7 +244,7 @@ export default function CustomerCarBookingsPage() {
                         <div className="relative max-w-[200px] rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-sm">
                           <img 
                             src={cb.gplx_image} 
-                            alt="GPLX" 
+                            alt={t("carOrdersLicenseAlt")} 
                             className="w-full h-auto object-cover"
                           />
                         </div>

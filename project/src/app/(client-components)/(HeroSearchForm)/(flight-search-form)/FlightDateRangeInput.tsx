@@ -10,7 +10,7 @@ import DatePickerCustomDay from "@/components/DatePickerCustomDay";
 import ClearDataButton from "../ClearDataButton";
 import ButtonSubmit from "../ButtonSubmit";
 import { useTranslation } from "react-i18next";
-import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import { DEFAULT_LANGUAGE, formatDatePickerWeekDay, isAppLanguage, toFormattingLocale } from "@/lib/locale";
 
 export interface FlightDateRangeInputProps {
   className?: string;
@@ -124,6 +124,7 @@ const FlightDateRangeInput: FC<FlightDateRangeInputProps> = ({
                       monthsShown={2}
                       showPopperArrow={false}
                       inline
+                      formatWeekDay={(day) => formatDatePickerWeekDay(day, activeLanguage)}
                       renderCustomHeader={(p) => (
                         <DatePickerCustomHeaderTwoMonth {...p} />
                       )}
@@ -138,6 +139,7 @@ const FlightDateRangeInput: FC<FlightDateRangeInputProps> = ({
                       monthsShown={2}
                       showPopperArrow={false}
                       inline
+                      formatWeekDay={(day) => formatDatePickerWeekDay(day, activeLanguage)}
                       renderCustomHeader={(p) => (
                         <DatePickerCustomHeaderTwoMonth {...p} />
                       )}

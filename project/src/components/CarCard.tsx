@@ -11,6 +11,8 @@ import Badge from "@/shared/Badge";
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
+import { getCarSpecs } from "@/lib/car-specs";
+import { resolveAppLanguage } from "@/lib/locale";
 
 export interface CarCardProps {
   className?: string;
@@ -20,13 +22,24 @@ export interface CarCardProps {
 
 const DEMO_DATA: CarDataType = DEMO_CAR_LISTINGS[0];
 
+const CAR_TYPE_LABEL_KEYS: Record<string, string> = {
+  small: "listingCarTypeSmall",
+  medium: "listingCarTypeMedium",
+  large: "listingCarTypeLarge",
+  suv: "listingCarTypeSUV",
+  van: "listingCarTypeVan",
+  luxury: "listingCarTypeLuxury",
+  motorbike: "listingCarTypeMotorbike",
+};
+
 const CarCard: FC<CarCardProps> = ({
   size = "default",
   className = "",
   data = DEMO_DATA,
 }) => {
   const { formatPrice } = useCurrency();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = resolveAppLanguage(i18n.resolvedLanguage || i18n.language);
   const {
     id,
     featuredImage,
@@ -40,12 +53,31 @@ const CarCard: FC<CarCardProps> = ({
     reviewCount,
     seats,
     gearshift,
+    type,
   } = data;
 
-  const imgUrl = typeof featuredImage === "string" 
-    ? featuredImage 
-    : (featuredImage ? (featuredImage as any).src : "") || "";
-  const dynamicHref = `${href}?title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace('$', '').split(' ')[0])}&img=${encodeURIComponent(imgUrl)}&seats=${seats}&gearshift=${encodeURIComponent(gearshift)}` as any;
+  const specs = getCarSpecs({ id, title, type, seats, gearshift });
+  const localizedType = type
+    ? t(CAR_TYPE_LABEL_KEYS[type.toLowerCase()] || type)
+    : "";
+  const localizedTransmission =
+    lang === "vn" ? specs.transmission.vn : specs.transmission.en;
+
+  const imgUrl =
+    typeof featuredImage === "string"
+      ? featuredImage
+      : featuredImage
+        ? (featuredImage as any).src
+        : "";
+  const params = new URLSearchParams();
+  if (id) params.set("id", String(id));
+  params.set("title", title);
+  params.set("price", price.toString().replace("$", "").split(" ")[0]);
+  if (imgUrl) params.set("img", imgUrl);
+  params.set("seats", String(specs.seats));
+  params.set("gearshift", gearshift);
+  if (type) params.set("type", type);
+  const dynamicHref = `${href}?${params.toString()}` as any;
 
   const renderSliderGallery = () => {
     return (
@@ -70,19 +102,19 @@ const CarCard: FC<CarCardProps> = ({
           isLiked={like}
           className="absolute right-3 top-3 z-[1]"
         />
-        {saleOff && <SaleOffBadge className="absolute left-3 top-3" />}
+        {saleOff && <SaleOffBadge desc={saleOff} className="absolute left-3 top-3" />}
       </div>
     );
   };
 
   const renderContent = () => {
     return (
-      <div className={size === "default" ? "p-5  space-y-4" : "p-3  space-y-2"}>
+      <div className={size === "default" ? "p-5 space-y-4" : "p-3 space-y-2"}>
         <div className="space-y-2">
           <div className="flex items-center space-x-2">
             {isAds && <Badge name="ADS" color="green" />}
             <h2
-              className={`  capitalize ${
+              className={`capitalize ${
                 size === "default"
                   ? "text-xl font-semibold"
                   : "text-base font-medium"
@@ -91,22 +123,22 @@ const CarCard: FC<CarCardProps> = ({
               <span className="line-clamp-1">{title}</span>
             </h2>
           </div>
-          <div className="flex items-center text-neutral-500 dark:text-neutral-400 text-sm space-x-2">
-            {data.type && (
+          <div className="flex flex-wrap items-center text-neutral-500 dark:text-neutral-400 text-sm gap-x-2 gap-y-1">
+            {localizedType && (
               <>
-                <span className="">{data.type}</span>
+                <span>{localizedType}</span>
                 <span>-</span>
               </>
             )}
-            <span className="">{t("listingSeats", { count: seats })}</span>
+            <span>{t("listingSeats", { count: specs.seats })}</span>
             <span>-</span>
-            <span className="">{gearshift} </span>
+            <span>{localizedTransmission}</span>
           </div>
         </div>
-        <div className="w-14  border-b border-neutral-100 dark:border-neutral-800"></div>
+        <div className="w-14 border-b border-neutral-100 dark:border-neutral-800"></div>
         <div className="flex justify-between items-center">
           <span className="text-base font-semibold">
-            {formatPrice(parseFloat(price.toString().replace('$', '')) || 0, 'USD')}
+            {formatPrice(parseFloat(price.toString().replace("$", "")) || 0, "USD")}
             {` `}
             {size === "default" && (
               <span className="text-sm text-neutral-500 dark:text-neutral-400 font-normal">

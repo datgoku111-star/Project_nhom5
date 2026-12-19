@@ -9,6 +9,7 @@ import DatePickerCustomHeaderTwoMonth from "@/components/DatePickerCustomHeaderT
 import DatePickerCustomDay from "@/components/DatePickerCustomDay";
 import { useTranslation } from "react-i18next";
 import ClearDataButton from "@/app/(client-components)/(HeroSearchForm)/ClearDataButton";
+import { formatDatePickerWeekDay, resolveAppLanguage, toFormattingLocale } from "@/lib/locale";
 
 export interface RentalCarDatesRangeInputProps {
   className?: string;
@@ -26,7 +27,8 @@ const RentalCarDatesRangeInput: FC<RentalCarDatesRangeInputProps> = ({
   excludeDateIntervals,
 }) => {
   const { t, i18n } = useTranslation();
-  const dateLocale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
+  const activeLanguage = resolveAppLanguage(i18n.resolvedLanguage || i18n.language);
+  const dateLocale = toFormattingLocale(activeLanguage);
 
   const renderInput = () => {
     return (
@@ -100,6 +102,7 @@ const RentalCarDatesRangeInput: FC<RentalCarDatesRangeInputProps> = ({
                     showPopperArrow={false}
                     inline
                     minDate={new Date(new Date().setHours(0, 0, 0, 0))}
+                    formatWeekDay={(day) => formatDatePickerWeekDay(day, activeLanguage)}
                     excludeDateIntervals={excludeDateIntervals}
                     renderCustomHeader={(p) => (
                       <DatePickerCustomHeaderTwoMonth {...p} />

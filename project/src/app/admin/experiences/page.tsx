@@ -27,6 +27,7 @@ import {
   isAppLanguage,
   toFormattingLocale,
 } from "@/lib/locale";
+import { useCurrency } from "@/hooks/useCurrency";
 
 interface Experience {
   id: string;
@@ -48,16 +49,13 @@ type ExperienceFormError = {
 
 export default function AdminExperiencesPage() {
   const { t, i18n } = useTranslation();
+  const { formatPrice: formatCurrencyPrice } = useCurrency();
   const language = isAppLanguage(i18n.resolvedLanguage)
     ? i18n.resolvedLanguage
     : DEFAULT_LANGUAGE;
   const formattingLocale = toFormattingLocale(language);
   const formatPrice = (price: number) =>
-    new Intl.NumberFormat(formattingLocale, {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    }).format(price);
+    formatCurrencyPrice(Number(price || 0), "USD");
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -74,7 +72,7 @@ export default function AdminExperiencesPage() {
   const [formGuests, setFormGuests] = useState(6);
   const [formRating, setFormRating] = useState(4.5);
   const [formReviewCount, setFormReviewCount] = useState(120);
-  const [formCity, setFormCity] = useState("New York");
+  const [formCity, setFormCity] = useState("Hà Nội");
   const [formImageUrl, setFormImageUrl] = useState("");
   
   // States tải lên ảnh
@@ -226,7 +224,7 @@ export default function AdminExperiencesPage() {
     setFormGuests(6);
     setFormRating(4.5);
     setFormReviewCount(120);
-    setFormCity("New York");
+    setFormCity("Hà Nội");
     setFormImageUrl("");
     setImageFile(null);
     setFormError(null);
@@ -605,6 +603,7 @@ export default function AdminExperiencesPage() {
                     className="block w-full px-4 py-2.5 text-xs rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-primary-500 text-neutral-900 dark:text-white font-medium"
                     required
                   >
+                    <option value="Hà Nội">Hà Nội</option>
                     <option value="New York">New York</option>
                     <option value="Tokyo">Tokyo</option>
                     <option value="Paris">Paris</option>

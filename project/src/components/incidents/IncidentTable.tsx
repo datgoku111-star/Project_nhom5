@@ -3,6 +3,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { RoomIncident } from '@/types/incident';
 import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from '@/lib/locale';
+import { useCurrency } from '@/hooks/useCurrency';
 
 interface IncidentTableProps {
   incidents: RoomIncident[];
@@ -10,6 +11,7 @@ interface IncidentTableProps {
 
 export default function IncidentTable({ incidents }: IncidentTableProps) {
   const { t, i18n } = useTranslation();
+  const { formatPrice } = useCurrency();
   const language = isAppLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : DEFAULT_LANGUAGE;
   const formattingLocale = toFormattingLocale(language);
   const getTypeLabel = (type: string) => t(`adminIncidentType${type}`, { defaultValue: type });
@@ -75,7 +77,9 @@ export default function IncidentTable({ incidents }: IncidentTableProps) {
                 {getTypeLabel(incident.incident_type)}
               </td>
               <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-500 dark:text-gray-400">
-                {incident.room_id.slice(0, 8)}...
+                {(incident as any).room?.room_number
+                  ? t("listingDetailRoomLabel", { number: (incident as any).room.room_number })
+                  : `${incident.room_id.slice(0, 8)}...`}
               </td>
               <td className="whitespace-nowrap px-3 py-4 text-sm">
                 <span className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset ${getSeverityBadge(incident.severity)}`}>
@@ -90,7 +94,7 @@ export default function IncidentTable({ incidents }: IncidentTableProps) {
               <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-500 dark:text-gray-300">
                 {incident.is_chargeable ? (
                   <span className="text-red-600 dark:text-red-400 font-medium">
-                    {new Intl.NumberFormat(formattingLocale, { style: 'currency', currency: 'VND' }).format(incident.estimated_charge || 0)}
+                    {formatPrice(Number(incident.approved_charge || incident.estimated_charge || 0), 'VND')}
                   </span>
                 ) : (
                   <span className="text-gray-400 dark:text-gray-500">{t("adminIncidentsNoCharge")}</span>

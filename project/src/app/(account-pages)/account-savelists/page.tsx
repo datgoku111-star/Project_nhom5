@@ -38,7 +38,7 @@ import {
   WishlistStayDetail,
 } from "@/types/wishlist";
 
-const LOGIN_CALLBACK_URL = "/hsrm-login?callbackUrl=%2Faccount-savelists";
+const LOGIN_CALLBACK_URL = "/login?callbackUrl=%2Faccount-savelists";
 
 const AccountSavelists = () => {
   const { t } = useTranslation();
@@ -148,6 +148,18 @@ const AccountSavelists = () => {
       return;
     }
 
+    if (user.role !== "CUSTOMER") {
+      activeUserIdRef.current = null;
+      fetchRequestIdRef.current += 1;
+      setHydratedItems([]);
+      setDetailsError(false);
+      setFetchError(null);
+      setBaselineContextIds(null);
+      setIsLoading(false);
+      router.replace("/account" as Route);
+      return;
+    }
+
     const userId = user.id;
     activeUserIdRef.current = userId;
     setHydratedItems([]);
@@ -162,7 +174,7 @@ const AccountSavelists = () => {
       fetchRequestIdRef.current += 1;
       controller.abort();
     };
-  }, [authLoading, user?.id, loadSavelists, router]);
+  }, [authLoading, user?.id, user?.role, loadSavelists, router]);
 
   // Capture baseline context IDs only after WishlistContext has finished loading cleanly
   useEffect(() => {
@@ -474,24 +486,24 @@ const AccountSavelists = () => {
 
     return (
       <Tab.Group>
-        <Tab.List className="flex space-x-1 overflow-x-auto">
+        <Tab.List className="flex flex-wrap sm:flex-nowrap items-center gap-2">
           {tabs.map((tab) => (
             <Tab key={tab.type} as={Fragment}>
               {({ selected }) => (
                 <button
                   type="button"
-                  className={`flex-shrink-0 block !leading-none font-medium px-5 py-2.5 text-sm sm:text-base sm:px-6 sm:py-3 rounded-full focus:outline-none ${
+                  className={`flex-shrink-0 inline-flex items-center justify-center whitespace-nowrap !leading-none font-medium px-3 py-2 text-[13px] sm:text-base sm:px-5 sm:py-2.5 rounded-full focus:outline-none transition-colors ${
                     selected
                       ? "bg-secondary-900 text-secondary-50"
-                      : "text-neutral-500 dark:text-neutral-400 dark:hover:text-neutral-100 hover:text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                      : "text-neutral-600 dark:text-neutral-300 bg-neutral-100/80 dark:bg-neutral-800/80 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-200/70 dark:hover:bg-neutral-700"
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`ml-2 inline-flex items-center justify-center px-2 py-0.5 text-xs rounded-full ${
+                    className={`ml-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[11px] sm:text-xs font-semibold tabular-nums rounded-full ${
                       selected
                         ? "bg-white/20 text-secondary-50"
-                        : "bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300"
+                        : "bg-white dark:bg-neutral-700 text-neutral-700 dark:text-neutral-200"
                     }`}
                   >
                     {tab.items.length}
@@ -550,13 +562,17 @@ const AccountSavelists = () => {
     );
   };
 
+  if (!authLoading && user && user.role !== "CUSTOMER") {
+    return null;
+  }
+
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="space-y-5 sm:space-y-8">
       <div>
-        <h2 className="text-3xl font-semibold">
+        <h2 className="text-2xl sm:text-3xl font-semibold">
           {t("savelistsTitle", { defaultValue: "Save lists" })}
         </h2>
-        <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
+        <p className="mt-1.5 text-sm text-neutral-500 dark:text-neutral-400">
           {t("savelistsSubtitle", {
             defaultValue:
               "Manage your saved stays, experiences, and car rentals.",

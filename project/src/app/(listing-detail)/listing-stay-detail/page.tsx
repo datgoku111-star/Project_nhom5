@@ -27,13 +27,21 @@ import { Route } from "next";
 import { supabaseBrowser } from "@/lib/supabase";
 import { getRoomFeaturedImage, getRoomGalleryImages } from "@/lib/room-galleries";
 import { GuestsObject } from "../../(client-components)/type";
+import {
+  localizeStayCategory,
+  resolveCanonicalRoomPriceUsd,
+} from "@/lib/listing-utils";
+import { resolveAppLanguage, toFormattingLocale } from "@/lib/locale";
+import { buildGoogleMapsEmbedUrl } from "@/lib/map-utils";
 
 export interface ListingStayDetailPageProps {}
 
 const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
   const { formatPrice } = useCurrency();
   const { t, i18n } = useTranslation();
-  const dateLocale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
+  const dateLocale = toFormattingLocale(
+    resolveAppLanguage(i18n.resolvedLanguage || i18n.language)
+  );
   const formatRoomStatus = (status: string) => {
     switch (status) {
       case "AVAILABLE":
@@ -50,11 +58,20 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
         return status;
     }
   };
+  const getRoomBedTypeLabel = (notes?: string | null): string | null => {
+    if (!notes) return null;
+    const prefix = notes.split("|")[0]?.trim().toUpperCase();
+    if (prefix === "SINGLE") return t("listingDetailRoomSingle");
+    if (prefix === "DOUBLE") return t("listingDetailRoomDouble");
+    return null;
+  };
   const searchParams = useSearchParams();
+  const idParam = searchParams.get("id") || "";
   const titleParam = searchParams.get("title") || "Beach House in Collingwood";
   const priceParam = searchParams.get("price") || "119";
   const imgParam = getRoomFeaturedImage(titleParam, searchParams.get("img") || "");
   const categoryParam = searchParams.get("category") || "Wooden house";
+  const displayCategory = localizeStayCategory(categoryParam, t);
   const addressParam = searchParams.get("address") || "Tokyo, Jappan";
   const bedsParam = searchParams.get("beds") || "6";
   const galleryParam = getRoomGalleryImages(
@@ -76,32 +93,28 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
   const [occupancyData, setOccupancyData] = useState<any[]>([]);
   const [liveRoom, setLiveRoom] = useState<any>(null);
 
-  const targetCategory = useMemo(() => {
-    const t = titleParam.toLowerCase();
-    if (t.includes("suite")) return "Suite";
-    if (t.includes("deluxe")) return "Deluxe";
-    if (t.includes("family")) return "Family";
-    return "Standard";
-  }, [titleParam]);
+  const listingId = idParam || hotelRoomData?.id || "";
 
-  const allRoomsOfCategory = useMemo(() => {
-    return occupancyData.filter((r) => r.room_type?.toLowerCase() === targetCategory.toLowerCase());
-  }, [occupancyData, targetCategory]);
+  const allRoomsOfListing = useMemo(() => {
+    if (!listingId) return [];
+    return occupancyData.filter((r) => r.hotel_room_id === listingId);
+  }, [occupancyData, listingId]);
 
   const selectedRoomData = useMemo(() => {
     return availableRooms.find(r => r.id === selectedRoomId) || null;
   }, [availableRooms, selectedRoomId]);
 
-  // 1. Fetch static hotel product data (available_rooms capacity) from DB
+  // 1. Fetch static hotel product data from DB (prefer direct id match)
   useEffect(() => {
+    let active = true;
     const fetchHotelRoom = async () => {
+      setHotelRoomData(null);
       try {
-        const { data, error } = await supabaseBrowser
-          .from("hotel_rooms")
-          .select("*")
-          .eq("title", titleParam)
-          .single();
-        if (data) {
+        const query = supabaseBrowser.from("hotel_rooms").select("*");
+        const { data } = idParam
+          ? await query.eq("id", idParam).maybeSingle()
+          : await query.eq("title", titleParam).maybeSingle();
+        if (active && data) {
           setHotelRoomData(data);
         }
       } catch (err) {
@@ -109,7 +122,10 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
       }
     };
     fetchHotelRoom();
-  }, [titleParam]);
+    return () => {
+      active = false;
+    };
+  }, [idParam, titleParam]);
 
   // 2. Fetch occupancy calendar for all rooms
   const fetchOccupancyData = async () => {
@@ -175,27 +191,30 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
       supabaseBrowser.removeChannel(channel);
     };
   }, [titleParam]);
-  // 3. Check live rooms available for selected dates
+  // 3. Check live rooms available for selected dates (strictly scoped to this listing)
   useEffect(() => {
-    if (!startDate || !endDate) return;
+    if (!startDate || !endDate || !listingId) {
+      setAvailableRooms([]);
+      setSelectedRoomId("");
+      return;
+    }
     const checkInStr = startDate.toISOString().split("T")[0];
     const checkOutStr = endDate.toISOString().split("T")[0];
 
     const checkAvailability = async () => {
       setCheckingAvailability(true);
       try {
-        const res = await fetch(`/api/rooms?checkIn=${checkInStr}&checkOut=${checkOutStr}`);
+        const res = await fetch(
+          `/api/rooms?checkIn=${checkInStr}&checkOut=${checkOutStr}&hotelRoomId=${encodeURIComponent(listingId)}`
+        );
         if (res.ok) {
           const data = await res.json();
-          
-          const filtered = (data || []).filter((r: any) => 
-            r.room_type?.name?.toLowerCase() === targetCategory.toLowerCase()
+          const roomsToUse = (data || []).filter(
+            (r: any) => r.hotel_room_id === listingId
           );
-          
-          const roomsToUse = filtered.length > 0 ? filtered : (data || []);
           setAvailableRooms(roomsToUse);
 
-          if (roomsToUse && roomsToUse.length > 0) {
+          if (roomsToUse.length > 0) {
             // Keep selected room if it is still available, otherwise default to first available
             setSelectedRoomId((prevId) => {
               const stillAvailable = roomsToUse.some((r: any) => r.id === prevId);
@@ -215,7 +234,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
     };
 
     checkAvailability();
-  }, [startDate, endDate]);
+  }, [startDate, endDate, listingId]);
 
   let [isOpenModalAmenities, setIsOpenModalAmenities] = useState(false);
 
@@ -227,8 +246,6 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
   const [commentInput, setCommentInput] = useState("");
   const [ratingInput, setRatingInput] = useState(5);
   const [submitLoading, setSubmitLoading] = useState(false);
-  const [hotelLocation, setHotelLocation] = useState<string>("");
-  const [hotelMapUrl, setHotelMapUrl] = useState<string>("");
 
   useEffect(() => {
     const fetchFeedbacks = async () => {
@@ -247,43 +264,6 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
     fetchFeedbacks();
   }, [titleParam]);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    const fetchHotelLocation = async () => {
-      try {
-        let query = supabaseBrowser.from("hotel_rooms").select("title, location, google_map_url");
-
-        if (titleParam) {
-          query = query.ilike("title", `%${titleParam}%`);
-        } else if (addressParam) {
-          query = query.ilike("location", `%${addressParam}%`);
-        }
-
-        const { data, error } = await query.limit(1);
-
-        if (error) throw error;
-
-        if (!isMounted || !data?.[0]) return;
-
-        const matchedHotel = data[0] as { title?: string; location?: string; google_map_url?: string | null };
-        const nextLocation = matchedHotel.location || matchedHotel.title || "";
-        const nextMapUrl = matchedHotel.google_map_url || "";
-
-        setHotelLocation(nextLocation);
-        setHotelMapUrl(nextMapUrl);
-      } catch (err) {
-        console.warn("Could not load hotel location from Supabase, using fallback values:", err);
-      }
-    };
-
-    fetchHotelLocation();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [titleParam, addressParam]);
-
   const excludeDateIntervals = useMemo(() => {
     if (!selectedRoomData || !occupancyData) return [];
     const roomOcc = occupancyData.find((r) => r.id === selectedRoomData.id);
@@ -294,18 +274,34 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
     }));
   }, [selectedRoomData, occupancyData]);
 
+  // Reuse hotelRoomData (loaded via select("*")) instead of querying the
+  // optional google_map_url column directly, which may not exist yet in DB.
   const displayAddress = useMemo(() => {
-    return hotelLocation || addressParam || "Tokyo, Japan";
-  }, [hotelLocation, addressParam]);
-
-  const mapQuery = useMemo(() => {
-    const rawQuery = hotelMapUrl || displayAddress || `${titleParam} ${addressParam}`;
-    return rawQuery.trim() || "Tokyo, Japan";
-  }, [hotelMapUrl, displayAddress, titleParam, addressParam]);
+    return hotelRoomData?.location || addressParam || "Tokyo, Japan";
+  }, [hotelRoomData, addressParam]);
 
   const mapEmbedUrl = useMemo(() => {
-    return `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`;
-  }, [mapQuery]);
+    const fallbackQuery =
+      displayAddress || `${titleParam} ${addressParam}`.trim() || "Tokyo, Japan";
+    const storedMapUrl =
+      typeof hotelRoomData?.google_map_url === "string"
+        ? hotelRoomData.google_map_url
+        : "";
+    return buildGoogleMapsEmbedUrl(storedMapUrl, fallbackQuery);
+  }, [hotelRoomData, displayAddress, titleParam, addressParam]);
+
+  const externalMapUrl = useMemo(() => {
+    const storedMapUrl =
+      typeof hotelRoomData?.google_map_url === "string"
+        ? hotelRoomData.google_map_url.trim()
+        : "";
+    if (/^https?:\/\//i.test(storedMapUrl)) {
+      return storedMapUrl;
+    }
+    const query =
+      displayAddress || `${titleParam} ${addressParam}`.trim() || "Tokyo, Japan";
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  }, [hotelRoomData, displayAddress, titleParam, addressParam]);
 
   const handleSubmitFeedback = async () => {
     if (!user) {
@@ -356,7 +352,9 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
   const handleOpenModalImageGallery = () => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("modal", "PHOTO_TOUR_SCROLLABLE");
-    router.push(`${thisPathname}?${params.toString()}` as Route);
+    router.push(`${thisPathname}?${params.toString()}` as Route, {
+      scroll: false,
+    });
   };
 
   const renderSection1 = () => {
@@ -364,7 +362,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
       <div className="listingSection__wrap !space-y-6">
         {/* 1 */}
         <div className="flex justify-between items-center">
-          <Badge name={categoryParam} />
+          <Badge name={displayCategory} />
           <LikeSaveBtns
             itemId={searchParams.get("id") || selectedRoomId || undefined}
             itemType="stay"
@@ -394,8 +392,8 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
           <div className="flex items-center space-x-3">
             <i className=" las la-door-closed text-2xl"></i>
             <span className=" ">
-              <span className="hidden sm:inline-block">{categoryParam}</span>
-              <span className="sm:hidden">{categoryParam}</span>
+              <span className="hidden sm:inline-block">{displayCategory}</span>
+              <span className="sm:hidden">{displayCategory}</span>
             </span>
           </div>
           <div className="flex items-center space-x-3">
@@ -425,7 +423,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
     const formattedNightPrice = formatPrice(Number(priceParam) || 119, "USD");
     const p1 = t("stayDescP1", {
       title: titleParam,
-      category: categoryParam.toLowerCase(),
+      category: displayCategory.toLowerCase(),
       address: displayAddress,
       price: formattedNightPrice,
     });
@@ -475,12 +473,18 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
         </div>
 
         {/* ----- */}
-        <div className="w-14 border-b border-neutral-200"></div>
-        <div>
-          <ButtonSecondary onClick={openModalAmenities}>
-            {t("listingDetailViewMoreAmenities")}
-          </ButtonSecondary>
-        </div>
+        {Amenities_demos.length > 12 && (
+          <>
+            <div className="w-14 border-b border-neutral-200"></div>
+            <div>
+              <ButtonSecondary onClick={openModalAmenities}>
+                {t("listingDetailViewMoreAmenities", {
+                  count: Amenities_demos.length,
+                })}
+              </ButtonSecondary>
+            </div>
+          </>
+        )}
         {renderMotalAmenities()}
       </div>
     );
@@ -558,46 +562,6 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
     );
   };
 
-  const renderSection4 = () => {
-    return (
-      <div className="listingSection__wrap">
-        {/* HEADING */}
-        <div>
-          <h2 className="text-2xl font-semibold">{t("listingDetailRoomRates")}</h2>
-          <span className="block mt-2 text-neutral-500 dark:text-neutral-400">
-            {t("listingDetailPricesMayIncrease")}
-          </span>
-        </div>
-        <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
-        {/* CONTENT */}
-        <div className="flow-root">
-          <div className="text-sm sm:text-base text-neutral-6000 dark:text-neutral-300 -mb-4">
-            <div className="p-4 bg-neutral-100 dark:bg-neutral-800 flex justify-between items-center space-x-4 rounded-lg">
-              <span>{t("listingDetailMonThu")}</span>
-              <span>{formatPrice(199, "USD")}</span>
-            </div>
-            <div className="p-4 bg-neutral-100 dark:bg-neutral-800 flex justify-between items-center space-x-4 rounded-lg mt-2">
-              <span>{t("listingDetailFriSun")}</span>
-              <span>{formatPrice(219, "USD")}</span>
-            </div>
-            <div className="p-4 flex justify-between items-center space-x-4 rounded-lg">
-              <span>{t("listingDetailRentByMonth")}</span>
-              <span>-8.34 %</span>
-            </div>
-            <div className="p-4 bg-neutral-100 dark:bg-neutral-800 flex justify-between items-center space-x-4 rounded-lg">
-              <span>{t("listingDetailMinNights")}</span>
-              <span>{t("listingDetailOneNight")}</span>
-            </div>
-            <div className="p-4 flex justify-between items-center space-x-4 rounded-lg">
-              <span>{t("listingDetailMaxNights")}</span>
-              <span>{t("listingDetailNinetyNights")}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
   const renderSectionOccupancySchedule = () => {
     return (
       <div className="listingSection__wrap !space-y-6">
@@ -620,10 +584,8 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 bg-white dark:bg-neutral-900/40">
-              {occupancyData.length > 0 ? (
-                occupancyData
-                  .filter((room) => room.room_type?.toLowerCase() === targetCategory.toLowerCase())
-                  .map((room) => {
+              {allRoomsOfListing.length > 0 ? (
+                allRoomsOfListing.map((room) => {
                   const todayStr = new Date().toISOString().split("T")[0];
                   const isOccupiedToday = room.bookedRanges?.some((b: any) => {
                     return todayStr >= b.checkIn && todayStr < b.checkOut;
@@ -911,18 +873,26 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700" />
 
         {/* MAP */}
-        <div className="aspect-w-5 aspect-h-5 sm:aspect-h-3 ring-1 ring-black/10 rounded-xl z-0">
-          <div className="rounded-xl overflow-hidden z-0">
+        <div className="space-y-3">
+          <div className="relative w-full h-[280px] sm:h-[360px] min-h-[250px] ring-1 ring-black/10 dark:ring-white/10 rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-800 z-0">
             <iframe
-              width="100%"
-              height="100%"
-              loading="lazy"
+              src={mapEmbedUrl}
+              title={t("listingDetailMapTitle", { title: titleParam })}
+              className="block w-full h-full border-0"
+              style={{ width: "100%", height: "100%", border: 0 }}
               allowFullScreen
               referrerPolicy="no-referrer-when-downgrade"
-              src={mapEmbedUrl}
-              title={`Map for ${titleParam}`}
-            ></iframe>
+            />
           </div>
+          <a
+            href={externalMapUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-6000 hover:underline"
+          >
+            <span>{t("listingDetailOpenInMaps", { defaultValue: "Open in Google Maps" })}</span>
+            <ArrowRightIcon className="w-4 h-4" />
+          </a>
         </div>
       </div>
     );
@@ -976,7 +946,17 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
   };
 
   const renderSidebar = () => {
-    const priceVal = Number(priceParam) || 119;
+    const linkedBasePrice =
+      selectedRoomData?.room_type?.base_price ??
+      allRoomsOfListing.find((r) => Number(r.base_price) > 0)?.base_price ??
+      null;
+    const priceVal =
+      resolveCanonicalRoomPriceUsd(
+        linkedBasePrice,
+        hotelRoomData?.price_per_night ?? priceParam
+      ) ||
+      Number(priceParam) ||
+      119;
     const nights =
       startDate && endDate
         ? Math.max(
@@ -1044,23 +1024,37 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
               <span>{t("listingDetailCheckingAvailability")}</span>
             </div>
           ) : (() => {
-            const maxAvailable = hotelRoomData ? Math.min(hotelRoomData.available_rooms, availableRooms.length) : availableRooms.length;
+            const availableCount = availableRooms.length;
             return (
               <div className="space-y-3">
-                <div className="flex justify-between items-center text-green-600 font-semibold">
-                  <span>{t("listingDetailAvailableStatus")}</span>
-                  <span className="bg-green-50 dark:bg-green-900/20 text-xs px-2.5 py-1 rounded-lg">
-                    {t("listingDetailRoomsReady", { count: maxAvailable })}
+                <div
+                  className={`flex justify-between items-center font-semibold ${
+                    availableCount > 0 ? "text-green-600" : "text-red-600"
+                  }`}
+                >
+                  <span>
+                    {availableCount > 0
+                      ? t("listingDetailAvailableStatus")
+                      : t("listingDetailFullyBooked")}
+                  </span>
+                  <span
+                    className={`text-xs px-2.5 py-1 rounded-lg ${
+                      availableCount > 0
+                        ? "bg-green-50 dark:bg-green-900/20"
+                        : "bg-red-50 dark:bg-red-900/20"
+                    }`}
+                  >
+                    {t("listingDetailRoomsReady", { count: availableCount })}
                   </span>
                 </div>
 
-                {allRoomsOfCategory.length > 0 && (
+                {allRoomsOfListing.length > 0 && (
                   <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 space-y-2 mt-2">
                     <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
                       {t("listingDetailSelectRoomPrompt")}
                     </span>
                     <div className="max-h-72 overflow-y-auto overscroll-contain space-y-2 pr-2">
-                      {allRoomsOfCategory.map((room) => {
+                      {allRoomsOfListing.map((room) => {
                         const isAvailable = availableRooms.some(ar => ar.id === room.id);
                         const isUnavailableForDates = !isAvailable && startDate && endDate;
                         return (
@@ -1085,12 +1079,18 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
                                   {t("listingDetailRoomLabel", { number: room.room_number })} ({t("listingDetailFloorLabel", { floor: room.floor })})
                                   {isUnavailableForDates && (
                                     <span className="ml-2 text-[10px] font-semibold text-red-600 bg-red-50 px-2 py-0.5 rounded-full border border-red-200">
-                                      {t("listingDetailFullyBooked")}
+                                      {room.status === "AVAILABLE"
+                                        ? t("listingDetailFullyBooked")
+                                        : formatRoomStatus(room.status)}
                                     </span>
                                   )}
                                 </div>
                                 <div className="text-xs text-neutral-500 dark:text-neutral-400">
-                                  {room.notes === 'SINGLE' ? t("listingDetailRoomSingle") : t("listingDetailRoomDouble")} - {t("listingDetailRoomStatusLabel")}: {formatRoomStatus(room.status)}
+                                  {(() => {
+                                    const bedLabel = getRoomBedTypeLabel(room.notes);
+                                    const statusText = `${t("listingDetailRoomStatusLabel")}: ${formatRoomStatus(room.status)}`;
+                                    return bedLabel ? `${bedLabel} - ${statusText}` : statusText;
+                                  })()}
                                 </div>
                               </div>
                             </div>
@@ -1146,7 +1146,7 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
           }
 
           return (
-            <ButtonPrimary href={`/checkout?title=${encodeURIComponent(titleParam)}&price=${encodeURIComponent(priceParam)}&img=${encodeURIComponent(imgParam)}&category=${encodeURIComponent(categoryParam)}&address=${encodeURIComponent(addressParam)}&beds=${bedsParam}&checkIn=${startDate.toISOString().split('T')[0]}&checkOut=${endDate.toISOString().split('T')[0]}&adults=${guests.guestAdults}&children=${guests.guestChildren}&infants=${guests.guestInfants}&roomId=${selectedRoomId}` as any}>
+            <ButtonPrimary href={`/checkout?title=${encodeURIComponent(titleParam)}&price=${encodeURIComponent(String(priceVal))}&img=${encodeURIComponent(imgParam)}&category=${encodeURIComponent(categoryParam)}&address=${encodeURIComponent(addressParam)}&beds=${bedsParam}&checkIn=${startDate.toISOString().split('T')[0]}&checkOut=${endDate.toISOString().split('T')[0]}&adults=${guests.guestAdults}&children=${guests.guestChildren}&infants=${guests.guestInfants}&roomId=${selectedRoomId}` as any}>
               {t("listingDetailReserve")}
             </ButtonPrimary>
           );
@@ -1229,7 +1229,6 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
           {renderSection1()}
           {renderSection2()}
           {renderSection3()}
-          {renderSection4()}
           {renderSectionOccupancySchedule()}
           <SectionDateRange excludeDateIntervals={excludeDateIntervals} />
           {renderSection6()}
@@ -1247,8 +1246,9 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
 };
 
 const ListingStayDetailPageWrapper = () => {
+  const { t } = useTranslation();
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<div className="py-20 text-center text-neutral-500">{t("listingDetailLoading")}</div>}>
       <ListingStayDetailPage />
     </Suspense>
   );

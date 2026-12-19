@@ -28,18 +28,21 @@ describe("dashboard-stats-utils", () => {
         ],
         bookings: [
           {
+            id: "bk-1",
             status: "CHECKED_OUT",
             total_amount: 100,
             created_at: "2026-07-15T00:00:00Z",
             room: { room_type: { name: "Standard" } },
           },
           {
+            id: "bk-2",
             status: "CONFIRMED",
             total_amount: 200,
             created_at: "2026-12-12T00:00:00Z",
             room: { room_type: { name: "Suite" } },
           },
           {
+            id: "bk-3",
             status: "CANCELLED",
             total_amount: 150,
             created_at: "2026-12-14T00:00:00Z",
@@ -48,12 +51,14 @@ describe("dashboard-stats-utils", () => {
         ],
         payments: [
           {
+            booking_id: "bk-1",
             amount: 100,
             status: "COMPLETED",
             method: "TRANSFER",
             created_at: "2026-07-15T00:00:00Z",
           },
           {
+            booking_id: "bk-2",
             amount: -4999.06,
             status: "COMPLETED",
             method: "CASH",
@@ -66,6 +71,7 @@ describe("dashboard-stats-utils", () => {
             created_at: "2026-12-16T01:00:00Z",
           },
           {
+            booking_id: "bk-2",
             amount: 50,
             status: "PENDING",
             method: "CARD",
@@ -122,6 +128,11 @@ describe("dashboard-stats-utils", () => {
 
     expect(result.preferredRooms.map((r) => r.name)).toEqual(["Standard", "Suite", "Deluxe"]);
     expect(result.preferredRooms[0].count).toBe(2);
+    expect(result.preferredRooms[0].revenue).toBe(100 * USD_TO_VND_RATE);
+    expect(result.preferredRooms[1].revenue).toBe(0);
+    expect(result.preferredRooms[2].revenue).toBe(0);
+    const totalRoomRevenue = result.preferredRooms.reduce((sum, r) => sum + r.revenue, 0);
+    expect(totalRoomRevenue).toBeLessThanOrEqual(result.stats.totalRevenue);
     expect(result.paymentStatusSummary).toEqual({
       completed: 3,
       pending: 1,

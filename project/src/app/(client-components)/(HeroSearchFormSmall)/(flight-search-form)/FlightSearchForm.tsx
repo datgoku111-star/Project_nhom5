@@ -8,25 +8,30 @@ import { Fragment } from "react";
 import NcInputNumber from "@/components/NcInputNumber";
 import FlightDateRangeInput from "./FlightDateRangeInput";
 import { GuestsObject } from "../../type";
+import { useTranslation } from "react-i18next";
 
 export interface FlightSearchFormProps {}
 
 const flightClass = [
   {
     name: "Economy",
+    labelKey: "homeSearchFlightEconomy",
     href: "##",
   },
   {
     name: "Business",
+    labelKey: "homeSearchFlightBusiness",
     href: "##",
   },
   {
     name: "Multiple",
+    labelKey: "homeSearchFlightMultiple",
     href: "##",
   },
 ];
 
 const FlightSearchForm: FC<FlightSearchFormProps> = ({}) => {
+  const { t } = useTranslation();
   const [dropOffLocationType, setDropOffLocationType] = useState<
     "roundTrip" | "oneWay" | ""
   >("roundTrip");
@@ -67,7 +72,7 @@ const FlightSearchForm: FC<FlightSearchFormProps> = ({}) => {
               <Popover.Button
                 className={`px-4 py-1.5 rounded-md inline-flex items-center font-medium hover:text-opacity-100 focus:outline-none focus-visible:ring-0 text-xs`}
               >
-                <span>{`${totalGuests || ""} Guests`}</span>
+                <span>{totalGuests ? t("homeSearchGuestsCount", { count: totalGuests }) : t("homeSearchGuests")}</span>
                 <ChevronDownIcon
                   className={`${
                     open ? "" : "text-opacity-70"
@@ -91,8 +96,8 @@ const FlightSearchForm: FC<FlightSearchFormProps> = ({}) => {
                     onChange={(value) => handleChangeData(value, "guestAdults")}
                     max={10}
                     min={1}
-                    label="Adults"
-                    desc="Ages 13 or above"
+                    label={t("homeSearchAdults")}
+                    desc={t("homeSearchAdultsDesc")}
                   />
                   <NcInputNumber
                     className="w-full mt-6"
@@ -101,8 +106,8 @@ const FlightSearchForm: FC<FlightSearchFormProps> = ({}) => {
                       handleChangeData(value, "guestChildren")
                     }
                     max={4}
-                    label="Children"
-                    desc="Ages 2–12"
+                    label={t("homeSearchChildren")}
+                    desc={t("homeSearchChildrenDesc")}
                   />
 
                   <NcInputNumber
@@ -112,8 +117,8 @@ const FlightSearchForm: FC<FlightSearchFormProps> = ({}) => {
                       handleChangeData(value, "guestInfants")
                     }
                     max={4}
-                    label="Infants"
-                    desc="Ages 0–2"
+                    label={t("homeSearchInfants")}
+                    desc={t("homeSearchInfantsDesc")}
                   />
                 </Popover.Panel>
               </Transition>
@@ -133,7 +138,7 @@ const FlightSearchForm: FC<FlightSearchFormProps> = ({}) => {
               <Popover.Button
                 className={`px-4 py-1.5 rounded-md inline-flex items-center font-medium hover:text-opacity-100 focus:outline-none focus-visible:ring-0 text-xs`}
               >
-                <span>{`${flightClassState}`}</span>
+                <span>{t(flightClass.find((c) => c.name === flightClassState)?.labelKey || "homeSearchFlightEconomy")}</span>
                 <ChevronDownIcon
                   className={`${
                     open ? "" : "text-opacity-70"
@@ -164,7 +169,7 @@ const FlightSearchForm: FC<FlightSearchFormProps> = ({}) => {
                           }}
                           className="flex items-center p-2 transition duration-150 ease-in-out rounded-lg hover:bg-neutral-100 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring focus-visible:ring-orange-500 focus-visible:ring-opacity-50"
                         >
-                          <p className="text-sm font-medium ">{item.name}</p>
+                          <p className="text-sm font-medium ">{t(item.labelKey)}</p>
                         </a>
                       ))}
                     </div>
@@ -189,7 +194,7 @@ const FlightSearchForm: FC<FlightSearchFormProps> = ({}) => {
           }`}
           onClick={(e) => setDropOffLocationType("roundTrip")}
         >
-          Round-trip
+          {t("homeSearchRoundTrip")}
         </div>
         <div
           className={`py-1.5 px-4 flex items-center rounded-full font-medium text-xs cursor-pointer select-none ${
@@ -199,7 +204,7 @@ const FlightSearchForm: FC<FlightSearchFormProps> = ({}) => {
           }`}
           onClick={(e) => setDropOffLocationType("oneWay")}
         >
-          One-way
+          {t("homeSearchOneWay")}
         </div>
 
         <div className=" border-r border-slate-200 dark:border-slate-700 "></div>
@@ -220,14 +225,14 @@ const FlightSearchForm: FC<FlightSearchFormProps> = ({}) => {
         {renderRadioBtn()}
         <div className="flex w-full rounded-full border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800">
           <LocationInput
-            placeHolder="Flying from"
-            desc="Where do you want to fly from?"
+            placeHolder={t("homeSearchFlyingFrom")}
+            desc={t("homeSearchFlyingFromPrompt")}
             className="flex-1"
           />
           <div className="self-center border-r border-slate-200 dark:border-slate-700 h-8"></div>
           <LocationInput
-            placeHolder="Flying to"
-            desc="Where you want to fly to?"
+            placeHolder={t("homeSearchFlyingTo")}
+            desc={t("homeSearchFlyingToPrompt")}
             className="flex-1"
             divHideVerticalLineClass=" -inset-x-0.5"
           />

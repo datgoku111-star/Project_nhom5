@@ -5,6 +5,7 @@ import { ChevronDownIcon } from "@heroicons/react/24/solid";
 import { GlobeAltIcon } from "@heroicons/react/24/outline";
 import { FC, Fragment } from "react";
 import { useTranslation } from "react-i18next";
+import { useRouter } from "next/navigation";
 
 export const headerLanguage = [
   {
@@ -24,6 +25,7 @@ const LangDropdown: FC<LangDropdownProps> = ({
   panelClassName = "z-10 w-screen max-w-[280px] px-4 mt-4 right-0 sm:px-0",
 }) => {
   const { t, i18n } = useTranslation();
+  const router = useRouter();
 
   return (
     <div className="LangDropdown">
@@ -64,6 +66,7 @@ const LangDropdown: FC<LangDropdownProps> = ({
                         type="button"
                         onClick={() => {
                           i18n.changeLanguage(item.id);
+                          router.refresh();
                           close();
                         }}
                         className={`flex items-center p-2 -m-3 transition duration-150 ease-in-out rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700 focus:outline-none focus-visible:ring focus-visible:ring-orange-500 focus-visible:ring-opacity-50 ${

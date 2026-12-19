@@ -20,6 +20,38 @@ const loginSocials = [
   },
 ];
 
+function getSafeLoginRedirectUrl(role: string, rawCallbackUrl: string): string {
+  if (role === "ADMIN") return "/admin/dashboard";
+  if (role === "RECEPTIONIST") return "/dashboard/receptionist";
+  if (role === "HOUSEKEEPING") return "/housekeeping";
+  if (role === "KITCHEN") return "/orders";
+
+  if (typeof window !== "undefined") {
+    try {
+      const parsed = new URL(rawCallbackUrl, window.location.origin);
+      if (parsed.origin === window.location.origin) {
+        const path = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+        if (path === "/dashboard" || path === "/dashboard/") {
+          return "/bookings";
+        }
+        if (!path.startsWith("/login") && !path.startsWith("/hsrm-login")) {
+          return path;
+        }
+      }
+    } catch {
+      // Fallback below
+    }
+  }
+  if (rawCallbackUrl === "/dashboard" || rawCallbackUrl === "/dashboard/") {
+    return "/bookings";
+  }
+  return rawCallbackUrl.startsWith("/") &&
+    !rawCallbackUrl.startsWith("/login") &&
+    !rawCallbackUrl.startsWith("/hsrm-login")
+    ? rawCallbackUrl
+    : "/";
+}
+
 const LoginPageContent = () => {
   const { t } = useTranslation();
   const [email, setEmail] = useState("");
@@ -30,22 +62,62 @@ const LoginPageContent = () => {
 
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, login } = useAuth();
+  const { user, isLoading, login, clearUser } = useAuth();
+  const isRedirectingRef = React.useRef(false);
 
   const callbackUrl = searchParams?.get("callbackUrl") || "/";
 
-  // Redirect if already logged in
+  // Redirect if already logged in and server auth cookie is valid (prevents redirect loop)
   React.useEffect(() => {
-    if (user) {
-      let targetUrl = callbackUrl;
-      if (user.role === "ADMIN") targetUrl = "/admin/dashboard";
-      else if (user.role === "RECEPTIONIST") targetUrl = "/dashboard/receptionist";
-      else if (user.role === "HOUSEKEEPING") targetUrl = "/dashboard/housekeeping";
-      else if (user.role === "KITCHEN") targetUrl = "/dashboard/kitchen";
-      
-      router.push(targetUrl as Route);
-    }
-  }, [user, router, callbackUrl]);
+    if (isLoading || loading || googleLoading || isRedirectingRef.current || !user) return;
+    let cancelled = false;
+
+    const verifyAndRedirect = async () => {
+      try {
+        let cookieValid = false;
+        const meRes = await fetch("/api/auth/me", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (meRes.ok) {
+          cookieValid = true;
+        } else {
+          const {
+            data: { session },
+          } = await supabaseBrowser.auth.getSession();
+          if (session) {
+            const syncRes = await fetch("/api/auth/session", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ session }),
+            });
+            cookieValid = syncRes.ok;
+          }
+        }
+
+        if (!cancelled && cookieValid) {
+          isRedirectingRef.current = true;
+          const targetUrl = getSafeLoginRedirectUrl(user.role, callbackUrl);
+          window.location.replace(targetUrl);
+          return;
+        }
+
+        if (!cancelled && !cookieValid) {
+          clearUser();
+        }
+      } catch (err) {
+        if (!cancelled && !isRedirectingRef.current) {
+          console.error("Verify existing session error:", err);
+        }
+      }
+    };
+
+    verifyAndRedirect();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, isLoading, loading, googleLoading, callbackUrl, clearUser]);
 
   const handleGoogleLogin = async () => {
     setError("");
@@ -65,9 +137,9 @@ const LoginPageContent = () => {
       }
     } catch (err: any) {
       console.error("Google sign in error:", err);
-      let errMsg = err.message || "Đăng nhập bằng Google thất bại";
+      let errMsg = err.message || t("authGoogleFailed");
       if (errMsg.includes("Failed to fetch") || errMsg.includes("fetch failed")) {
-        errMsg = "Không thể kết nối đến Supabase. Vui lòng kiểm tra lại cấu hình Supabase.";
+        errMsg = t("authSupabaseConnectError");
       }
       setError(errMsg);
       setGoogleLoading(false);
@@ -78,6 +150,7 @@ const LoginPageContent = () => {
     e.preventDefault();
     setError("");
     setLoading(true);
+    const normalizedEmail = email.trim().toLowerCase();
 
     try {
       // 1. Try Supabase Auth first
@@ -86,7 +159,7 @@ const LoginPageContent = () => {
       
       try {
         const { data, error } = await supabaseBrowser.auth.signInWithPassword({
-          email,
+          email: normalizedEmail,
           password,
         });
         sbData = data;
@@ -102,8 +175,9 @@ const LoginPageContent = () => {
         try {
           res = await fetch("/api/auth/login", {
             method: "POST",
+            credentials: "same-origin",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, password }),
+            body: JSON.stringify({ email: normalizedEmail, password }),
           });
         } catch (fetchErr: any) {
           throw new Error("Failed to connect to authentication server. Your Supabase project might be paused or deleted. Please check your Supabase Dashboard or verify NEXT_PUBLIC_SUPABASE_URL in .env.local.");
@@ -112,45 +186,80 @@ const LoginPageContent = () => {
         const data = await res.json();
 
         if (!res.ok) {
-          throw new Error(data.error || loginError.message || "Email hoặc mật khẩu không đúng");
+          throw new Error(data.error || loginError.message || t("loginErrorInvalid"));
         }
 
-        // Successful local DB login
-        login(data.user);
-        const targetUrl =
-          data.user.role === "ADMIN" ? "/admin/dashboard" :
-          data.user.role === "RECEPTIONIST" ? "/dashboard/receptionist" :
-          data.user.role === "HOUSEKEEPING" ? "/housekeeping" :
-          data.user.role === "KITCHEN" ? "/orders" :
-          callbackUrl;
-        router.push(targetUrl as Route);
+        // Confirm the auth cookie is persisted before navigating away.
+        const verifyRes = await fetch("/api/auth/me", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (!verifyRes.ok) {
+          const verifyErr = await verifyRes.json().catch(() => ({}));
+          throw new Error(verifyErr?.error || t("loginErrorInvalid"));
+        }
+
+        // Clear any leftover Supabase session locally before redirecting.
+        isRedirectingRef.current = true;
+        login(data.user, "local");
+        await supabaseBrowser.auth.signOut({ scope: "local" }).catch(() => {});
+        const targetUrl = getSafeLoginRedirectUrl(data.user.role, callbackUrl);
+        window.location.replace(targetUrl);
         return;
       }
 
       // Successful Supabase login - Sync session to cookie first to prevent race conditions on redirect
-      try {
-        const { data: { session } } = await supabaseBrowser.auth.getSession();
-        if (session) {
-          await fetch("/api/auth/session", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ session }),
-          });
-        }
-      } catch (syncErr) {
-        console.error("Failed to sync session on login:", syncErr);
+      let resolvedRole = sbData?.user?.user_metadata?.role || "CUSTOMER";
+      const {
+        data: { session },
+      } = await supabaseBrowser.auth.getSession();
+      if (!session) {
+        throw new Error(t("loginErrorInvalid"));
       }
 
-      router.push(callbackUrl as Route);
+      const syncRes = await fetch("/api/auth/session", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session }),
+      });
+
+      const syncData = await syncRes.json().catch(() => ({}));
+      if (!syncRes.ok) {
+        throw new Error(syncData?.error || t("loginErrorInvalid"));
+      }
+
+      if (syncData?.user) {
+        resolvedRole = syncData.user.role || resolvedRole;
+        isRedirectingRef.current = true;
+        login(syncData.user, "supabase");
+      }
+
+      // Confirm the server cookie is readable before navigating.
+      const verifyRes = await fetch("/api/auth/me", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      if (!verifyRes.ok) {
+        isRedirectingRef.current = false;
+        const verifyErr = await verifyRes.json().catch(() => ({}));
+        throw new Error(verifyErr?.error || t("loginErrorInvalid"));
+      }
+
+      isRedirectingRef.current = true;
+      window.location.replace(getSafeLoginRedirectUrl(resolvedRole, callbackUrl));
     } catch (err: any) {
+      isRedirectingRef.current = false;
       console.error("Login failed:", err);
-      let errMsg = err.message || "Email hoặc mật khẩu không đúng";
+      let errMsg = err.message || t("loginErrorInvalid");
       if (errMsg.includes("Failed to fetch") || errMsg.includes("fetch failed") || errMsg.includes("fetch")) {
-        errMsg = "Không thể kết nối đến Supabase (Failed to fetch). Dự án Supabase có thể đã bị tạm dừng (Paused) hoặc cấu hình NEXT_PUBLIC_SUPABASE_URL trong .env.local chưa chính xác. Vui lòng đăng nhập vào Supabase Dashboard để kích hoạt lại dự án của bạn.";
+        errMsg = t("authSupabaseFetchError");
       }
       setError(errMsg);
     } finally {
-      setLoading(false);
+      if (!isRedirectingRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -176,7 +285,7 @@ const LoginPageContent = () => {
                   alt={t(item.nameKey)}
                 />
                 <h3 suppressHydrationWarning className="flex-grow text-center text-sm font-medium text-neutral-700 dark:text-neutral-300 sm:text-sm">
-                  {googleLoading ? "Đang chuyển hướng đến Google..." : t(item.nameKey)}
+                  {googleLoading ? t("authGoogleRedirecting") : t(item.nameKey)}
                 </h3>
               </button>
             ))}
@@ -242,10 +351,11 @@ const LoginPageContent = () => {
 };
 
 export default function PageLogin() {
+  const { t } = useTranslation();
   return (
     <Suspense
       fallback={
-        <div className="container py-20 text-center">Loading login page...</div>
+        <div className="container py-20 text-center">{t("authLoginLoading")}</div>
       }
     >
       <LoginPageContent />

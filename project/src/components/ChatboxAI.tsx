@@ -9,6 +9,7 @@ import {
   RocketLaunchIcon
 } from "@heroicons/react/24/solid";
 import { useTranslation } from "react-i18next";
+import { useAnyOverlayOpen } from "@/lib/ui-overlay";
 
 interface Message {
   role: "user" | "assistant";
@@ -17,6 +18,7 @@ interface Message {
 
 export default function ChatboxAI() {
   const { t, i18n } = useTranslation();
+  const isOverlayOpen = useAnyOverlayOpen();
   const language = i18n.resolvedLanguage === "en" ? "en" : "vn";
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
@@ -153,10 +155,14 @@ export default function ChatboxAI() {
 
 
   return (
-    <div className="fixed bottom-24 right-6 z-50 flex flex-col items-end">
+    <div
+      className={`fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 md:bottom-6 md:right-6 flex flex-col items-end ${
+        isOpen ? "z-40" : "z-[25]"
+      } ${isOverlayOpen ? "hidden" : ""}`}
+    >
       {/* Chat Window */}
       {isOpen && (
-        <div className="mb-4 w-[360px] sm:w-[400px] h-[500px] sm:h-[550px] bg-white dark:bg-neutral-900 rounded-3xl border border-neutral-200 dark:border-neutral-800 shadow-2xl flex flex-col overflow-hidden transition-all duration-300 transform scale-100 origin-bottom-right">
+        <div className="mb-3 w-[calc(100vw-2rem)] sm:w-[400px] h-[min(65dvh,480px)] sm:h-[550px] bg-white dark:bg-neutral-900 rounded-3xl border border-neutral-200 dark:border-neutral-800 shadow-2xl flex flex-col overflow-hidden transition-all duration-300 transform scale-100 origin-bottom-right">
           
           {/* Header */}
           <div className="p-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex justify-between items-center">
@@ -168,11 +174,13 @@ export default function ChatboxAI() {
                 <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white dark:border-neutral-900 rounded-full"></span>
               </div>
               <div>
-                <h4 className="font-bold text-sm leading-tight">Fis Assistant</h4>
+                <h4 className="font-bold text-sm leading-tight">{t("chatBrandName")}</h4>
                 <span className="text-xs text-white/80">{t("chatAssistantSubtitle")}</span>
               </div>
             </div>
             <button 
+              type="button"
+              aria-label={t("listingClose")}
               onClick={() => setIsOpen(false)}
               className="p-1 rounded-full hover:bg-white/20 transition-all text-white/90 hover:text-white"
             >
@@ -310,18 +318,20 @@ export default function ChatboxAI() {
 
       {/* Floating Action Button */}
       <button 
+        type="button"
+        aria-label={isOpen ? t("listingClose") : t("chatOnlineHelp")}
         onClick={() => setIsOpen(!isOpen)}
-        className="w-14 h-14 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 group relative"
+        className="w-11 h-11 sm:w-14 sm:h-14 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 group relative"
       >
         {isOpen ? (
-          <XMarkIcon className="w-7 h-7" />
+          <XMarkIcon className="w-5 h-5 sm:w-7 sm:h-7" />
         ) : (
-          <ChatBubbleLeftRightIcon className="w-7 h-7" />
+          <ChatBubbleLeftRightIcon className="w-5 h-5 sm:w-7 sm:h-7" />
         )}
         
-        {/* Tooltip on hover */}
+        {/* Tooltip on hover (desktop only) */}
         {!isOpen && (
-          <span className="absolute right-16 bg-neutral-900 text-white text-xs px-2.5 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-200 whitespace-nowrap shadow-md pointer-events-none">
+          <span className="hidden sm:block absolute right-16 bg-neutral-900 text-white text-xs px-2.5 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-200 whitespace-nowrap shadow-md pointer-events-none">
             {t("chatOnlineHelp")}
           </span>
         )}

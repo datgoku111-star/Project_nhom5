@@ -11,7 +11,7 @@ export async function GET() {
 
     const { data: checkoutRequests, error } = await supabaseServer
       .from("bookings")
-      .select("*, room:rooms(*, room_type:room_types(*)), guest:guests(*), user:users(*)")
+      .select("*, room:rooms(*, room_type:room_types(*)), guest:guests(*), user:users(id, email, full_name, phone, role)")
       .eq("status", "CHECKED_IN")
       .in("checkout_step", ["INSPECTING"])
       .order("checkout_requested_at", { ascending: false });

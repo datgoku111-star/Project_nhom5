@@ -6,6 +6,8 @@ import ButtonPrimary from "@/shared/ButtonPrimary";
 import ButtonThird from "@/shared/ButtonThird";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import { useCurrency } from "@/hooks/useCurrency";
+import { normalizeUnitPriceToVnd, parseBookingMeta } from "@/lib/booking-meta";
 
 export interface BookingRecord {
   id: string;
@@ -40,6 +42,7 @@ export interface BookingRecord {
 
 export default function AdminBookingsPage() {
   const { t, i18n } = useTranslation();
+  const { formatPrice: formatCurrencyPrice } = useCurrency();
   const language = isAppLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : DEFAULT_LANGUAGE;
   const formattingLocale = toFormattingLocale(language);
   const getStatusLabel = (status: BookingRecord["status"] | "ALL") => {
@@ -129,26 +132,38 @@ export default function AdminBookingsPage() {
   }, []);
 
   const updateBookingStatus = async (id: string, newStatus: BookingRecord["status"], reason?: string) => {
+    const previousBookings = bookings;
     setBookings((prev) =>
       prev.map((b) => (b.id === id ? { ...b, status: newStatus } : b))
     );
 
     if (!id.startsWith("BK-")) {
       try {
+        let res: Response;
         if (newStatus === "CANCELLED") {
-          await fetch(`/api/bookings/${id}/cancel`, {
+          res = await fetch(`/api/bookings/${id}/cancel`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ reason }),
           });
+        } else if (newStatus === "CONFIRMED") {
+          res = await fetch(`/api/bookings/${id}/confirm`, {
+            method: "POST",
+          });
         } else {
-          await fetch(`/api/bookings/${id}`, {
+          res = await fetch(`/api/bookings/${id}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ status: newStatus }),
           });
         }
+        if (!res.ok) {
+          setBookings(previousBookings);
+          const errData = await res.json().catch(() => null);
+          alert(errData?.error || "Failed to update booking status");
+        }
       } catch (err) {
+        setBookings(previousBookings);
         console.error("Failed to sync status:", err);
       }
     }
@@ -245,24 +260,15 @@ export default function AdminBookingsPage() {
                     CHECKED_OUT: "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300",
                     CANCELLED: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
                   };
-                  // Parse booking type
-                  let isExp = false;
-                  let isCar = false;
-                  let meta: any = null;
-                  if (b.special_requests) {
-                    try {
-                      meta = JSON.parse(b.special_requests);
-                      if (meta) {
-                        if (meta.isExperience) isExp = true;
-                        if (meta.isCar) isCar = true;
-                      }
-                    } catch (e) {}
-                  }
+                  // Parse booking type safely (handles legacy [CANCEL_REASON:] suffix)
+                  const { meta } = parseBookingMeta(b.special_requests);
+                  const isExp = Boolean(meta?.isExperience);
+                  const isCar = Boolean(meta?.isCar);
 
                   const isUSD = isExp || isCar;
-                  const displayPrice = isUSD 
-                    ? `$${Number(b.total_amount).toFixed(2)}` 
-                    : new Intl.NumberFormat(formattingLocale, { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(b.total_amount);
+                  const displayPrice = isUSD
+                    ? formatCurrencyPrice(Number(b.total_amount || 0), "USD")
+                    : formatCurrencyPrice(normalizeUnitPriceToVnd(b.total_amount), "VND");
 
                   return (
                     <tr key={b.id} className="hover:bg-neutral-50/80 dark:hover:bg-neutral-700/30 transition-colors">
@@ -420,23 +426,14 @@ export default function AdminBookingsPage() {
       </div>
       {/* View Detail Modal */}
       {isDetailModalOpen && selectedBooking && (() => {
-        let isExp = false;
-        let isCar = false;
-        let meta: any = null;
-        if (selectedBooking.special_requests) {
-          try {
-            meta = JSON.parse(selectedBooking.special_requests);
-            if (meta) {
-              if (meta.isExperience) isExp = true;
-              if (meta.isCar) isCar = true;
-            }
-          } catch (e) {}
-        }
+        const { meta } = parseBookingMeta(selectedBooking.special_requests);
+        const isExp = Boolean(meta?.isExperience);
+        const isCar = Boolean(meta?.isCar);
 
         const isUSD = isExp || isCar;
-        const displayPrice = isUSD 
-          ? `$${Number(selectedBooking.total_amount).toFixed(2)}` 
-          : new Intl.NumberFormat(formattingLocale, { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(selectedBooking.total_amount);
+        const displayPrice = isUSD
+          ? formatCurrencyPrice(Number(selectedBooking.total_amount || 0), "USD")
+          : formatCurrencyPrice(normalizeUnitPriceToVnd(selectedBooking.total_amount), "VND");
 
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">

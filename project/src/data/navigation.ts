@@ -70,15 +70,10 @@ const demoChildMenus: NavItemType[] = [
 ];
 
 const otherPageChildMenus: NavItemType[] = [
-  { id: ncNanoId(), href: "/blog", name: "Blog page" },
   { id: ncNanoId(), href: "/contact", name: "Contact us" },
 ];
 
 const templatesChildrenMenus: NavItemType[] = [
-  { id: ncNanoId(), href: "/checkout", name: "Checkout" },
-  { id: ncNanoId(), href: "/pay-done", name: "Pay done" },
-  { id: ncNanoId(), href: "/services?category=FOOD" as Route, name: "Food Services" },
-  { id: ncNanoId(), href: "/laundry-services" as Route, name: "Laundry Services" },
   { id: ncNanoId(), href: "/account", name: "Account page" },
 ];
 
@@ -106,17 +101,17 @@ export const NAVIGATION_DEMO: NavItemType[] = [
   },
   {
     id: ncNanoId(),
-    href: "/listing-stay",
+    href: "/listing-stay-map",
     name: "Listing Page",
     type: "dropdown",
     children: [
       {
         id: ncNanoId(),
-        href: "/listing-stay",
+        href: "/listing-stay-map",
         name: "Stay listings",
         type: "dropdown",
         children: [
-          { id: ncNanoId(), href: "/listing-stay", name: "Stay page" },
+          { id: ncNanoId(), href: "/listing-stay-map", name: "Stay page" },
         ],
       },
       {
@@ -161,7 +156,7 @@ export const NAVIGATION_DEMO: NavItemType[] = [
   },
   {
     id: ncNanoId(),
-    href: "/blog",
+    href: "/contact",
     name: "Other pages",
     type: "dropdown",
     children: otherPageChildMenus,
@@ -179,10 +174,10 @@ export const NAVIGATION_DEMO_2: NavItemType[] = [
   },
   {
     id: ncNanoId(),
-    href: "/listing-stay",
+    href: "/listing-stay-map",
     name: "Listing pages",
     children: [
-      { id: ncNanoId(), href: "/listing-stay", name: "Stay listings" },
+      { id: ncNanoId(), href: "/listing-stay-map", name: "Stay listings" },
       { id: ncNanoId(), href: "/services?category=FOOD" as Route, name: "Food Services" }, 
       { id: ncNanoId(), href: "/laundry-services" as Route, name: "Laundry Services" }, 
       {
@@ -210,7 +205,7 @@ export const NAVIGATION_DEMO_2: NavItemType[] = [
   },
   {
     id: ncNanoId(),
-    href: "/blog",
+    href: "/contact",
     name: "Other pages",
     type: "dropdown",
     children: otherPageChildMenus,

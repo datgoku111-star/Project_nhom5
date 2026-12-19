@@ -14,7 +14,9 @@ import ButtonPrimary from "@/shared/ButtonPrimary";
 import ButtonSecondary from "@/shared/ButtonSecondary";
 import Input from "@/shared/Input";
 import Image from "next/image";
-import { Amenities_demos, includes_demo, PHOTOS } from "./constant";
+import { includes_demo, PHOTOS } from "./constant";
+import { CAR_FEATURE_ICONS, getCarSpecs } from "@/lib/car-specs";
+import { buildUniqueImageUrls, normalizeImageUrl, parseGalleryParam } from "@/lib/listing-utils";
 import LikeSaveBtns from "@/components/LikeSaveBtns";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
@@ -22,14 +24,16 @@ import SectionDateRange from "../SectionDateRange";
 import RentalCarDatesRangeInput from "./RentalCarDatesRangeInput";
 import { Route } from "next";
 import { DEMO_CAR_LISTINGS } from "@/data/listings";
+import { resolveAppLanguage, toFormattingLocale } from "@/lib/locale";
 
 export interface ListingCarDetailPageProps {}
 
 const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
   const { formatPrice } = useCurrency();
   const { t, i18n } = useTranslation();
-  const isEnglish = i18n.resolvedLanguage === "en";
-  const dateLocale = isEnglish ? "en-US" : "vi-VN";
+  const activeLanguage = resolveAppLanguage(i18n.resolvedLanguage || i18n.language);
+  const isEnglish = activeLanguage === "en";
+  const dateLocale = toFormattingLocale(activeLanguage);
   // USE STATE
   const [startDate, setStartDate] = useState<Date | null>(new Date());
   const [endDate, setEndDate] = useState<Date | null>(new Date(Date.now() + 5 * 24 * 60 * 60 * 1000));
@@ -38,10 +42,14 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const titleParam = searchParams.get("title") || "BMW 3 Series Sedan";
+  const idParam = searchParams.get("id");
+  const typeParam = searchParams.get("type");
+  const titleParam = searchParams.get("title") || "Toyota Vios 1.5G";
 
   const currentCar = DEMO_CAR_LISTINGS.find(
-    (car) => car.title.toLowerCase() === titleParam.toLowerCase()
+    (car) =>
+      (idParam && String(car.id) === idParam) ||
+      car.title.toLowerCase() === titleParam.toLowerCase()
   );
 
   const { user } = useAuth();
@@ -108,7 +116,7 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
   const handleConfirmCarBooking = async () => {
     if (!user) {
       alert(t("listingDetailCarLoginAlert"));
-      router.push("/hsrm-login" as any);
+      router.push("/login" as any);
       return;
     }
     if (!selectedBookingId) {
@@ -209,10 +217,18 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
       setSubmitLoading(false);
     }
   };
-  const priceParam = Number(searchParams.get("price")) || 124;
-  const imgParam = searchParams.get("img") || PHOTOS[0];
-  const seatsParam = searchParams.get("seats") || "4";
-  const gearshiftParam = searchParams.get("gearshift") || "Auto gearbox";
+  const priceParam = Number(searchParams.get("price")) || 35;
+  const rawImgParam = searchParams.get("img");
+  const normalizedImgParam = normalizeImageUrl(rawImgParam);
+  const seatsParam = Number(searchParams.get("seats"));
+  const gearshiftParam = searchParams.get("gearshift") || currentCar?.gearshift || "Auto gearbox";
+  const carSpecs = getCarSpecs({
+    id: idParam || currentCar?.id,
+    title: currentCar?.title || titleParam,
+    type: typeParam || currentCar?.type,
+    seats: Number.isFinite(seatsParam) && seatsParam > 0 ? seatsParam : currentCar?.seats,
+    gearshift: gearshiftParam,
+  });
 
   const calculateDays = () => {
     if (!startDate || !endDate) return 1;
@@ -223,13 +239,32 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
   const daysCount = calculateDays();
 
   const handleOpenModalImageGallery = () => {
-    router.push(`${thisPathname}/?modal=PHOTO_TOUR_SCROLLABLE` as Route);
+    const params = new URLSearchParams(searchParams?.toString() || "");
+    params.set("modal", "PHOTO_TOUR_SCROLLABLE");
+    router.push(`${thisPathname}?${params.toString()}` as Route, {
+      scroll: false,
+    });
   };
 
   const renderSection1 = () => {
-    const localizedGearshift = gearshiftParam.toLowerCase().includes("manual")
-      ? t("listingDetailCarManualGearbox")
-      : t("listingDetailCarAutoGearbox");
+    const localizedGearshift = isEnglish
+      ? carSpecs.transmission.en
+      : carSpecs.transmission.vn;
+    const luggageLabel =
+      carSpecs.luggageUnit === "helmet"
+        ? t(
+            carSpecs.luggage === 1
+              ? "listingCarHelmets"
+              : "listingCarHelmetsPlural",
+            { count: carSpecs.luggage }
+          )
+        : t(
+            carSpecs.luggage === 1
+              ? "listingCarBagsCount"
+              : "listingCarBagsCountPlural",
+            { count: carSpecs.luggage }
+          );
+
     return (
       <div className="listingSection__wrap !space-y-6">
         {/* 1 */}
@@ -246,11 +281,6 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
         {/* 3 */}
         <div className="flex items-center space-x-4">
           <StartRating />
-          <span>·</span>
-          <span>
-            <i className="las la-map-marker-alt"></i>
-            <span className="ml-1"> {currentCar?.address || "Tokyo, Japan"}</span>
-          </span>
         </div>
 
         {/* 5 */}
@@ -258,17 +288,17 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
 
         {/* 6 */}
         <div className="flex items-center justify-between xl:justify-start space-x-8 xl:space-x-12 text-sm text-neutral-700 dark:text-neutral-300">
-          <div className="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 text-center sm:text-left sm:space-x-3 ">
+          <div className="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 text-center sm:text-left sm:space-x-3">
             <i className="las la-user-friends text-2xl"></i>
-            <span className="">{t("listingDetailCarSeats", { count: Number(seatsParam) || 4 })}</span>
+            <span>{t("listingDetailCarSeats", { count: carSpecs.seats })}</span>
           </div>
-          <div className="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 text-center sm:text-left sm:space-x-3 ">
+          <div className="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 text-center sm:text-left sm:space-x-3">
             <i className="las la-dharmachakra text-2xl"></i>
-            <span className=""> {localizedGearshift}</span>
+            <span>{localizedGearshift}</span>
           </div>
-          <div className="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 text-center sm:text-left sm:space-x-3 ">
+          <div className="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 text-center sm:text-left sm:space-x-3">
             <i className="las la-suitcase text-2xl"></i>
-            <span className=""> {t("listingDetailCarBags")}</span>
+            <span>{luggageLabel}</span>
           </div>
         </div>
       </div>
@@ -288,15 +318,13 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
           </span>
         </div>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
-        {/* 6 */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-y-6 gap-x-10 text-sm text-neutral-700 dark:text-neutral-300 ">
-          {/* TIEN ICH 1 */}
-          {Amenities_demos.map((item) => (
-            <div key={item.nameKey} className="flex items-center space-x-4 ">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-y-6 gap-x-10 text-sm text-neutral-700 dark:text-neutral-300">
+          {carSpecs.features.map((feature, index) => (
+            <div key={`${feature.iconKey}-${index}`} className="flex items-center space-x-4">
               <div className="w-10 flex-shrink-0">
-                <Image src={item.icon} alt="" />
+                <Image src={CAR_FEATURE_ICONS[feature.iconKey]} alt="" />
               </div>
-              <span>{t(item.nameKey)}</span>
+              <span>{isEnglish ? feature.text.en : feature.text.vn}</span>
             </div>
           ))}
         </div>
@@ -504,36 +532,6 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
           ) : (
             <p className="text-neutral-500 dark:text-neutral-400 py-8 text-sm">{t("listingDetailNoReviewsYet")}</p>
           )}
-        </div>
-      </div>
-    );
-  };
-
-  const renderSection7 = () => {
-    const carAddr = currentCar?.address || "Hanoi, Vietnam";
-    return (
-      <div className="listingSection__wrap">
-        {/* HEADING */}
-        <div>
-          <h2 className="text-2xl font-semibold">{t("listingDetailLocation")}</h2>
-          <span className="block mt-2 text-neutral-500 dark:text-neutral-400">
-            {carAddr}
-          </span>
-        </div>
-        <div className="w-14 border-b border-neutral-200 dark:border-neutral-700" />
-
-        {/* MAP */}
-        <div className="aspect-w-5 aspect-h-5 sm:aspect-h-3 ring-1 ring-black/10 rounded-xl z-0">
-          <div className="rounded-xl overflow-hidden z-0">
-            <iframe
-              width="100%"
-              height="100%"
-              loading="lazy"
-              allowFullScreen
-              referrerPolicy="no-referrer-when-downgrade"
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(carAddr)}&output=embed`}
-            ></iframe>
-          </div>
         </div>
       </div>
     );
@@ -771,10 +769,17 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
     );
   };
 
-  const defaultPhotos = [imgParam, PHOTOS[1], PHOTOS[2], PHOTOS[3]];
-  const carPhotos = (currentCar && currentCar.galleryImgs && currentCar.galleryImgs.length >= 4)
-    ? currentCar.galleryImgs.slice(0, 4)
-    : defaultPhotos;
+  const carGalleryFromData = currentCar?.galleryImgs
+    ? currentCar.galleryImgs.map((img) =>
+        typeof img === "string" ? img : (img as any)?.src || ""
+      )
+    : [];
+  const carPhotos = buildUniqueImageUrls(normalizedImgParam, [
+    ...parseGalleryParam(searchParams.get("gallery")),
+    ...carGalleryFromData,
+  ]);
+  const resolvedCarPhotos = carPhotos.length > 0 ? carPhotos : [PHOTOS[0]];
+  const isSinglePhoto = resolvedCarPhotos.length === 1;
 
   return (
     <div className={` nc-ListingCarDetailPage `}>
@@ -782,57 +787,58 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
       <header className="rounded-md sm:rounded-xl">
         <div className="relative grid grid-cols-4 gap-1 sm:gap-2">
           <div
-            className="col-span-2 row-span-2 relative rounded-md sm:rounded-xl overflow-hidden cursor-pointer"
+            className={`${
+              isSinglePhoto ? "col-span-4 aspect-w-16 aspect-h-7" : "col-span-2 row-span-2"
+            } relative rounded-md sm:rounded-xl overflow-hidden cursor-pointer`}
             onClick={handleOpenModalImageGallery}
           >
             <Image
               fill
-              src={carPhotos[0]}
-              alt="photo 0"
+              src={resolvedCarPhotos[0]}
+              alt={t("listingDetailGalleryPhotoAlt", { index: 1 })}
               className="object-cover rounded-md sm:rounded-xl"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 50vw"
             />
             <div className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity"></div>
           </div>
 
-          {/*  */}
-          <div
-            className="col-span-1 row-span-2 relative rounded-md sm:rounded-xl overflow-hidden cursor-pointer"
-            onClick={handleOpenModalImageGallery}
-          >
-            <Image
-              fill
-              className="object-cover rounded-md sm:rounded-xl"
-              src={carPhotos[1]}
-              alt="photo 1"
-              sizes="400px"
-            />
-            <div className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity"></div>
-          </div>
-
-          {/*  */}
-          {carPhotos.slice(2, 4).map((item, index) => (
+          {!isSinglePhoto && (
             <div
-              key={index}
-              className="relative rounded-md sm:rounded-xl overflow-hidden"
+              className="col-span-1 row-span-2 relative rounded-md sm:rounded-xl overflow-hidden cursor-pointer"
+              onClick={handleOpenModalImageGallery}
             >
-              <div className="aspect-w-4 aspect-h-3">
-                <Image
-                  fill
-                  className="object-cover w-full h-full rounded-md sm:rounded-xl "
-                  src={item || ""}
-                  alt="photos"
-                  sizes="400px"
+              <Image
+                fill
+                className="object-cover rounded-md sm:rounded-xl"
+                src={resolvedCarPhotos[1] || resolvedCarPhotos[0]}
+                alt={t("listingDetailGalleryPhotoAlt", { index: 2 })}
+                sizes="400px"
+              />
+              <div className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity"></div>
+            </div>
+          )}
+
+          {!isSinglePhoto &&
+            resolvedCarPhotos.slice(2, 4).map((item, index) => (
+              <div
+                key={index}
+                className="relative rounded-md sm:rounded-xl overflow-hidden"
+              >
+                <div className="aspect-w-4 aspect-h-3">
+                  <Image
+                    fill
+                    className="object-cover w-full h-full rounded-md sm:rounded-xl"
+                    src={item}
+                    alt={t("listingDetailGalleryPhotoAlt", { index: index + 3 })}
+                    sizes="400px"
+                  />
+                </div>
+                <div
+                  className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity cursor-pointer"
+                  onClick={handleOpenModalImageGallery}
                 />
               </div>
-
-              {/* OVERLAY */}
-              <div
-                className="absolute inset-0 bg-neutral-900 bg-opacity-20 opacity-0 hover:opacity-100 transition-opacity cursor-pointer"
-                onClick={handleOpenModalImageGallery}
-              />
-            </div>
-          ))}
+            ))}
 
           <div
             className="absolute hidden md:flex md:items-center md:justify-center left-3 bottom-3 px-4 py-2 rounded-xl bg-neutral-100 text-neutral-500 cursor-pointer hover:bg-neutral-200 z-10"
@@ -847,7 +853,7 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
         </div>
       </header>
 
-      {/* MAIn */}
+      {/* MAIN */}
       <main className=" relative z-10 mt-11 flex flex-col lg:flex-row ">
         {/* CONTENT */}
         <div className="w-full lg:w-3/5 xl:w-2/3 space-y-8 lg:pr-10 lg:space-y-10">
@@ -856,10 +862,12 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
           {renderSectionTienIch()}
           {renderSection2()}
           {renderSection3()}
-          <SectionDateRange />
+          <SectionDateRange
+            title={t("listingDetailCarAvailability")}
+            subtitle={t("listingDetailCarAvailabilitySub")}
+          />
 
           {renderSection6()}
-          {renderSection7()}
           {renderSection8()}
         </div>
 
@@ -876,8 +884,9 @@ const ListingCarDetailPage: FC<ListingCarDetailPageProps> = ({}) => {
 };
 
 const ListingCarDetailPageWithSuspense = () => {
+  const { t } = useTranslation();
   return (
-    <Suspense fallback={<div className="container py-20 text-center">Loading details...</div>}>
+    <Suspense fallback={<div className="container py-20 text-center">{t("listingDetailCarLoading")}</div>}>
       <ListingCarDetailPage />
     </Suspense>
   );

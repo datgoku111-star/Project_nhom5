@@ -1,20 +1,48 @@
 "use client";
 
-import React, { FC, Fragment, useState } from "react";
+import React, { FC, Fragment, useEffect, useState } from "react";
 import { Dialog, Transition } from "@headlessui/react";
 import { XMarkIcon } from "@heroicons/react/24/solid";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import GuestsInput from "@/app/(client-components)/(HeroSearchForm2Mobile)/GuestsInput";
+import { GuestsObject } from "@/app/(client-components)/type";
+import { useTranslation } from "react-i18next";
 
 interface ModalSelectGuestsProps {
   renderChildren?: (p: { openModal: () => void }) => React.ReactNode;
+  defaultValue?: GuestsObject;
+  onChange?: (data: GuestsObject) => void;
+  minAdults?: number;
+  infantsDesc?: string;
 }
 
-const ModalSelectGuests: FC<ModalSelectGuestsProps> = ({ renderChildren }) => {
+const ModalSelectGuests: FC<ModalSelectGuestsProps> = ({
+  renderChildren,
+  defaultValue,
+  onChange,
+  minAdults = 0,
+  infantsDesc,
+}) => {
+  const { t } = useTranslation();
   const [showModal, setShowModal] = useState(false);
+  const [localGuests, setLocalGuests] = useState<GuestsObject>(
+    defaultValue || {
+      guestAdults: Math.max(minAdults, 1),
+      guestChildren: 0,
+      guestInfants: 0,
+    }
+  );
 
-  // FOR RESET ALL DATA WHEN CLICK CLEAR BUTTON
-  //
+  useEffect(() => {
+    if (defaultValue) {
+      setLocalGuests({
+        guestAdults: Math.max(minAdults, defaultValue.guestAdults ?? 0),
+        guestChildren: Math.max(0, defaultValue.guestChildren ?? 0),
+        guestInfants: Math.max(0, defaultValue.guestInfants ?? 0),
+      });
+    }
+  }, [defaultValue, minAdults]);
+
   function closeModal() {
     setShowModal(false);
   }
@@ -23,11 +51,16 @@ const ModalSelectGuests: FC<ModalSelectGuestsProps> = ({ renderChildren }) => {
     setShowModal(true);
   }
 
+  const handleGuestsChange = (next: GuestsObject) => {
+    setLocalGuests(next);
+    onChange && onChange(next);
+  };
+
   const renderButtonOpenModal = () => {
     return renderChildren ? (
       renderChildren({ openModal })
     ) : (
-      <button onClick={openModal}>Select Date</button>
+      <button onClick={openModal}>{t("modalSelectGuestsTrigger")}</button>
     );
   };
 
@@ -55,6 +88,8 @@ const ModalSelectGuests: FC<ModalSelectGuestsProps> = ({ renderChildren }) => {
                   <>
                     <div className="absolute left-4 top-4">
                       <button
+                        type="button"
+                        aria-label={t("modalCloseAria")}
                         className="focus:outline-none focus:ring-0"
                         onClick={closeModal}
                       >
@@ -68,7 +103,12 @@ const ModalSelectGuests: FC<ModalSelectGuestsProps> = ({ renderChildren }) => {
                           <div
                             className={`flex-1 relative flex z-10 overflow-hidden`}
                           >
-                            <GuestsInput />
+                            <GuestsInput
+                              defaultValue={localGuests}
+                              onChange={handleGuestsChange}
+                              minAdults={minAdults}
+                              infantsDesc={infantsDesc}
+                            />
                           </div>
                         </div>
                       </div>
@@ -77,9 +117,15 @@ const ModalSelectGuests: FC<ModalSelectGuestsProps> = ({ renderChildren }) => {
                       <button
                         type="button"
                         className="underline font-semibold flex-shrink-0"
-                        onClick={() => {}}
+                        onClick={() => {
+                          handleGuestsChange({
+                            guestAdults: minAdults,
+                            guestChildren: 0,
+                            guestInfants: 0,
+                          });
+                        }}
                       >
-                        Clear data
+                        {t("modalClearData")}
                       </button>
                       <ButtonPrimary
                         sizeClass="px-6 py-3 !rounded-xl"
@@ -87,7 +133,7 @@ const ModalSelectGuests: FC<ModalSelectGuestsProps> = ({ renderChildren }) => {
                           closeModal();
                         }}
                       >
-                        Save
+                        {t("modalSave")}
                       </ButtonPrimary>
                     </div>
                   </>

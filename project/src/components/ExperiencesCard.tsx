@@ -12,6 +12,11 @@ import Badge from "@/shared/Badge";
 import Link from "next/link";
 import { MapPinIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
+import {
+  buildUniqueImageUrls,
+  inferExperienceCategory,
+  normalizeImageUrl,
+} from "@/lib/listing-utils";
 
 export interface ExperiencesCardProps {
   className?: string;
@@ -45,8 +50,17 @@ const ExperiencesCard: FC<ExperiencesCardProps> = ({
     listingCategory,
   } = data;
 
-  const imgUrl = typeof galleryImgs[0] === "string" ? galleryImgs[0] : (galleryImgs[0] as any).src || "";
-  const dynamicHref = `${href}?title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace('$', '').split(' ')[0])}&img=${encodeURIComponent(imgUrl)}&category=${encodeURIComponent(listingCategory?.name || "")}&address=${encodeURIComponent(address)}` as any;
+  const rawGallery = (galleryImgs || [])
+    .map((img) => (typeof img === "string" ? img : (img as any)?.src || ""))
+    .filter(Boolean);
+  const imgUrl = normalizeImageUrl(rawGallery[0]) || "";
+  const uniqueGallery = buildUniqueImageUrls(imgUrl, rawGallery.slice(1));
+  const safeCategory = inferExperienceCategory(title, listingCategory?.name);
+  const galleryQuery =
+    uniqueGallery.length > 1
+      ? `&gallery=${encodeURIComponent(JSON.stringify(uniqueGallery))}`
+      : "";
+  const dynamicHref = `${href}?title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace('$', '').split(' ')[0])}&img=${encodeURIComponent(imgUrl)}&category=${encodeURIComponent(safeCategory)}&address=${encodeURIComponent(address)}${galleryQuery}` as any;
 
   const renderSliderGallery = () => {
     return (
@@ -63,7 +77,9 @@ const ExperiencesCard: FC<ExperiencesCardProps> = ({
           isLiked={like}
           className="absolute right-3 top-3"
         />
-        {saleOff && <SaleOffBadge className="absolute left-3 top-3" />}
+        {saleOff && (
+          <SaleOffBadge desc={saleOff} className="absolute left-3 top-3" />
+        )}
       </div>
     );
   };

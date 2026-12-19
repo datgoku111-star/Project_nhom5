@@ -9,7 +9,7 @@ import DatePickerCustomHeaderTwoMonth from "@/components/DatePickerCustomHeaderT
 import DatePickerCustomDay from "@/components/DatePickerCustomDay";
 import ClearDataButton from "../ClearDataButton";
 import { useTranslation } from "react-i18next";
-import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import { DEFAULT_LANGUAGE, formatDatePickerWeekDay, isAppLanguage, toFormattingLocale } from "@/lib/locale";
 
 export interface ExperiencesDateSingleInputProps {
   className?: string;
@@ -107,6 +107,7 @@ const ExperiencesDateSingleInput: FC<ExperiencesDateSingleInputProps> = ({
                     showPopperArrow={false}
                     inline
                     minDate={new Date(new Date().setHours(0, 0, 0, 0))}
+                    formatWeekDay={(day) => formatDatePickerWeekDay(day, activeLanguage)}
                     renderCustomHeader={(p) => (
                       <DatePickerCustomHeaderTwoMonth {...p} />
                     )}

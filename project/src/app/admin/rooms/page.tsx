@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { BedDouble, Plus, Edit2, Trash2, RefreshCw, Tag, Home } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { supabaseBrowser } from "@/lib/supabase";
+import { useCurrency, type CurrencyType } from "@/hooks/useCurrency";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import ButtonThird from "@/shared/ButtonThird";
 import Input from "@/shared/Input";
@@ -50,28 +52,36 @@ export interface RoomTypeData {
   images: string[];
 }
 
+export interface HotelRoomOption {
+  id: string;
+  title: string;
+}
+
 export interface RoomData {
   id: string;
   room_number: string;
   floor: number;
   room_type_id: string;
+  hotel_room_id?: string | null;
   status: RoomStatus;
   notes?: string;
   room_type?: RoomTypeData;
+  hotel_room?: HotelRoomOption | null;
 }
 
 export default function AdminRoomsPage() {
   const { t, i18n } = useTranslation();
+  const { currency, formatPrice: formatCurrencyPrice, EXCHANGE_RATE } = useCurrency();
   const language = isAppLanguage(i18n.resolvedLanguage)
     ? i18n.resolvedLanguage
     : DEFAULT_LANGUAGE;
   const formattingLocale = toFormattingLocale(language);
-  const formatPrice = (value: number) =>
-    new Intl.NumberFormat(formattingLocale, {
-      style: "currency",
-      currency: "VND",
-      maximumFractionDigits: 0,
-    }).format(value);
+  const getRateUnit = (value: number): CurrencyType =>
+    value > 0 && value < 10000 ? "USD" : "VND";
+  const formatPrice = (value: number) => {
+    const amount = Number(value || 0);
+    return formatCurrencyPrice(amount, getRateUnit(amount));
+  };
   const getStatusLabel = (status: RoomStatus) => {
     switch (status) {
       case "AVAILABLE":
@@ -96,6 +106,7 @@ export default function AdminRoomsPage() {
   const [activeTab, setActiveTab] = useState<"ROOMS" | "TYPES">("ROOMS");
   const [rooms, setRooms] = useState<RoomData[]>([]);
   const [roomTypes, setRoomTypes] = useState<RoomTypeData[]>([]);
+  const [hotelRooms, setHotelRooms] = useState<HotelRoomOption[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Modal Room
@@ -105,6 +116,7 @@ export default function AdminRoomsPage() {
     room_number: "",
     floor: 1,
     room_type_id: "",
+    hotel_room_id: "",
     status: "AVAILABLE" as RoomData["status"],
     notes: "",
   });
@@ -112,6 +124,9 @@ export default function AdminRoomsPage() {
   // Modal Room Type
   const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
   const [editingType, setEditingType] = useState<RoomTypeData | null>(null);
+  const [rateCurrency, setRateCurrency] = useState<CurrencyType>("VND");
+  const [usdRateInput, setUsdRateInput] = useState("56.99");
+  const [vndRateInput, setVndRateInput] = useState("1500000");
   const [typeForm, setTypeForm] = useState({
     name: "",
     description: "",
@@ -120,13 +135,69 @@ export default function AdminRoomsPage() {
     amenitiesInput: "",
   });
 
+  const syncRateInputsFromBasePrice = (rawBasePrice: number) => {
+    const amount = Number(rawBasePrice || 0);
+    const unit = getRateUnit(amount);
+    setRateCurrency(unit);
+    if (amount <= 0) {
+      setUsdRateInput("");
+      setVndRateInput("");
+      return;
+    }
+    if (unit === "USD") {
+      setUsdRateInput(String(amount));
+      setVndRateInput(String(Math.round(amount * EXCHANGE_RATE)));
+    } else {
+      setVndRateInput(String(Math.round(amount)));
+      setUsdRateInput(String(Number((amount / EXCHANGE_RATE).toFixed(2))));
+    }
+  };
+
+  const handleUsdRateChange = (raw: string) => {
+    setRateCurrency("USD");
+    setUsdRateInput(raw);
+    const num = Number(raw);
+    if (!raw.trim() || !Number.isFinite(num) || num < 0) {
+      setVndRateInput("");
+      setTypeForm((prev) => ({ ...prev, base_price: 0 }));
+      return;
+    }
+    setVndRateInput(String(Math.round(num * EXCHANGE_RATE)));
+    setTypeForm((prev) => ({ ...prev, base_price: num }));
+  };
+
+  const handleVndRateChange = (raw: string) => {
+    setRateCurrency("VND");
+    setVndRateInput(raw);
+    const num = Number(raw);
+    if (!raw.trim() || !Number.isFinite(num) || num < 0) {
+      setUsdRateInput("");
+      setTypeForm((prev) => ({ ...prev, base_price: 0 }));
+      return;
+    }
+    const usdNum = Number((num / EXCHANGE_RATE).toFixed(2));
+    setUsdRateInput(String(usdNum));
+    setTypeForm((prev) => ({
+      ...prev,
+      base_price: num >= 10000 ? Math.round(num) : Number((num / EXCHANGE_RATE).toFixed(4)),
+    }));
+  };
+
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [roomsRes, typesRes] = await Promise.all([
+      const [roomsRes, typesRes, hotelRoomsRes] = await Promise.all([
         fetch("/api/rooms?all=true"),
         fetch("/api/room-types"),
+        supabaseBrowser
+          .from("hotel_rooms")
+          .select("id, title")
+          .order("title"),
       ]);
+
+      if (!hotelRoomsRes.error && Array.isArray(hotelRoomsRes.data)) {
+        setHotelRooms(hotelRoomsRes.data);
+      }
 
       let loadedTypes: RoomTypeData[] = [];
       if (typesRes.ok) {
@@ -175,6 +246,7 @@ export default function AdminRoomsPage() {
       room_number: "",
       floor: 1,
       room_type_id: roomTypes[0]?.id || "",
+      hotel_room_id: "",
       status: "AVAILABLE",
       notes: "",
     });
@@ -187,6 +259,7 @@ export default function AdminRoomsPage() {
       room_number: room.room_number,
       floor: room.floor,
       room_type_id: room.room_type_id || roomTypes[0]?.id || "",
+      hotel_room_id: room.hotel_room_id || "",
       status: room.status,
       notes: room.notes || "",
     });
@@ -202,16 +275,31 @@ export default function AdminRoomsPage() {
 
     try {
       const selectedType = roomTypes.find((t) => t.id === roomForm.room_type_id);
+      const selectedHotelRoom =
+        hotelRooms.find((hr) => hr.id === roomForm.hotel_room_id) || null;
+      const payload = {
+        ...roomForm,
+        hotel_room_id: roomForm.hotel_room_id || null,
+      };
       if (editingRoom) {
         if (editingRoom.id.startsWith("rm-")) {
           setRooms((prev) =>
-            prev.map((r) => (r.id === editingRoom.id ? { ...r, ...roomForm, room_type: selectedType } : r))
+            prev.map((r) =>
+              r.id === editingRoom.id
+                ? {
+                    ...r,
+                    ...payload,
+                    room_type: selectedType,
+                    hotel_room: selectedHotelRoom,
+                  }
+                : r
+            )
           );
         } else {
           const res = await fetch("/api/rooms", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: editingRoom.id, ...roomForm }),
+            body: JSON.stringify({ id: editingRoom.id, ...payload }),
           });
           if (!res.ok) throw new Error(t("adminRoomsUpdateRoomError"));
           await fetchData();
@@ -220,13 +308,14 @@ export default function AdminRoomsPage() {
         const res = await fetch("/api/rooms", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(roomForm),
+          body: JSON.stringify(payload),
         });
         if (!res.ok) {
           const newRm: RoomData = {
             id: "rm-" + Math.random().toString(36).substring(2, 9),
-            ...roomForm,
+            ...payload,
             room_type: selectedType,
+            hotel_room: selectedHotelRoom,
           };
           setRooms((prev) => [newRm, ...prev]);
         } else {
@@ -257,13 +346,16 @@ export default function AdminRoomsPage() {
   // Room Type Form Handlers
   const openAddType = () => {
     setEditingType(null);
+    const defaultPrice = roomTypes[0]?.base_price ?? (currency === "USD" ? 50 : 1500000);
     setTypeForm({
       name: "",
       description: "",
-      base_price: 1500000,
+      base_price: defaultPrice,
       max_occupancy: 2,
       amenitiesInput: "",
     });
+    syncRateInputsFromBasePrice(defaultPrice);
+    setRateCurrency(currency);
     setIsTypeModalOpen(true);
   };
 
@@ -276,29 +368,40 @@ export default function AdminRoomsPage() {
       max_occupancy: type.max_occupancy,
       amenitiesInput: (type.amenities || []).join(", "),
     });
+    syncRateInputsFromBasePrice(type.base_price);
     setIsTypeModalOpen(true);
   };
 
   const handleSaveType = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!typeForm.name.trim() || typeForm.base_price <= 0) {
+    const usdNum = Number(usdRateInput);
+    const vndNum = Number(vndRateInput);
+    const basePriceToSave =
+      rateCurrency === "USD"
+        ? usdNum
+        : vndNum >= 10000
+          ? Math.round(vndNum)
+          : Number((vndNum / EXCHANGE_RATE).toFixed(4));
+
+    if (!typeForm.name.trim() || !Number.isFinite(basePriceToSave) || basePriceToSave <= 0) {
       alert(t("adminRoomsTypeValidation"));
       return;
     }
 
     const amenities = typeForm.amenitiesInput.split(",").map((a) => a.trim()).filter(Boolean);
+    const typePayload = { ...typeForm, base_price: basePriceToSave };
 
     try {
       if (editingType) {
         if (editingType.id.startsWith("rt-")) {
           setRoomTypes((prev) =>
-            prev.map((t) => (t.id === editingType.id ? { ...t, ...typeForm, amenities } : t))
+            prev.map((t) => (t.id === editingType.id ? { ...t, ...typePayload, amenities } : t))
           );
         } else {
           const res = await fetch("/api/room-types", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: editingType.id, ...typeForm, amenities }),
+            body: JSON.stringify({ id: editingType.id, ...typePayload, amenities }),
           });
           if (!res.ok) throw new Error(t("adminRoomsUpdateTypeError"));
           await fetchData();
@@ -307,12 +410,12 @@ export default function AdminRoomsPage() {
         const res = await fetch("/api/room-types", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...typeForm, amenities }),
+          body: JSON.stringify({ ...typePayload, amenities }),
         });
         if (!res.ok) {
           const newType: RoomTypeData = {
             id: "rt-" + Math.random().toString(36).substring(2, 9),
-            ...typeForm,
+            ...typePayload,
             amenities,
             images: [],
           };
@@ -348,7 +451,7 @@ export default function AdminRoomsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-neutral-800 p-6 rounded-3xl border border-neutral-100 dark:border-neutral-700 shadow-sm">
         <div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-neutral-900 dark:text-white flex items-center gap-3">
-            <BedDouble className="w-8 h-8 text-primary-600" />
+            <BedDouble className="w-8 h-8 text-primary-6000" />
             {t("adminRoomsTitle")}
           </h1>
           <p className="text-neutral-500 dark:text-neutral-400 text-sm mt-1">
@@ -381,7 +484,7 @@ export default function AdminRoomsPage() {
           onClick={() => setActiveTab("ROOMS")}
           className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm transition-all ${
             activeTab === "ROOMS"
-              ? "bg-primary-600 text-white shadow-lg shadow-primary-600/30"
+              ? "bg-primary-6000 text-white shadow-lg shadow-primary-6000/30"
               : "bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100"
           }`}
         >
@@ -392,7 +495,7 @@ export default function AdminRoomsPage() {
           onClick={() => setActiveTab("TYPES")}
           className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm transition-all ${
             activeTab === "TYPES"
-              ? "bg-primary-600 text-white shadow-lg shadow-primary-600/30"
+              ? "bg-primary-6000 text-white shadow-lg shadow-primary-6000/30"
               : "bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100"
           }`}
         >
@@ -416,7 +519,7 @@ export default function AdminRoomsPage() {
                     <th className="py-4 px-6">{t("adminRoomsColumnRoom")}</th>
                     <th className="py-4 px-6">{t("adminRoomsColumnFloor")}</th>
                     <th className="py-4 px-6">{t("adminRoomsColumnType")}</th>
-                    <th className="py-4 px-6">{t("adminRoomsColumnPrice")}</th>
+                    <th className="py-4 px-6">{t("adminRoomsColumnListing")}</th>
                     <th className="py-4 px-6">{t("adminRoomsColumnStatus")}</th>
                     <th className="py-4 px-6 text-right">{t("adminRoomsColumnActions")}</th>
                   </tr>
@@ -432,13 +535,16 @@ export default function AdminRoomsPage() {
                         <td className="py-4 px-6 font-semibold">
                           {t("adminRoomsFloorValue", { floor: room.floor })}
                         </td>
-                        <td className="py-4 px-6 font-bold text-primary-600 dark:text-primary-400">
+                        <td className="py-4 px-6 font-bold text-primary-6000 dark:text-primary-400">
                           {room.room_type?.name || t("adminRoomsDefaultType")}
                         </td>
-                        <td className="py-4 px-6 font-extrabold text-neutral-900 dark:text-white">
-                          {t("adminRoomsPricePerNight", {
-                            price: formatPrice(room.room_type?.base_price || 1500000),
-                          })}
+                        <td className="py-4 px-6 text-neutral-700 dark:text-neutral-300 font-medium">
+                          {room.hotel_room?.title ||
+                            hotelRooms.find((hr) => hr.id === room.hotel_room_id)?.title || (
+                              <span className="text-neutral-400 italic">
+                                {t("adminRoomsNoListing")}
+                              </span>
+                            )}
                         </td>
                         <td className="py-4 px-6">
                           <span className={`px-3 py-1.5 rounded-xl font-bold text-xs ${ROOM_STATUS_COLORS[room.status]}`}>
@@ -482,7 +588,7 @@ export default function AdminRoomsPage() {
               <div>
                 <div className="flex items-start justify-between">
                   <h3 className="text-xl font-extrabold text-neutral-900 dark:text-white">{type.name}</h3>
-                  <span className="bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-300 font-bold px-3 py-1 rounded-full text-xs">
+                  <span className="bg-primary-50 dark:bg-primary-900/30 text-primary-6000 dark:text-primary-300 font-bold px-3 py-1 rounded-full text-xs">
                     {t("adminRoomsMaxGuests", { count: type.max_occupancy })}
                   </span>
                 </div>
@@ -502,7 +608,7 @@ export default function AdminRoomsPage() {
               <div className="pt-4 border-t border-neutral-100 dark:border-neutral-700 flex items-center justify-between">
                 <div>
                   <span className="text-xs text-neutral-400">{t("adminRoomsBasePrice")}</span>
-                  <div className="text-2xl font-black text-primary-600 dark:text-primary-400">
+                  <div className="text-2xl font-black text-primary-6000 dark:text-primary-400">
                     {formatPrice(type.base_price)} <span className="text-xs font-normal text-neutral-500">{t("adminRoomsPerNight")}</span>
                   </div>
                 </div>
@@ -576,6 +682,20 @@ export default function AdminRoomsPage() {
               </div>
 
               <div>
+                <label className="block text-sm font-semibold mb-1">{t("adminRoomsListingField")}</label>
+                <select
+                  value={roomForm.hotel_room_id}
+                  onChange={(e) => setRoomForm({ ...roomForm, hotel_room_id: e.target.value })}
+                  className="w-full rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-4 py-3 text-sm font-semibold outline-none"
+                >
+                  <option value="">{t("adminRoomsNoListing")}</option>
+                  {hotelRooms.map((hr) => (
+                    <option key={hr.id} value={hr.id}>{hr.title}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
                 <label className="block text-sm font-semibold mb-1">{t("adminRoomsInitialStatusField")}</label>
                 <select
                   value={roomForm.status}
@@ -627,29 +747,89 @@ export default function AdminRoomsPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold mb-1">{t("adminRoomsNightlyRateField")} *</label>
-                  <Input
-                    required
-                    type="number"
-                    min={100000}
-                    step={50000}
-                    value={typeForm.base_price}
-                    onChange={(e) => setTypeForm({ ...typeForm, base_price: Number(e.target.value) })}
-                  />
+              <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-900/40 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-sm font-semibold">
+                    {t("adminRoomsNightlyRateField")} *
+                  </label>
+                  <div className="inline-flex rounded-xl bg-white dark:bg-neutral-800 p-0.5 border border-neutral-200 dark:border-neutral-700">
+                    {(["USD", "VND"] as const).map((unit) => (
+                      <button
+                        key={unit}
+                        type="button"
+                        onClick={() => setRateCurrency(unit)}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                          rateCurrency === unit
+                            ? "bg-primary-6000 text-white shadow-sm"
+                            : "text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white"
+                        }`}
+                      >
+                        {unit === "VND" ? "VNĐ" : "USD"}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-1">{t("adminRoomsMaxOccupancyField")} *</label>
-                  <Input
-                    required
-                    type="number"
-                    min={1}
-                    max={15}
-                    value={typeForm.max_occupancy}
-                    onChange={(e) => setTypeForm({ ...typeForm, max_occupancy: Number(e.target.value) })}
-                  />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">
+                      USD ($)
+                    </label>
+                    <Input
+                      required={rateCurrency === "USD"}
+                      type="number"
+                      min={0.01}
+                      step="any"
+                      value={usdRateInput}
+                      onFocus={() => setRateCurrency("USD")}
+                      onChange={(e) => handleUsdRateChange(e.target.value)}
+                      className={
+                        rateCurrency === "USD"
+                          ? "!border-primary-6000 ring-1 ring-primary-6000/30"
+                          : "opacity-80"
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">
+                      VNĐ (₫)
+                    </label>
+                    <Input
+                      required={rateCurrency === "VND"}
+                      type="number"
+                      min={1}
+                      step={1000}
+                      value={vndRateInput}
+                      onFocus={() => setRateCurrency("VND")}
+                      onChange={(e) => handleVndRateChange(e.target.value)}
+                      className={
+                        rateCurrency === "VND"
+                          ? "!border-primary-6000 ring-1 ring-primary-6000/30"
+                          : "opacity-80"
+                      }
+                    />
+                  </div>
                 </div>
+
+                <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                  1 USD ={" "}
+                  {new Intl.NumberFormat(formattingLocale, {
+                    maximumFractionDigits: 0,
+                  }).format(EXCHANGE_RATE)}{" "}
+                  ₫
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold mb-1">{t("adminRoomsMaxOccupancyField")} *</label>
+                <Input
+                  required
+                  type="number"
+                  min={1}
+                  max={15}
+                  value={typeForm.max_occupancy}
+                  onChange={(e) => setTypeForm({ ...typeForm, max_occupancy: Number(e.target.value) })}
+                />
               </div>
 
               <div>

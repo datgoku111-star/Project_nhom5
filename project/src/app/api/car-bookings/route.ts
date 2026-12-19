@@ -14,10 +14,14 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const bookingId = searchParams.get("booking_id");
 
+    if (user.role !== "CUSTOMER" && !["ADMIN", "RECEPTIONIST"].includes(user.role)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
     // Fetch all service orders
     let query = supabaseServer
       .from("service_orders")
-      .select("*, booking:bookings(*, user:users(*), room:rooms(*, room_type:room_types(*)), guest:guests(*))");
+      .select("*, booking:bookings(*, user:users(id, email, full_name, phone, role), room:rooms(*, room_type:room_types(*)), guest:guests(*))");
 
     if (bookingId) {
       query = query.eq("booking_id", bookingId);
@@ -162,12 +166,20 @@ export async function PATCH(request: Request) {
     // Fetch existing order first
     const { data: order, error: fetchError } = await supabaseServer
       .from("service_orders")
-      .select("*")
+      .select("*, booking:bookings(user_id)")
       .eq("id", id)
       .single();
 
     if (fetchError || !order) {
       return NextResponse.json({ error: "Car booking not found" }, { status: 404 });
+    }
+
+    const isStaff = ["ADMIN", "RECEPTIONIST"].includes(user.role);
+    const isOwner = (order as any).booking?.user_id === user.sub;
+    if (!isStaff) {
+      if (!isOwner || status_text !== "return requested") {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
     }
 
     let notesObj = {};

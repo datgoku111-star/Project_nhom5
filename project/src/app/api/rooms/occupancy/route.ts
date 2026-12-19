@@ -32,6 +32,8 @@ export async function GET() {
         room_number: r.room_number,
         floor: r.floor,
         room_type: r.room_type?.name,
+        base_price: r.room_type?.base_price ?? null,
+        hotel_room_id: r.hotel_room_id || null,
         notes: r.notes,
         status: r.status,
         bookedRanges: roomBookings,

@@ -193,7 +193,11 @@ export default function OrdersQueuePage() {
           className={`px-2 py-1 rounded text-xs font-semibold ${
             order.status === "PENDING"
               ? "bg-amber-100 text-amber-800"
-              : "bg-blue-100 text-blue-800"
+              : order.status === "COMPLETED"
+                ? "bg-emerald-100 text-emerald-800"
+                : order.status === "CANCELLED"
+                  ? "bg-red-100 text-red-800"
+                  : "bg-blue-100 text-blue-800"
           }`}
         >
           {statusLabels[order.status] || order.status}
@@ -255,7 +259,7 @@ export default function OrdersQueuePage() {
 
         {order.status === "IN_PROGRESS" && (!isDelivered && !isNotReceived && !isConfirmed) && (user?.role === "KITCHEN" || user?.role === "ADMIN") && (
           <button
-            onClick={() => updateStatus(order.id, "IN_PROGRESS", "[DELIVERED_WAITING_CONFIRM]")}
+            onClick={() => updateStatus(order.id, "COMPLETED")}
             className="flex-1 min-w-[150px] bg-green-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors flex items-center justify-center"
           >
             <CheckCircle2 className="w-4 h-4 mr-2" /> {t("ordersCompleteAndDeliver")}
@@ -271,12 +275,14 @@ export default function OrdersQueuePage() {
             <CheckCircle2 className="w-4 h-4 mr-2" /> {t("ordersCustomerConfirmed")}
           </span>
         )}
-        <button
-          onClick={() => updateStatus(order.id, "CANCELLED")}
-          className="px-4 bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 py-2 rounded-lg text-sm font-medium hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
-        >
-          {t("ordersCancel")}
-        </button>
+        {order.status !== "COMPLETED" && order.status !== "CANCELLED" && (
+          <button
+            onClick={() => updateStatus(order.id, "CANCELLED")}
+            className="px-4 bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 py-2 rounded-lg text-sm font-medium hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
+          >
+            {t("ordersCancel")}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -284,8 +290,8 @@ export default function OrdersQueuePage() {
 
   return (
     <DashboardLayout>
-      <div className="container py-16 mb-24 lg:mb-32">
-        <h2 className="text-3xl font-semibold sm:text-4xl mb-6">{t("ordersLiveQueueTitle")}</h2>
+      <div className="container py-6 sm:py-12 lg:py-16 px-4 sm:px-6 mb-24 lg:mb-32">
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold mb-5 sm:mb-6">{t("ordersLiveQueueTitle")}</h2>
 
         {/* Chef & F&B Segmentation Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-neutral-100 dark:bg-neutral-800/80 p-4 rounded-2xl border border-neutral-200 dark:border-neutral-700">

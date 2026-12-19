@@ -1,5 +1,9 @@
 import { supabaseServer } from "@/lib/supabase";
 import type { Booking, BookingStatus } from "@/types/hotel";
+import { isExperienceOrCarBooking } from "@/lib/booking-meta";
+
+const BOOKING_SAFE_SELECT =
+  "*, room:rooms(*, room_type:room_types(*)), user:users(id, email, full_name, phone, role), guest:guests(*)";
 
 export async function createBooking(booking: {
   user_id: string;
@@ -11,15 +15,7 @@ export async function createBooking(booking: {
   special_requests?: string;
 }) {
   // 1. Dynamic Check for overlapping bookings (Bypass for experiences/cars)
-  let isExperienceOrCar = false;
-  try {
-    if (booking.special_requests) {
-      const parsed = JSON.parse(booking.special_requests);
-      if (parsed.isExperience || parsed.isCar) {
-        isExperienceOrCar = true;
-      }
-    }
-  } catch (e) {}
+  const isExperienceOrCar = isExperienceOrCarBooking(booking.special_requests);
 
   if (!isExperienceOrCar) {
     const { data: overlaps, error: overlapError } = await supabaseServer
@@ -63,7 +59,7 @@ export async function createBooking(booking: {
 export async function getBookingById(id: string) {
   const { data, error } = await supabaseServer
     .from("bookings")
-    .select("*, room:rooms(*, room_type:room_types(*)), user:users(id, email, full_name, role), guest:guests(*)")
+    .select(BOOKING_SAFE_SELECT)
     .eq("id", id)
     .single();
   if (error) throw error;
@@ -73,7 +69,7 @@ export async function getBookingById(id: string) {
 export async function getBookingsByUser(userId: string) {
   const { data, error } = await supabaseServer
     .from("bookings")
-    .select("*, room:rooms(*, room_type:room_types(*))")
+    .select(BOOKING_SAFE_SELECT)
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -83,7 +79,7 @@ export async function getBookingsByUser(userId: string) {
 export async function getAllBookings() {
   const { data, error } = await supabaseServer
     .from("bookings")
-    .select("*, room:rooms(*, room_type:room_types(*)), user:users(id, email, full_name, role)")
+    .select(BOOKING_SAFE_SELECT)
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data as Booking[];
@@ -93,7 +89,7 @@ export async function getTodaysArrivals() {
   const today = new Date().toISOString().split("T")[0];
   const { data, error } = await supabaseServer
     .from("bookings")
-    .select("*, room:rooms(*, room_type:room_types(*)), user:users(id, email, full_name, role)")
+    .select(BOOKING_SAFE_SELECT)
     .eq("check_in_date", today)
     .in("status", ["CONFIRMED"])
     .order("created_at");
@@ -105,7 +101,7 @@ export async function getTodaysDepartures() {
   const today = new Date().toISOString().split("T")[0];
   const { data, error } = await supabaseServer
     .from("bookings")
-    .select("*, room:rooms(*, room_type:room_types(*)), user:users(id, email, full_name, role)")
+    .select(BOOKING_SAFE_SELECT)
     .eq("check_out_date", today)
     .in("status", ["CHECKED_IN"])
     .order("created_at");

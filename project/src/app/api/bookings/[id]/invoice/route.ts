@@ -3,6 +3,7 @@ import { supabaseServer } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/auth-server";
 
 import type { InvoiceData } from "@/types/hotel";
+import { normalizeAmountToVnd, normalizeUnitPriceToVnd } from "@/lib/booking-meta";
 
 export async function GET(
   request: Request,
@@ -28,10 +29,10 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
-    // 2. Fetch completed or in-progress (paid) service orders
+    // 2. Fetch completed or in-progress (paid) service orders (including car rental metadata in notes)
     const { data: orders, error: oError } = await supabaseServer
       .from("service_orders")
-      .select("id, status, items:service_order_items(*, service:services(*))")
+      .select("id, status, total_amount, notes, items:service_order_items(*, service:services(*))")
       .eq("booking_id", bookingId)
       .in("status", ["IN_PROGRESS", "COMPLETED"]);
 
@@ -68,11 +69,9 @@ export async function GET(
 
     // Convert base_price of room type from USD to VND only if stored in USD (< 10000)
     if (booking.room?.room_type) {
-      const rawBasePrice = Number(booking.room.room_type.base_price || 0);
-      booking.room.room_type.base_price =
-        rawBasePrice > 0 && rawBasePrice < 10000
-          ? Math.round(rawBasePrice * 26320)
-          : rawBasePrice;
+      booking.room.room_type.base_price = normalizeUnitPriceToVnd(
+        booking.room.room_type.base_price
+      );
     }
 
     // Calculations
@@ -81,11 +80,38 @@ export async function GET(
     const days = Math.max(1, Math.ceil((coDate.getTime() - ciDate.getTime()) / (1000 * 60 * 60 * 24)));
     const roomCharges = days * (booking.room?.room_type?.base_price || 0);
 
-    const serviceCharges = (orders || []).map(order => {
-      const items = order.items || [];
-      const total = items.reduce((sum, item) => sum + item.subtotal, 0);
-      return { order_id: order.id, items, total };
-    });
+    const carChargesFromOrders: { id: string; car_type: string; total: number }[] = [];
+    const serviceCharges = (orders || [])
+      .filter((order: any) => {
+        try {
+          if (order.notes && order.notes.trim().startsWith("{")) {
+            const notesObj = JSON.parse(order.notes);
+            if (notesObj.is_car_rental) {
+              if (order.status === "COMPLETED") {
+                carChargesFromOrders.push({
+                  id: order.id,
+                  car_type: notesObj.car_type || "Car rental",
+                  total: normalizeUnitPriceToVnd(order.total_amount),
+                });
+              }
+              return false;
+            }
+          }
+        } catch {}
+        return true;
+      })
+      .map((order: any) => {
+        const items = order.items || [];
+        const itemsTotal = items.reduce(
+          (sum: number, item: any) => sum + Number(item.subtotal || 0),
+          0
+        );
+        return {
+          order_id: order.id,
+          items,
+          total: itemsTotal > 0 ? itemsTotal : Number(order.total_amount || 0),
+        };
+      });
 
     const totalServices = serviceCharges.reduce((sum, sc) => sum + sc.total, 0);
     
@@ -93,15 +119,16 @@ export async function GET(
       id: exp.id,
       experience_id: exp.experience_id,
       guests: exp.guests,
-      total: Number(exp.total_price)
+      total: normalizeUnitPriceToVnd(exp.total_price),
     }));
     const totalExperiences = experienceCharges.reduce((sum, exp) => sum + exp.total, 0);
 
-    const carCharges = (cars || []).map(car => ({
+    const carChargesFromTable = (cars || []).map(car => ({
       id: car.id,
       car_type: car.car_type,
-      total: Number(car.total_price)
+      total: normalizeUnitPriceToVnd(car.total_price),
     }));
+    const carCharges = [...carChargesFromTable, ...carChargesFromOrders];
     const totalCars = carCharges.reduce((sum, car) => sum + car.total, 0);
 
     const subtotal = roomCharges + totalServices + totalExperiences + totalCars + totalFineAmount;
@@ -112,20 +139,10 @@ export async function GET(
     const grandTotal = subtotal + vatAmount;
 
     // Convert USD deposit payments to VND, leaving service orders and VND checkout payments untouched
-    const convertedPayments = (payments || []).map(p => {
-      const ref = p.transaction_ref || "";
-      const rawAmount = Number(p.amount || 0);
-      const isAlreadyVnd =
-        ref.includes("_service_") ||
-        ref.includes("SERVICE_CONFIRM_") ||
-        ref.includes("_checkout") ||
-        ref.startsWith("TXN-") ||
-        rawAmount >= 10000;
-      return {
-        ...p,
-        amount: isAlreadyVnd ? rawAmount : Math.round(rawAmount * 26320)
-      };
-    });
+    const convertedPayments = (payments || []).map(p => ({
+      ...p,
+      amount: normalizeAmountToVnd(p.amount, p.transaction_ref),
+    }));
 
     const totalPaid = convertedPayments.reduce((sum, p) => sum + p.amount, 0);
     const balanceDue = grandTotal - totalPaid;

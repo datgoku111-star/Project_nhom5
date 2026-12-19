@@ -2,23 +2,25 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { getUserByEmail } from "@/lib/db/users";
 import { signToken } from "@/lib/auth";
-import { createAuthCookie } from "@/lib/auth-server";
+import { attachAuthCookie } from "@/lib/auth-server";
 
 export async function POST(request: Request) {
   try {
     const { email, password } = await request.json();
+    const normalizedEmail = String(email || "").trim().toLowerCase();
 
-    if (!email || !password) {
+    if (!normalizedEmail || !password) {
       return NextResponse.json(
         { error: "Email and password are required" },
         { status: 400 }
       );
     }
 
-    const user = await getUserByEmail(email);
+    const user = await getUserByEmail(normalizedEmail);
 
     // Use dummy hash to prevent timing attacks if user not found
-    const dummyHash = "$2a$12$LJ3MFgFJJgSx1YhSKS1SXOzFvOQHkUMQcJqnhuS2q5fZpbpVMwKi6";
+    const dummyHash =
+      "$2a$12$LJ3MFgFJJgSx1YhSKS1SXOzFvOQHkUMQcJqnhuS2q5fZpbpVMwKi6";
     const hashToCompare = user ? user.password_hash : dummyHash;
 
     const isValid = await bcrypt.compare(password, hashToCompare);
@@ -45,22 +47,27 @@ export async function POST(request: Request) {
       name: user.full_name,
     });
 
-    // Set HTTP-only cookie
-    await createAuthCookie(token);
-
-    // Return user info (without password hash)
+    // Return user info (without password hash) and attach HTTP-only cookie on the response.
     const { password_hash, ...safeUser } = user;
-
-    return NextResponse.json({
+    const response = NextResponse.json({
       message: "Login successful",
       user: safeUser,
     });
+
+    return attachAuthCookie(response, token, request);
   } catch (error: any) {
     console.error("Login error:", error);
     const errMsg = error?.message || "";
-    if (errMsg.includes("ENOTFOUND") || errMsg.includes("fetch failed") || errMsg.includes("fetch")) {
+    if (
+      errMsg.includes("ENOTFOUND") ||
+      errMsg.includes("fetch failed") ||
+      errMsg.includes("fetch")
+    ) {
       return NextResponse.json(
-        { error: "Không thể kết nối đến cơ sở dữ liệu Supabase. Dự án Supabase có thể đã bị tạm dừng (Paused do không hoạt động) hoặc bị cấu hình sai URL trong .env.local. Vui lòng đăng nhập Supabase Dashboard để kích hoạt lại dự án." },
+        {
+          error:
+            "Không thể kết nối đến cơ sở dữ liệu Supabase. Dự án Supabase có thể đã bị tạm dừng (Paused do không hoạt động) hoặc bị cấu hình sai URL trong .env.local. Vui lòng đăng nhập Supabase Dashboard để kích hoạt lại dự án.",
+        },
         { status: 503 }
       );
     }

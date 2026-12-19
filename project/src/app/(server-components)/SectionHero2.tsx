@@ -1,4 +1,7 @@
 import React, { FC } from "react";
+import { cookies } from "next/headers";
+import { getServerTranslator } from "@/lib/i18n-server";
+import { resolveAppLanguage } from "@/lib/locale";
 import imagePng from "@/images/hero-right-3.png";
 import Image from "next/image";
 import HeroRealEstateSearchForm from "../(client-components)/(HeroSearchForm)/(real-estate-search-form)/HeroRealEstateSearchForm";
@@ -9,10 +12,12 @@ export interface SectionHero2Props {
 }
 
 const SectionHero2: FC<SectionHero2Props> = ({ className = "", children }) => {
+  const language = resolveAppLanguage(cookies().get("site-language")?.value);
+  const t = getServerTranslator(language);
   return (
     <div className={`nc-SectionHero2 relative ${className}`}>
       <div className="absolute inset-y-0 w-5/6 xl:w-3/4 right-0 flex-grow">
-        <Image fill className="object-cover" src={imagePng} alt="hero" />
+        <Image fill className="object-cover" src={imagePng} alt={t("heroAlt")} />
       </div>
       <div className="relative py-14 lg:py-20">
         <div className="relative inline-flex">
@@ -22,7 +27,7 @@ const SectionHero2: FC<SectionHero2Props> = ({ className = "", children }) => {
               children
             ) : (
               <h2 className="font-semibold text-4xl md:text-5xl xl:text-7xl !leading-[110%]">
-                Find Your Best <br /> Smart Real Estate
+                {t("hero2Title1")} <br /> {t("hero2Title2")}
               </h2>
             )}
           </div>

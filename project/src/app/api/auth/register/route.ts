@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createUser, getUserByEmail } from "@/lib/db/users";
 import { signToken } from "@/lib/auth";
-import { createAuthCookie } from "@/lib/auth-server";
+import { attachAuthCookie } from "@/lib/auth-server";
 
 export async function POST(request: Request) {
   try {
@@ -40,13 +40,12 @@ export async function POST(request: Request) {
       name: user.full_name,
     });
 
-    // Set HTTP-only cookie
-    await createAuthCookie(token);
-
-    return NextResponse.json({
+    const response = NextResponse.json({
       message: "Registration successful",
       user,
     });
+
+    return attachAuthCookie(response, token, request);
   } catch (error) {
     console.error("Registration error:", error);
     return NextResponse.json(

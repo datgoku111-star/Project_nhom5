@@ -8,6 +8,7 @@ import { useSwipeable } from "react-swipeable";
 import { variants } from "@/utils/animationVariants";
 import Link from "next/link";
 import { Route } from "@/routers/types";
+import { useTranslation } from "react-i18next";
 
 export interface GallerySliderProps {
   className?: string;
@@ -30,6 +31,7 @@ export default function GallerySlider({
   href = "/listing-stay-detail",
   navigation = true,
 }: GallerySliderProps) {
+  const { t } = useTranslation();
   const [loaded, setLoaded] = useState(false);
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(0);
@@ -90,7 +92,7 @@ export default function GallerySlider({
                 <Image
                   src={currentImage || ""}
                   fill
-                  alt="listing card gallery"
+                  alt={t("listingGalleryAlt")}
                   className={`object-cover ${imageClass}`}
                   onLoadingComplete={() => setLoaded(true)}
                   sizes="(max-width: 1025px) 100vw, 300px"

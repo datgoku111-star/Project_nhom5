@@ -10,7 +10,7 @@ import DatePickerCustomDay from "@/components/DatePickerCustomDay";
 import ClearDataButton from "../ClearDataButton";
 import ButtonSubmit from "../ButtonSubmit";
 import { useTranslation } from "react-i18next";
-import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import { DEFAULT_LANGUAGE, formatDatePickerWeekDay, isAppLanguage, toFormattingLocale } from "@/lib/locale";
 
 export interface RentalCarDatesRangeInputProps {
   className?: string;
@@ -122,6 +122,7 @@ const RentalCarDatesRangeInput: FC<RentalCarDatesRangeInputProps> = ({
                     showPopperArrow={false}
                     inline
                     minDate={new Date(new Date().setHours(0, 0, 0, 0))}
+                    formatWeekDay={(day) => formatDatePickerWeekDay(day, activeLanguage)}
                     renderCustomHeader={(p) => (
                       <DatePickerCustomHeaderTwoMonth {...p} />
                     )}

@@ -14,6 +14,12 @@ import "rc-slider/assets/index.css";
 import Footer from "@/components/Footer";
 import FooterNav from "@/components/FooterNav";
 import { AuthProvider } from "@/lib/auth-context";
+import { CurrencyProvider } from "@/lib/currency-context";
+import {
+  CURRENCY_COOKIE_NAME,
+  DEFAULT_CURRENCY,
+  isCurrencyType,
+} from "@/lib/currency";
 import { WishlistProvider } from "@/lib/wishlist-context";
 import I18nProvider from "@/components/I18nProvider";
 
@@ -34,6 +40,9 @@ export default function RootLayout({
   const initialLanguage = isAppLanguage(languageCookie)
     ? languageCookie
     : DEFAULT_LANGUAGE;
+  const currencyCookie = cookies().get(CURRENCY_COOKIE_NAME)?.value;
+  const hasCurrencyCookie = isCurrencyType(currencyCookie);
+  const initialCurrency = hasCurrencyCookie ? currencyCookie : DEFAULT_CURRENCY;
 
   return (
     <html lang={toHtmlLanguage(initialLanguage)} className={poppins.className}>
@@ -42,15 +51,20 @@ export default function RootLayout({
           initialLanguage={initialLanguage}
           hasLanguageCookie={isAppLanguage(languageCookie)}
         >
-          <AuthProvider>
-            <WishlistProvider>
-              <ClientCommons />
-              <SiteHeader />
-              {children}
-              <FooterNav />
-              <Footer />
-            </WishlistProvider>
-          </AuthProvider>
+          <CurrencyProvider
+            initialCurrency={initialCurrency}
+            hasCurrencyCookie={hasCurrencyCookie}
+          >
+            <AuthProvider>
+              <WishlistProvider>
+                <ClientCommons />
+                <SiteHeader />
+                {children}
+                <FooterNav />
+                <Footer />
+              </WishlistProvider>
+            </AuthProvider>
+          </CurrencyProvider>
         </I18nProvider>
       </body>
     </html>

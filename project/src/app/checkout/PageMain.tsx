@@ -22,6 +22,18 @@ import { useCurrency } from "@/hooks/useCurrency";
 import { useAuth } from "@/lib/auth-context";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
+import {
+  calculateExperiencePricing,
+  formatDateParam,
+  getStartOfToday,
+  isExperienceType,
+  localizeExperienceCategory,
+  localizeStayCategory,
+  normalizeImageUrl,
+  parseDateParam,
+  resolveExperienceCategory,
+} from "@/lib/listing-utils";
+import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
 
 export interface CheckOutPagePageMainProps {
   className?: string;
@@ -30,7 +42,11 @@ export interface CheckOutPagePageMainProps {
 const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
   className = "",
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const activeLanguage = isAppLanguage(i18n.resolvedLanguage)
+    ? i18n.resolvedLanguage
+    : DEFAULT_LANGUAGE;
+  const dateLocale = toFormattingLocale(activeLanguage);
   const searchParams = useSearchParams();
   const typeParam = searchParams.get("type"); // "service" hoặc null/room
   const bookingIdParam = searchParams.get("bookingId");
@@ -39,34 +55,40 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
   const titleParam = searchParams.get("title") || "The Lounge & Bar";
   const priceParam = searchParams.get("price") || "19";
   const imgParam =
-    searchParams.get("img") ||
+    normalizeImageUrl(searchParams.get("img")) ||
     "https://images.pexels.com/photos/6373478/pexels-photo-6373478.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940";
-  const categoryParam = searchParams.get("category") || "Hotel room";
+  const rawCategoryParam = searchParams.get("category") || "Hotel room";
   const addressParam = searchParams.get("address") || "Tokyo, Jappan";
   const bedsParam = searchParams.get("beds") || "2";
-  const isExperience = typeParam === "experience" || categoryParam.toLowerCase().includes("tour") || categoryParam.toLowerCase().includes("experience") || categoryParam.toLowerCase().includes("climbing") || categoryParam.toLowerCase().includes("hiking");
-  const isRoomBooking = 
+  const isExperience = isExperienceType(typeParam, rawCategoryParam);
+  const categoryParam = isExperience
+    ? resolveExperienceCategory(rawCategoryParam, "Experience")
+    : rawCategoryParam;
+  const displayCategory = isExperience
+    ? localizeExperienceCategory(rawCategoryParam, t)
+    : localizeStayCategory(rawCategoryParam, t);
+  const isRoomBooking =
     typeParam !== "service" &&
     typeParam !== "experience" &&
     typeParam !== "car" &&
-    categoryParam && 
-    !categoryParam.toLowerCase().includes("tour") &&
-    !categoryParam.toLowerCase().includes("experience") &&
-    !categoryParam.toLowerCase().includes("climbing") &&
-    !categoryParam.toLowerCase().includes("hiking") &&
-    !categoryParam.toLowerCase().includes("car");
+    !isExperience &&
+    !rawCategoryParam.toLowerCase().includes("car");
 
+  const dateParam = searchParams.get("date");
   const checkInParam = searchParams.get("checkIn");
   const checkOutParam = searchParams.get("checkOut");
 
-  const [startDate, setStartDate] = useState<Date | null>(
-    checkInParam ? new Date(checkInParam) : new Date(),
+  const [startDate, setStartDate] = useState<Date | null>(() =>
+    isExperience
+      ? parseDateParam(dateParam || checkInParam) || getStartOfToday()
+      : parseDateParam(checkInParam) || new Date()
   );
-  // Set default checkout date to tomorrow
-  const [endDate, setEndDate] = useState<Date | null>(
-    checkOutParam
-      ? new Date(checkOutParam)
-      : new Date(new Date().getTime() + 24 * 60 * 60 * 1000),
+  // Set default checkout date to tomorrow for stays, same single date for experiences
+  const [endDate, setEndDate] = useState<Date | null>(() =>
+    isExperience
+      ? parseDateParam(dateParam || checkInParam) || getStartOfToday()
+      : parseDateParam(checkOutParam) ||
+        new Date(new Date().getTime() + 24 * 60 * 60 * 1000)
   );
 
   const adultsParam = searchParams.get("adults");
@@ -74,9 +96,9 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
   const infantsParam = searchParams.get("infants");
 
   const [guests, setGuests] = useState<GuestsObject>({
-    guestAdults: adultsParam ? Number(adultsParam) : 1,
-    guestChildren: childrenParam ? Number(childrenParam) : 0,
-    guestInfants: infantsParam ? Number(infantsParam) : 0,
+    guestAdults: Math.max(1, adultsParam ? Number(adultsParam) : 1),
+    guestChildren: Math.max(0, childrenParam ? Number(childrenParam) : 0),
+    guestInfants: Math.max(0, infantsParam ? Number(infantsParam) : 0),
   });
 
   const [loading, setLoading] = useState(false);
@@ -109,11 +131,30 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
     }
   }, [user, isExperience]);
 
+  const parsePriceValue = (raw: string | number | null | undefined, fallback = 19) => {
+    const cleaned = Number(String(raw ?? "").replace(/[^0-9.-]/g, ""));
+    return Number.isFinite(cleaned) && cleaned > 0 ? cleaned : fallback;
+  };
+
+  const experiencePricing = calculateExperiencePricing({
+    adultPrice: parsePriceValue(priceParam, 19),
+    adults: guests.guestAdults ?? 1,
+    children: guests.guestChildren ?? 0,
+    infants: guests.guestInfants ?? 0,
+  });
+
   const specialRequestsValue = isExperience
     ? JSON.stringify({
         isExperience: true,
         title: titleParam,
         category: categoryParam,
+        experienceDate: formatDateParam(startDate),
+        adults: experiencePricing.adults,
+        children: experiencePricing.children,
+        infants: experiencePricing.infants,
+        adultPrice: experiencePricing.adultPrice,
+        childPrice: experiencePricing.childPrice,
+        serviceFee: experiencePricing.serviceFee,
         room_stay_booking_id: activeStayBooking?.id || null,
         room_number: activeStayBooking?.room?.room_number || null,
       })
@@ -143,11 +184,6 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
   const [useQrFallback, setUseQrFallback] = useState(false);
   const [pendingBookingId, setPendingBookingId] = useState<string>("");
   const [pendingServiceOrderId, setPendingServiceOrderId] = useState<string>("");
-
-  const parsePriceValue = (raw: string | number | null | undefined, fallback = 19) => {
-    const cleaned = Number(String(raw ?? "").replace(/[^0-9.-]/g, ""));
-    return Number.isFinite(cleaned) && cleaned > 0 ? cleaned : fallback;
-  };
 
   // Poll PayOS payment status while QR modal is open (works reliably even without public webhook / Realtime RLS)
   useEffect(() => {
@@ -251,23 +287,23 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
           // For non-room bookings (experiences/cars), we bypass availability checks and locks.
           // We just fetch any room to satisfy the DB bookings schema foreign key constraint.
           const roomsRes = await fetch("/api/rooms?all=true");
-          if (!roomsRes.ok) throw new Error("Failed to load room details.");
+          if (!roomsRes.ok) throw new Error(t("checkoutLoadRoomDetailsError"));
           const rooms = await roomsRes.json();
           if (rooms && rooms.length > 0) {
             setLockedRoom({ room_id: rooms[0].id, dummy: true });
           } else {
-            throw new Error("No rooms found in database to link the booking.");
+            throw new Error(t("checkoutNoRoomsInDb"));
           }
           return;
         }
 
         // 1. Fetch available rooms
         const roomsRes = await fetch(`/api/rooms?checkIn=${checkInStr}&checkOut=${checkOutStr}`);
-        if (!roomsRes.ok) throw new Error("Failed to check room availability.");
+        if (!roomsRes.ok) throw new Error(t("checkoutCheckAvailabilityError"));
         const rooms = await roomsRes.json();
         
         if (!rooms || rooms.length === 0) {
-          alert("No rooms available for the selected dates. Please choose another date!");
+          alert(t("checkoutNoRoomsAvailable"));
           router.back();
           return;
         }
@@ -325,11 +361,11 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
         if (!lockRes.ok) {
           const errData = await lockRes.json();
           if (lockRes.status === 401 || errData.error === "Unauthorized") {
-            alert("Your session has expired or is invalid. Please log in again!");
+            alert(t("checkoutSessionExpired"));
             router.push(`/login?callbackUrl=${encodeURIComponent(window.location.href)}`);
             return;
           }
-          throw new Error(errData.error || "Room has been locked by another user. Please select another date or room!");
+          throw new Error(errData.error || t("checkoutRoomLockFailed"));
         }
 
         const lockData = await lockRes.json();
@@ -338,7 +374,7 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
       } catch (err: any) {
         console.error("Locking failed on checkout load:", err);
         setError(err.message || t("checkoutRoomLockError"));
-        alert(err.message || "An error occurred while temporarily locking the room.");
+        alert(err.message || t("checkoutRoomLockError"));
         router.back();
       }
     };
@@ -393,7 +429,7 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
             keepalive: true,
           })
             .then(() => {
-              alert("Temporary room lock (10 minutes) has expired. You will be redirected to the previous page.");
+              alert(t("checkoutRoomLockExpired"));
               router.back();
             })
             .catch(console.error);
@@ -431,7 +467,7 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
             }),
           });
           const orderData = await orderRes.json();
-          if (!orderRes.ok) throw new Error(orderData.error || "Failed to create order");
+          if (!orderRes.ok) throw new Error(orderData.error || t("checkoutOrderCreateFailed"));
           serviceOrderId = orderData.id;
           setPendingServiceOrderId(serviceOrderId);
         }
@@ -450,7 +486,7 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
           }),
         });
         const bookingData = await bookingRes.json();
-        if (!bookingRes.ok) throw new Error(bookingData.error || "Failed to create booking.");
+        if (!bookingRes.ok) throw new Error(bookingData.error || t("checkoutBookingFailed"));
         bookingId = bookingData.id;
         setPendingBookingId(bookingId);
       }
@@ -485,7 +521,7 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
       setShowPayOSModal(true);
     } catch (err: any) {
       console.error("PayOS failed:", err);
-      setError(err.message || "An unexpected error occurred during VietQR creation.");
+      setError(err.message || t("checkoutVietQRCreationError"));
     }
   };   
 
@@ -509,16 +545,34 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
         await handlePayOSPayment(null, "", "", totalAmount);
         return;
       }
+      // XỬ LÝ CHO ĐƠN TRẢI NGHIỆM (1 NGÀY, TÍNH THEO NGƯỜI LỚN & TRẺ EM)
+      if (isExperience) {
+        if (!startDate) {
+          throw new Error(t("checkoutSelectExperienceDateError"));
+        }
+        if (!lockedRoom) {
+          throw new Error(t("checkoutNoRoomRef"));
+        }
+        const dateStr = formatDateParam(startDate);
+        await handlePayOSPayment(
+          lockedRoom,
+          dateStr,
+          dateStr,
+          experiencePricing.total,
+          experiencePricing.depositAmount
+        );
+        return;
+      }
       // LUỒNG ĐẶT PHÒNG MỚI (Sử dụng phòng đã khóa trước đó)
       if (!startDate || !endDate) {
         throw new Error(t("checkoutSelectDatesError"));
       }
       if (!lockedRoom) {
-        throw new Error("No active room lock found. Please reload page.");
+        throw new Error(t("checkoutNoRoomLock"));
       }
       const targetRoom = lockedRoom;
-      const checkInStr = startDate.toISOString().split("T")[0];
-      const checkOutStr = endDate.toISOString().split("T")[0];
+      const checkInStr = formatDateParam(startDate);
+      const checkOutStr = formatDateParam(endDate);
       const nights = Math.max(1, Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)));
       const pricePerNight = parsePriceValue(priceParam, targetRoom.room_type?.base_price || 100);
       const totalAmount = pricePerNight * nights;
@@ -536,6 +590,32 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
 
   {/* tay them */}
 
+  const formatExperienceDate = (date: Date | null) => {
+    if (!date) return t("listingDetailAddDate");
+    return date.toLocaleDateString(dateLocale, {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const getExperienceGuestsSummary = () => {
+    const parts = [
+      t("listingDetailAdultsCount", { count: experiencePricing.adults }),
+    ];
+    if (experiencePricing.children > 0) {
+      parts.push(
+        t("listingDetailChildrenCount", { count: experiencePricing.children })
+      );
+    }
+    if (experiencePricing.infants > 0) {
+      parts.push(
+        t("listingDetailInfantsCount", { count: experiencePricing.infants })
+      );
+    }
+    return parts.join(", ");
+  };
+
   const renderSidebar = () => {
     const nights =
       startDate && endDate
@@ -547,30 +627,47 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
           )
         : 1;
     const priceVal = parsePriceValue(priceParam, 19);
-    const subtotal = priceVal * nights;
-    const total = subtotal;
-    const depositAmount = typeParam === "service" ? total : total * 0.1;
+    const subtotal = isExperience ? experiencePricing.subtotal : priceVal * nights;
+    const total = isExperience ? experiencePricing.total : subtotal;
+    const depositAmount =
+      typeParam === "service"
+        ? total
+        : isExperience
+          ? experiencePricing.depositAmount
+          : total * 0.1;
 
     return (
       <div className="w-full flex flex-col sm:rounded-2xl lg:border border-neutral-200 dark:border-neutral-700 space-y-6 sm:space-y-8 px-0 sm:p-6 xl:p-8">
         <div className="flex flex-col sm:flex-row sm:items-center">
           <div className="flex-shrink-0 w-full sm:w-40">
             <div className=" aspect-w-4 aspect-h-3 sm:aspect-h-4 rounded-2xl overflow-hidden">
-              <Image alt="" fill sizes="200px" src={imgParam} />
+              <Image alt={titleParam} fill sizes="200px" src={imgParam} className="object-cover" />
             </div>
           </div>
           <div className="py-5 sm:px-5 space-y-3">
             <div>
               <span className="text-sm text-neutral-500 dark:text-neutral-400 line-clamp-1">
-                {categoryParam} in {addressParam}
+                {displayCategory} · {addressParam}
               </span>
               <span className="text-base font-medium mt-1 block">
                 {titleParam}
               </span>
             </div>
-            <span className="block  text-sm text-neutral-500 dark:text-neutral-400">
-              {bedsParam} beds · 2 baths
-            </span>
+            {isExperience ? (
+              <div className="text-sm text-neutral-500 dark:text-neutral-400 space-y-1">
+                <span className="block">
+                  {t("checkoutExperienceDateLabel")}:{" "}
+                  <strong className="text-neutral-800 dark:text-neutral-200">
+                    {formatExperienceDate(startDate)}
+                  </strong>
+                </span>
+                <span className="block">{getExperienceGuestsSummary()}</span>
+              </div>
+            ) : (
+              <span className="block  text-sm text-neutral-500 dark:text-neutral-400">
+                {t("checkoutBedsBaths", { beds: bedsParam, baths: 2 })}
+              </span>
+            )}
             <div className="w-10 border-b border-neutral-200  dark:border-neutral-700"></div>
             <StartRating />
           </div>
@@ -579,27 +676,70 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
           <h3 className="text-2xl font-semibold">
             {t("checkoutPaymentDetails")}
           </h3>
-          <div className="flex justify-between text-neutral-6000 dark:text-neutral-300">
-            <span>
-              {typeParam === "service"
-                ? formatPrice(priceVal, "VND")
-                : formatPrice(priceVal, "USD")}{" "}
-              x {nights} {nights > 1 ? t("checkoutDaysPlural") : t("checkoutDays")}
-            </span>
-            <span>
-              {typeParam === "service"
-                ? formatPrice(subtotal, "VND")
-                : formatPrice(subtotal, "USD")}
-            </span>
-          </div>
-          <div className="flex justify-between text-neutral-6000 dark:text-neutral-300">
-            <span>{t("checkoutServiceCharge")}</span>
-            <span>
-              {typeParam === "service"
-                ? formatPrice(0, "VND")
-                : formatPrice(0, "USD")}
-            </span>
-          </div>
+          {isExperience ? (
+            <>
+              <div className="flex justify-between text-neutral-6000 dark:text-neutral-300">
+                <span>
+                  {formatPrice(experiencePricing.adultPrice, "USD")} x{" "}
+                  {t("listingDetailAdultsCount", {
+                    count: experiencePricing.adults,
+                  })}
+                </span>
+                <span>{formatPrice(experiencePricing.adultSubtotal, "USD")}</span>
+              </div>
+              {experiencePricing.children > 0 && (
+                <div className="flex justify-between text-neutral-6000 dark:text-neutral-300">
+                  <span>
+                    {formatPrice(experiencePricing.childPrice, "USD")} x{" "}
+                    {t("listingDetailChildrenCount", {
+                      count: experiencePricing.children,
+                    })}
+                  </span>
+                  <span>
+                    {formatPrice(experiencePricing.childSubtotal, "USD")}
+                  </span>
+                </div>
+              )}
+              {experiencePricing.infants > 0 && (
+                <div className="flex justify-between text-neutral-6000 dark:text-neutral-300">
+                  <span>
+                    {t("listingDetailInfantsCount", {
+                      count: experiencePricing.infants,
+                    })}
+                  </span>
+                  <span>{t("listingDetailInfantsFree")}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-neutral-6000 dark:text-neutral-300">
+                <span>{t("checkoutServiceCharge")}</span>
+                <span>{formatPrice(experiencePricing.serviceFee, "USD")}</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex justify-between text-neutral-6000 dark:text-neutral-300">
+                <span>
+                  {typeParam === "service"
+                    ? formatPrice(priceVal, "VND")
+                    : formatPrice(priceVal, "USD")}{" "}
+                  x {nights} {nights > 1 ? t("checkoutDaysPlural") : t("checkoutDays")}
+                </span>
+                <span>
+                  {typeParam === "service"
+                    ? formatPrice(subtotal, "VND")
+                    : formatPrice(subtotal, "USD")}
+                </span>
+              </div>
+              <div className="flex justify-between text-neutral-6000 dark:text-neutral-300">
+                <span>{t("checkoutServiceCharge")}</span>
+                <span>
+                  {typeParam === "service"
+                    ? formatPrice(0, "VND")
+                    : formatPrice(0, "USD")}
+                </span>
+              </div>
+            </>
+          )}
 
           <div className="border-b border-neutral-200 dark:border-neutral-700"></div>
           <div className="flex justify-between font-semibold">
@@ -665,6 +805,28 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
           </div>
           <div className="mt-6 border border-neutral-200 dark:border-neutral-700 rounded-3xl flex flex-col sm:flex-row divide-y sm:divide-x sm:divide-y-0 divide-neutral-200 dark:divide-neutral-700 overflow-hidden z-10">
             <ModalSelectDate
+              mode={isExperience ? "single" : "range"}
+              selectedDate={startDate}
+              selectedEndDate={isExperience ? startDate : endDate}
+              onChangeDate={
+                isExperience
+                  ? (date) => {
+                      setStartDate(date);
+                      setEndDate(date);
+                    }
+                  : undefined
+              }
+              onChangeDateRange={
+                !isExperience
+                  ? ([start, end]) => {
+                      setStartDate(start);
+                      setEndDate(end);
+                    }
+                  : undefined
+              }
+              title={
+                isExperience ? t("listingDetailExpAvailabilitySub") : undefined
+              }
               renderChildren={({ openModal }) => (
                 <button
                   onClick={openModal}
@@ -673,10 +835,14 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
                 >
                   <div className="flex flex-col">
                     <span className="text-sm text-neutral-400">
-                      {t("checkoutDateLabel")}
+                      {isExperience
+                        ? t("checkoutExperienceDateLabel")
+                        : t("checkoutDateLabel")}
                     </span>
                     <span className="mt-1.5 text-lg font-semibold">
-                      {converSelectedDateToString([startDate, endDate])}
+                      {isExperience
+                        ? formatExperienceDate(startDate)
+                        : converSelectedDateToString([startDate, endDate], dateLocale)}
                     </span>
                   </div>
                   <PencilSquareIcon className="w-6 h-6 text-neutral-6000 dark:text-neutral-400" />
@@ -685,6 +851,12 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
             />
 
             <ModalSelectGuests
+              defaultValue={guests}
+              onChange={(next) => setGuests(next)}
+              minAdults={isExperience ? 1 : 0}
+              infantsDesc={
+                isExperience ? t("listingDetailInfantsFreeDesc") : undefined
+              }
               renderChildren={({ openModal }) => (
                 <button
                   type="button"
@@ -697,10 +869,14 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
                     </span>
                     <span className="mt-1.5 text-lg font-semibold">
                       <span className="line-clamp-1">
-                        {`${
-                          (guests.guestAdults || 0) +
-                          (guests.guestChildren || 0)
-                        } Guests, ${guests.guestInfants || 0} Infants`}
+                        {isExperience
+                          ? getExperienceGuestsSummary()
+                          : t("checkoutGuestsAndInfants", {
+                              guests:
+                                (guests.guestAdults || 0) +
+                                (guests.guestChildren || 0),
+                              infants: guests.guestInfants || 0,
+                            })}
                       </span>
                     </span>
                   </div>
@@ -825,7 +1001,7 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
                            setUseQrFallback(true);
                          }
                        }}
-                       alt="VietQR Code"
+                       alt={t("checkoutQrAlt")}
                        className="w-full h-full object-contain"
                      />
                      {/* Scanning Animation line */}
@@ -839,7 +1015,7 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
                         {t("checkoutAmount")}
                       </span>
                       <span className="font-bold text-secondary-6000 text-base">
-                        {paymentInfo.amount.toLocaleString("vi-VN")} VND
+                        {paymentInfo.amount.toLocaleString(dateLocale)} VND
                       </span>
                     </div>
                     <div className="flex justify-between text-sm items-start">
@@ -886,12 +1062,12 @@ const CheckOutPagePageMain: FC<CheckOutPagePageMainProps> = ({
                             const checkRes = await fetch(`/api/payment/check/${paymentInfo.orderCode}`);
                             const checkData = await checkRes.json();
                             if (!checkRes.ok || checkData.status !== "PAID") {
-                              alert("Guest has not successfully paid via QR. Please check again!");
+                              alert(t("checkoutNotPaidYet"));
                               return;
                             }
                           } catch (e) {
                             console.error("Payment check failed:", e);
-                            alert("Error checking payment status.");
+                            alert(t("checkoutPaymentCheckError"));
                             return;
                           }
 

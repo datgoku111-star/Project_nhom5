@@ -45,7 +45,7 @@ const BtnLikeIcon: FC<BtnLikeIconProps> = ({
     const search = typeof window !== "undefined" ? window.location.search : "";
     const callbackUrl = `${pathname || "/"}${search}`;
     router.push(
-      `/hsrm-login?callbackUrl=${encodeURIComponent(callbackUrl)}` as Route,
+      `/login?callbackUrl=${encodeURIComponent(callbackUrl)}` as Route,
     );
   };
 

@@ -187,7 +187,7 @@ const PageContact: FC<PageContactProps> = ({}) => {
                 {/* Honeypot field for basic anti-spam */}
                 <div className="hidden" aria-hidden="true">
                   <label>
-                    Website
+                    {t("contactWebsiteLabel")}
                     <input
                       type="text"
                       name="website"

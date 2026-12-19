@@ -1,37 +1,53 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase";
 import { signToken } from "@/lib/auth";
-import { createAuthCookie, clearAuthCookie } from "@/lib/auth-server";
+import {
+  attachAuthCookie,
+  clearAuthCookieOnResponse,
+} from "@/lib/auth-server";
 
 export async function POST(request: Request) {
   try {
     const { session } = await request.json();
 
     if (!session || !session.user) {
-      // Clear cookie if no session exists
-      await clearAuthCookie();
-      return NextResponse.json({ message: "Session cleared" });
+      const response = NextResponse.json({ message: "Session cleared" });
+      return clearAuthCookieOnResponse(response);
     }
 
     const sbUser = session.user;
+    const normalizedEmail = String(sbUser.email || "").trim().toLowerCase();
 
-    // 1. Check if user exists in public.users table
-    const { data: existingUser, error: findError } = await supabaseServer
+    // 1. Check by Supabase UUID first.
+    const { data: userById } = await supabaseServer
       .from("users")
       .select("*")
       .eq("id", sbUser.id)
       .maybeSingle();
 
-    let dbUser = existingUser;
+    let dbUser = userById;
 
+    // 2. Fallback lookup by email in case a seeded account has a different UUID.
+    if (!dbUser && normalizedEmail) {
+      const { data: userByEmail } = await supabaseServer
+        .from("users")
+        .select("*")
+        .eq("email", normalizedEmail)
+        .maybeSingle();
+      dbUser = userByEmail;
+    }
+
+    // 3. Create record if still missing.
     if (!dbUser) {
-      // Create user in public.users using the same UUID
       const { data: newUser, error: insertError } = await supabaseServer
         .from("users")
         .insert({
           id: sbUser.id,
-          email: sbUser.email.toLowerCase(),
-          full_name: sbUser.user_metadata?.full_name || sbUser.email.split("@")[0],
+          email: normalizedEmail,
+          full_name:
+            sbUser.user_metadata?.full_name ||
+            normalizedEmail.split("@")[0] ||
+            "User",
           phone: sbUser.user_metadata?.phone || "",
           role: sbUser.user_metadata?.role || "CUSTOMER",
           is_active: true,
@@ -41,16 +57,29 @@ export async function POST(request: Request) {
         .single();
 
       if (insertError) {
-        console.error("Error syncing user to public.users:", insertError);
-        return NextResponse.json(
-          { error: "Failed to sync user database record" },
-          { status: 500 }
-        );
+        // Recover from concurrent inserts triggered by auth state listeners.
+        if (insertError.code === "23505" && normalizedEmail) {
+          const { data: retryUser } = await supabaseServer
+            .from("users")
+            .select("*")
+            .eq("email", normalizedEmail)
+            .maybeSingle();
+          dbUser = retryUser;
+        }
+
+        if (!dbUser) {
+          console.error("Error syncing user to public.users:", insertError);
+          return NextResponse.json(
+            { error: "Failed to sync user database record" },
+            { status: 500 }
+          );
+        }
+      } else {
+        dbUser = newUser;
       }
-      dbUser = newUser;
     }
 
-    // 2. Generate signed JWT token
+    // 4. Generate signed JWT token and attach cookie directly on the NextResponse.
     const token = await signToken({
       sub: dbUser.id,
       email: dbUser.email,
@@ -58,13 +87,13 @@ export async function POST(request: Request) {
       name: dbUser.full_name,
     });
 
-    // 3. Set the HTTP-only cookie
-    await createAuthCookie(token);
-
-    return NextResponse.json({
+    const { password_hash, ...safeUser } = dbUser;
+    const response = NextResponse.json({
       message: "Session synced successfully",
-      user: dbUser,
+      user: safeUser,
     });
+
+    return attachAuthCookie(response, token, request);
   } catch (error) {
     console.error("Session sync error:", error);
     return NextResponse.json(

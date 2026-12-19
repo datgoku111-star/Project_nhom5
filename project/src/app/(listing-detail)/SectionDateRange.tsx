@@ -3,13 +3,21 @@ import DatePicker from "react-datepicker";
 import { useTranslation } from "react-i18next";
 import DatePickerCustomHeaderTwoMonth from "@/components/DatePickerCustomHeaderTwoMonth";
 import DatePickerCustomDay from "@/components/DatePickerCustomDay";
+import { formatDatePickerWeekDay, resolveAppLanguage } from "@/lib/locale";
 
 interface SectionDateRangeProps {
   excludeDateIntervals?: { start: Date; end: Date }[];
+  title?: string;
+  subtitle?: string;
 }
 
-const SectionDateRange: FC<SectionDateRangeProps> = ({ excludeDateIntervals }) => {
-  const { t } = useTranslation();
+const SectionDateRange: FC<SectionDateRangeProps> = ({
+  excludeDateIntervals,
+  title,
+  subtitle,
+}) => {
+  const { t, i18n } = useTranslation();
+  const activeLanguage = resolveAppLanguage(i18n.resolvedLanguage || i18n.language);
   const [startDate, setStartDate] = useState<Date | null>(
     new Date()
   );
@@ -25,9 +33,11 @@ const SectionDateRange: FC<SectionDateRangeProps> = ({ excludeDateIntervals }) =
       <div className="listingSection__wrap overflow-hidden">
         {/* HEADING */}
         <div>
-          <h2 className="text-2xl font-semibold">{t("listingDetailAvailability")}</h2>
+          <h2 className="text-2xl font-semibold">
+            {title ?? t("listingDetailAvailability")}
+          </h2>
           <span className="block mt-2 text-neutral-500 dark:text-neutral-400">
-            {t("listingDetailPricesMayIncrease")}
+            {subtitle ?? t("listingDetailPricesMayIncrease")}
           </span>
         </div>
         <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
@@ -44,6 +54,7 @@ const SectionDateRange: FC<SectionDateRangeProps> = ({ excludeDateIntervals }) =
             showPopperArrow={false}
             inline
             minDate={new Date()}
+            formatWeekDay={(day) => formatDatePickerWeekDay(day, activeLanguage)}
             excludeDateIntervals={excludeDateIntervals}
             renderCustomHeader={(p) => (
               <DatePickerCustomHeaderTwoMonth {...p} />

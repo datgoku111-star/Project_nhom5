@@ -160,7 +160,7 @@ const SignUpPageContent = () => {
                   alt={t(item.nameKey)}
                 />
                 <h3 className="flex-grow text-center text-sm font-medium text-neutral-700 dark:text-neutral-300 sm:text-sm">
-                  {googleLoading ? "Đang chuyển hướng đến Google..." : t(item.nameKey)}
+                  {googleLoading ? t("authGoogleRedirecting") : t(item.nameKey)}
                 </h3>
               </button>
             ))}
@@ -258,11 +258,12 @@ const SignUpPageContent = () => {
 };
 
 export default function PageSignUp() {
+  const { t } = useTranslation();
   return (
     <Suspense
       fallback={
         <div className="container py-20 text-center">
-          Loading signup page...
+          {t("authSignupLoading")}
         </div>
       }
     >

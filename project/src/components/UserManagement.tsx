@@ -118,6 +118,30 @@ export default function UserManagement() {
     setIsModalOpen(true);
   };
 
+  const adminCount = users.filter((u) => u.role === "ADMIN").length;
+  const isLastAdmin = (user: UserAccount) =>
+    user.role === "ADMIN" && adminCount <= 1;
+  const isEditingLastAdmin = editingUser ? isLastAdmin(editingUser) : false;
+  const isEditingLastAdminLockDisabled = Boolean(
+    isEditingLastAdmin && editingUser?.is_active
+  );
+
+  const getAdminGuardErrorMessage = (
+    errorData: { code?: string; error?: string } | null,
+    fallback: string
+  ) => {
+    if (errorData?.code === "LAST_ADMIN_ROLE_LOCKED") {
+      return t("userManagementLastAdminRoleError");
+    }
+    if (errorData?.code === "LAST_ADMIN_LOCK_FORBIDDEN") {
+      return t("userManagementLastAdminLockError");
+    }
+    if (errorData?.code === "LAST_ADMIN_DELETE_FORBIDDEN") {
+      return t("userManagementLastAdminDeleteError");
+    }
+    return errorData?.error || fallback;
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.email || !formData.full_name) {
@@ -125,19 +149,42 @@ export default function UserManagement() {
       return;
     }
 
+    if (isEditingLastAdmin && formData.role !== "ADMIN") {
+      alert(t("userManagementLastAdminRoleError"));
+      return;
+    }
+
+    if (isEditingLastAdminLockDisabled && !formData.is_active) {
+      alert(t("userManagementLastAdminLockError"));
+      return;
+    }
+
+    const payload = isEditingLastAdmin
+      ? {
+          ...formData,
+          role: "ADMIN" as const,
+          is_active: isEditingLastAdminLockDisabled ? true : formData.is_active,
+        }
+      : formData;
+
     try {
       if (editingUser) {
         if (editingUser.id.startsWith("u-")) {
           setUsers((prev) =>
-            prev.map((u) => (u.id === editingUser.id ? { ...u, ...formData } : u))
+            prev.map((u) => (u.id === editingUser.id ? { ...u, ...payload } : u))
           );
         } else {
           const res = await fetch("/api/admin/users", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: editingUser.id, ...formData }),
+            body: JSON.stringify({ id: editingUser.id, ...payload }),
           });
-          if (!res.ok) throw new Error(t("userManagementUpdateError"));
+          if (!res.ok) {
+            const errorData = await res.json().catch(() => null);
+            throw new Error(
+              getAdminGuardErrorMessage(errorData, t("userManagementUpdateError"))
+            );
+          }
           await fetchUsers();
         }
       } else {
@@ -168,31 +215,59 @@ export default function UserManagement() {
   };
 
   const toggleActive = async (user: UserAccount) => {
+    if (isLastAdmin(user) && user.is_active) {
+      alert(t("userManagementLastAdminLockError"));
+      return;
+    }
+
     const newActive = !user.is_active;
     setUsers((prev) =>
       prev.map((u) => (u.id === user.id ? { ...u, is_active: newActive } : u))
     );
     if (!user.id.startsWith("u-")) {
       try {
-        await fetch("/api/admin/users", {
+        const res = await fetch("/api/admin/users", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: user.id, email: user.email, full_name: user.full_name, role: user.role, is_active: newActive }),
+          body: JSON.stringify({ id: user.id, email: user.email, full_name: user.full_name, phone: user.phone || "", role: user.role, is_active: newActive }),
         });
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => null);
+          setUsers((prev) =>
+            prev.map((u) => (u.id === user.id ? { ...u, is_active: user.is_active } : u))
+          );
+          alert(
+            getAdminGuardErrorMessage(errorData, t("userManagementUpdateError"))
+          );
+        }
       } catch (e) {
+        setUsers((prev) =>
+          prev.map((u) => (u.id === user.id ? { ...u, is_active: user.is_active } : u))
+        );
         console.error("Sync active error");
       }
     }
   };
 
   const handleDelete = async (id: string) => {
+    const targetUser = users.find((u) => u.id === id);
+    if (targetUser && isLastAdmin(targetUser)) {
+      alert(t("userManagementLastAdminDeleteError"));
+      return;
+    }
+
     if (!confirm(t("userManagementConfirmDelete"))) return;
     try {
       if (id.startsWith("u-")) {
         setUsers((prev) => prev.filter((u) => u.id !== id));
       } else {
         const res = await fetch(`/api/admin/users?id=${id}`, { method: "DELETE" });
-        if (!res.ok) throw new Error(t("userManagementDeleteError"));
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => null);
+          throw new Error(
+            getAdminGuardErrorMessage(errorData, t("userManagementDeleteError"))
+          );
+        }
         setUsers((prev) => prev.filter((u) => u.id !== id));
       }
     } catch (err: any) {
@@ -272,6 +347,8 @@ export default function UserManagement() {
               <tbody className="divide-y divide-neutral-100 dark:divide-neutral-700/60 text-sm">
                 {filteredUsers.map((user) => {
                   const role = ROLE_COLORS[user.role] ? user.role : "CUSTOMER";
+                  const lockDisabled = isLastAdmin(user) && user.is_active;
+                  const deleteDisabled = isLastAdmin(user);
                   return (
                     <tr key={user.id} className="hover:bg-neutral-50/80 dark:hover:bg-neutral-700/30 transition-colors">
                       <td className="py-4 px-6 font-bold text-neutral-900 dark:text-white text-base">
@@ -289,11 +366,13 @@ export default function UserManagement() {
                       <td className="py-4 px-6">
                         <button
                           onClick={() => toggleActive(user)}
+                          disabled={lockDisabled}
+                          title={lockDisabled ? t("userManagementLastAdminLockError") : undefined}
                           className={`flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold text-xs transition-all ${
                             user.is_active
                               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
                               : "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300"
-                          }`}
+                          } ${lockDisabled ? "opacity-70 cursor-not-allowed" : ""}`}
                         >
                           {user.is_active ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
                           {user.is_active
@@ -312,9 +391,22 @@ export default function UserManagement() {
                         </button>
                         <button
                           onClick={() => handleDelete(user.id)}
-                          className="p-2 rounded-lg bg-red-50 dark:bg-red-900/30 hover:bg-red-100 dark:hover:bg-red-900/50 text-red-600 dark:text-red-400 transition-colors"
-                          title={t("userManagementDelete")}
-                          aria-label={t("userManagementDelete")}
+                          disabled={deleteDisabled}
+                          className={`p-2 rounded-lg bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 transition-colors ${
+                            deleteDisabled
+                              ? "opacity-40 cursor-not-allowed"
+                              : "hover:bg-red-100 dark:hover:bg-red-900/50"
+                          }`}
+                          title={
+                            deleteDisabled
+                              ? t("userManagementLastAdminDeleteError")
+                              : t("userManagementDelete")
+                          }
+                          aria-label={
+                            deleteDisabled
+                              ? t("userManagementLastAdminDeleteError")
+                              : t("userManagementDelete")
+                          }
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -394,8 +486,13 @@ export default function UserManagement() {
                   </label>
                   <select
                     value={formData.role}
+                    disabled={isEditingLastAdmin}
                     onChange={(e) => setFormData({ ...formData, role: e.target.value as UserAccount["role"] })}
-                    className="w-full rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-4 py-3 text-sm font-semibold focus:ring-2 focus:ring-primary-600 outline-none"
+                    className={`w-full rounded-2xl border border-neutral-200 dark:border-neutral-700 px-4 py-3 text-sm font-semibold focus:ring-2 focus:ring-primary-600 outline-none ${
+                      isEditingLastAdmin
+                        ? "bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 cursor-not-allowed opacity-80"
+                        : "bg-white dark:bg-neutral-900"
+                    }`}
                   >
                     <option value="CUSTOMER">{getRoleLabel("CUSTOMER")}</option>
                     <option value="RECEPTIONIST">{getRoleLabel("RECEPTIONIST")}</option>
@@ -403,6 +500,11 @@ export default function UserManagement() {
                     <option value="KITCHEN">{getRoleLabel("KITCHEN")}</option>
                     <option value="ADMIN">{getRoleLabel("ADMIN")}</option>
                   </select>
+                  {isEditingLastAdmin && (
+                    <p className="mt-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                      {t("userManagementLastAdminRoleError")}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -420,17 +522,34 @@ export default function UserManagement() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 pt-2">
-                <input
-                  type="checkbox"
-                  id="user_active"
-                  checked={formData.is_active}
-                  onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-                  className="w-5 h-5 rounded text-primary-600 focus:ring-primary-500"
-                />
-                <label htmlFor="user_active" className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 cursor-pointer">
-                  {t("userManagementActivateNow")}
-                </label>
+              <div className="pt-2 space-y-1.5">
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id="user_active"
+                    checked={formData.is_active}
+                    disabled={isEditingLastAdminLockDisabled}
+                    onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
+                    className={`w-5 h-5 rounded text-primary-600 focus:ring-primary-500 ${
+                      isEditingLastAdminLockDisabled ? "opacity-60 cursor-not-allowed" : ""
+                    }`}
+                  />
+                  <label
+                    htmlFor="user_active"
+                    className={`text-sm font-semibold text-neutral-700 dark:text-neutral-300 ${
+                      isEditingLastAdminLockDisabled
+                        ? "opacity-70 cursor-not-allowed"
+                        : "cursor-pointer"
+                    }`}
+                  >
+                    {t("userManagementActivateNow")}
+                  </label>
+                </div>
+                {isEditingLastAdminLockDisabled && (
+                  <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                    {t("userManagementLastAdminLockError")}
+                  </p>
+                )}
               </div>
 
               <div className="flex justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-700">

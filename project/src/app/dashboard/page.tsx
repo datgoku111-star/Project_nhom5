@@ -5,7 +5,7 @@ export default async function DashboardRedirect() {
   const user = await getCurrentUser();
   
   if (!user) {
-    redirect("/hsrm-login");
+    redirect("/login");
   }
 
   // Redirect to role-specific dashboard
@@ -19,7 +19,7 @@ export default async function DashboardRedirect() {
     case "KITCHEN":
       redirect("/dashboard/kitchen");
     case "CUSTOMER":
-      redirect("/dashboard/customer");
+      redirect("/bookings");
     default:
       redirect("/");
   }

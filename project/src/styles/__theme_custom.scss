@@ -7,12 +7,14 @@
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */
-.hiddenScrollbar::-webkit-scrollbar {
+.hiddenScrollbar::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
 /* Hide scrollbar for IE, Edge and Firefox */
-.hiddenScrollbar {
+.hiddenScrollbar,
+.no-scrollbar {
   -ms-overflow-style: none; /* IE and Edge */
   scrollbar-width: none; /* Firefox */
 }
@@ -181,6 +183,12 @@
 //
 button.gm-control-active.gm-fullscreen-control {
   @apply rounded-xl #{!important};
+}
+
+// Prevent Tailwind Preflight max-width/height resets from clipping Google Maps tiles.
+.nc-google-map-box .gm-style img {
+  max-width: none !important;
+  height: auto;
 }
 
 //

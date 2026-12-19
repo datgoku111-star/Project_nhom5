@@ -7,40 +7,11 @@ import { NAVIGATION_DEMO_2 } from "@/data/navigation";
 import { NavItemType } from "@/shared/Navigation/NavigationItem";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
-
-const NAVIGATION_TRANSLATION_KEYS: Record<string, string> = {
-  Home: "headerMenuHome",
-  "Online booking": "headerMenuOnlineBooking",
-  "Home 3": "headerMenuHome3",
-  "Listing pages": "headerMenuListingPages",
-  "Stay listings": "headerMenuStayListings",
-  "Food Services": "headerMenuFoodServices",
-  "Laundry Services": "headerMenuLaundryServices",
-  "Experiences listings": "headerMenuExperienceListings",
-  "Cars listings": "headerMenuCarListings",
-  Templates: "headerTemplates",
-  Checkout: "headerMenuCheckout",
-  "Pay done": "headerMenuPaymentComplete",
-  "Account page": "headerMenuAccountPage",
-  Subscription: "headerMenuSubscription",
-  Admin: "headerMenuAdmin",
-  "Sự cố phòng": "headerMenuRoomIncidents",
-  "Đồ thất lạc": "headerMenuLostFound",
-  "Other pages": "headerMenuOtherPages",
-  "Blog page": "headerMenuBlog",
-  "Blog single": "headerMenuBlogDetail",
-  About: "headerMenuAbout",
-  "Contact us": "headerMenuContact",
-  Login: "headerMenuLogin",
-  Signup: "headerMenuSignup",
-};
+import { localizeNavigationLabel } from "@/lib/navigation-i18n";
 
 export default function TemplatesDropdown() {
   const { t } = useTranslation();
-  const getNavigationLabel = (name: string) => {
-    const key = NAVIGATION_TRANSLATION_KEYS[name];
-    return key ? t(key) : name;
-  };
+  const getNavigationLabel = (name: string) => localizeNavigationLabel(name, t);
 
   const renderMegaMenuNavlink = (
     item: NavItemType,

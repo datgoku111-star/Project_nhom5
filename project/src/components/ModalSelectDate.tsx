@@ -7,27 +7,71 @@ import React, { FC, Fragment, useEffect, useState } from "react";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import DatePickerCustomHeaderTwoMonth from "./DatePickerCustomHeaderTwoMonth";
 import DatePickerCustomDay from "./DatePickerCustomDay";
+import { getStartOfToday } from "@/lib/listing-utils";
+import { useTranslation } from "react-i18next";
+import { formatDatePickerWeekDay, resolveAppLanguage } from "@/lib/locale";
 
 interface ModalSelectDateProps {
   renderChildren?: (p: { openModal: () => void }) => React.ReactNode;
+  mode?: "range" | "single";
+  selectedDate?: Date | null;
+  selectedEndDate?: Date | null;
+  onChangeDate?: (date: Date | null) => void;
+  onChangeDateRange?: (dates: [Date | null, Date | null]) => void;
+  title?: string;
+  clearLabel?: string;
+  saveLabel?: string;
 }
 
-const ModalSelectDate: FC<ModalSelectDateProps> = ({ renderChildren }) => {
+const ModalSelectDate: FC<ModalSelectDateProps> = ({
+  renderChildren,
+  mode = "range",
+  selectedDate,
+  selectedEndDate,
+  onChangeDate,
+  onChangeDateRange,
+  title,
+  clearLabel,
+  saveLabel,
+}) => {
+  const { t, i18n } = useTranslation();
+  const activeLanguage = resolveAppLanguage(i18n.resolvedLanguage || i18n.language);
   const [showModal, setShowModal] = useState(false);
 
   const [startDate, setStartDate] = useState<Date | null>(
-    new Date()
+    selectedDate !== undefined ? selectedDate : new Date()
   );
-  const [endDate, setEndDate] = useState<Date | null>(new Date(Date.now() + 5 * 24 * 60 * 60 * 1000));
+  const [endDate, setEndDate] = useState<Date | null>(
+    selectedEndDate !== undefined
+      ? selectedEndDate
+      : new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)
+  );
 
-  const onChangeDate = (dates: [Date | null, Date | null]) => {
+  useEffect(() => {
+    if (selectedDate !== undefined) {
+      setStartDate(selectedDate);
+    }
+  }, [selectedDate]);
+
+  useEffect(() => {
+    if (selectedEndDate !== undefined) {
+      setEndDate(selectedEndDate);
+    }
+  }, [selectedEndDate]);
+
+  const handleRangeChange = (dates: [Date | null, Date | null]) => {
     const [start, end] = dates;
     setStartDate(start);
     setEndDate(end);
+    onChangeDateRange && onChangeDateRange(dates);
   };
 
-  // FOR RESET ALL DATA WHEN CLICK CLEAR BUTTON
-  //
+  const handleSingleChange = (date: Date | null) => {
+    setStartDate(date);
+    setEndDate(date);
+    onChangeDate && onChangeDate(date);
+  };
+
   function closeModal() {
     setShowModal(false);
   }
@@ -40,7 +84,7 @@ const ModalSelectDate: FC<ModalSelectDateProps> = ({ renderChildren }) => {
     return renderChildren ? (
       renderChildren({ openModal })
     ) : (
-      <button onClick={openModal}>Select Date</button>
+      <button onClick={openModal}>{t("modalSelectDateTrigger")}</button>
     );
   };
 
@@ -68,6 +112,8 @@ const ModalSelectDate: FC<ModalSelectDateProps> = ({ renderChildren }) => {
                   <>
                     <div className="absolute left-4 top-4">
                       <button
+                        type="button"
+                        aria-label={t("modalCloseAria")}
                         className="focus:outline-none focus:ring-0"
                         onClick={closeModal}
                       >
@@ -80,31 +126,53 @@ const ModalSelectDate: FC<ModalSelectDateProps> = ({ renderChildren }) => {
                         <div className="flex-1 flex flex-col transition-opacity animate-[myblur_0.4s_ease-in-out] overflow-auto">
                           <div className="p-5 ">
                             <span className="block font-semibold text-xl sm:text-2xl">
-                              {` When's your trip?`}
+                              {title || t("modalSelectDateTitle")}
                             </span>
                           </div>
                           <div className="flex-1 relative flex z-10 ">
                             <div className="overflow-hidden rounded-3xl ">
-                              <DatePicker
-                                selected={startDate}
-                                onChange={onChangeDate}
-                                startDate={startDate}
-                                endDate={endDate}
-                                selectsRange
-                                monthsShown={2}
-                                showPopperArrow={false}
-                                inline
-                                minDate={new Date(new Date().setHours(0, 0, 0, 0))}
-                                renderCustomHeader={(p) => (
-                                  <DatePickerCustomHeaderTwoMonth {...p} />
-                                )}
-                                renderDayContents={(day, date) => (
-                                  <DatePickerCustomDay
-                                    dayOfMonth={day}
-                                    date={date}
-                                  />
-                                )}
-                              />
+                              {mode === "single" ? (
+                                <DatePicker
+                                  selected={startDate}
+                                  onChange={handleSingleChange}
+                                  monthsShown={2}
+                                  showPopperArrow={false}
+                                  inline
+                                  minDate={getStartOfToday()}
+                                  formatWeekDay={(day) => formatDatePickerWeekDay(day, activeLanguage)}
+                                  renderCustomHeader={(p) => (
+                                    <DatePickerCustomHeaderTwoMonth {...p} />
+                                  )}
+                                  renderDayContents={(day, date) => (
+                                    <DatePickerCustomDay
+                                      dayOfMonth={day}
+                                      date={date}
+                                    />
+                                  )}
+                                />
+                              ) : (
+                                <DatePicker
+                                  selected={startDate}
+                                  onChange={handleRangeChange}
+                                  startDate={startDate}
+                                  endDate={endDate}
+                                  selectsRange
+                                  monthsShown={2}
+                                  showPopperArrow={false}
+                                  inline
+                                  minDate={getStartOfToday()}
+                                  formatWeekDay={(day) => formatDatePickerWeekDay(day, activeLanguage)}
+                                  renderCustomHeader={(p) => (
+                                    <DatePickerCustomHeaderTwoMonth {...p} />
+                                  )}
+                                  renderDayContents={(day, date) => (
+                                    <DatePickerCustomDay
+                                      dayOfMonth={day}
+                                      date={date}
+                                    />
+                                  )}
+                                />
+                              )}
                             </div>
                           </div>
                         </div>
@@ -115,10 +183,14 @@ const ModalSelectDate: FC<ModalSelectDateProps> = ({ renderChildren }) => {
                         type="button"
                         className="underline font-semibold flex-shrink-0"
                         onClick={() => {
-                          onChangeDate([null, null]);
+                          if (mode === "single") {
+                            handleSingleChange(null);
+                          } else {
+                            handleRangeChange([null, null]);
+                          }
                         }}
                       >
-                        Clear dates
+                        {clearLabel || t("modalClearDates")}
                       </button>
                       <ButtonPrimary
                         sizeClass="px-6 py-3 !rounded-xl"
@@ -126,7 +198,7 @@ const ModalSelectDate: FC<ModalSelectDateProps> = ({ renderChildren }) => {
                           closeModal();
                         }}
                       >
-                        Save
+                        {saveLabel || t("modalSave")}
                       </ButtonPrimary>
                     </div>
                   </>

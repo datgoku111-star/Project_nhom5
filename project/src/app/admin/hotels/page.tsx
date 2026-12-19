@@ -23,6 +23,7 @@ import ButtonThird from "@/shared/ButtonThird";
 import Input from "@/shared/Input";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import { useCurrency } from "@/hooks/useCurrency";
 
 interface Room {
   id: string;
@@ -41,6 +42,7 @@ export default function AdminHotelsRoomsPage() {
   const { t, i18n } = useTranslation();
   const language = isAppLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : DEFAULT_LANGUAGE;
   const formattingLocale = toFormattingLocale(language);
+  const { formatPrice: formatCurrencyPrice } = useCurrency();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -473,7 +475,7 @@ export default function AdminHotelsRoomsPage() {
 
                     {/* Giá tiền */}
                     <td className="px-6 py-4 whitespace-nowrap font-extrabold text-neutral-900 dark:text-white">
-                      {new Intl.NumberFormat(formattingLocale, { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(room.price_per_night)}
+                      {formatCurrencyPrice(Number(room.price_per_night || 0), "USD")}
                       <span className="text-[10px] text-neutral-400 font-normal"> {t("adminHotelsPerNight")}</span>
                     </td>
 

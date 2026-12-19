@@ -1,6 +1,7 @@
 "use client";
 
 import React, { FC } from "react";
+import { useTranslation } from "react-i18next";
 import twFocusClass from "@/utils/twFocusClass";
 
 export interface NextPrevProps {
@@ -22,6 +23,7 @@ const NextPrev: FC<NextPrevProps> = ({
   onlyNext = false,
   onlyPrev = false,
 }) => {
+  const { t } = useTranslation();
   return (
     <div
       className={`nc-NextPrev relative flex items-center text-neutral-900 dark:text-neutral-300 ${className}`}
@@ -34,7 +36,7 @@ const NextPrev: FC<NextPrevProps> = ({
             !onlyPrev ? "mr-[6px]" : ""
           } bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-6000 dark:hover:border-neutral-500 rounded-full flex items-center justify-center hover:border-neutral-300 ${twFocusClass()}`}
           onClick={onClickPrev}
-          title="Prev"
+          title={t("listingPrev")}
           data-glide-dir="<"
         >
           <i className="las la-angle-left"></i>
@@ -44,7 +46,7 @@ const NextPrev: FC<NextPrevProps> = ({
         <button
           className={`${btnClassName} bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-6000 dark:hover:border-neutral-500 rounded-full flex items-center justify-center hover:border-neutral-300 ${twFocusClass()}`}
           onClick={onClickNext}
-          title="Next"
+          title={t("listingNext")}
           data-glide-dir=">"
         >
           <i className="las la-angle-right"></i>

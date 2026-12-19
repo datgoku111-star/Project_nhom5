@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { HeartIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import Label from "@/components/Label";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import Input from "@/shared/Input";
@@ -9,6 +11,7 @@ import Textarea from "@/shared/Textarea";
 import { useAuth } from "@/lib/auth-context";
 import { supabaseBrowser } from "@/lib/supabase";
 import { useTranslation } from "react-i18next";
+import { Route } from "@/routers/types";
 
 export interface AccountPageProps {}
 
@@ -158,8 +161,31 @@ const AccountPage = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* HEADING */}
-      <h2 className="text-3xl font-semibold">{t("accountPageTitle")}</h2>
+      <h2 className="text-2xl sm:text-3xl font-semibold">{t("accountPageTitle")}</h2>
       <div className="w-14 border-b border-neutral-200 dark:border-neutral-700"></div>
+      {user?.role === "CUSTOMER" && (
+        <Link
+          href={"/account-savelists" as Route}
+          className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 hover:border-primary-400 dark:hover:border-primary-500 transition-colors max-w-3xl"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <HeartIcon className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+                {t("accountMenuWishlist")}
+              </p>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
+                {t("accountWishlistLinkDesc", {
+                  defaultValue: "View your saved stays, experiences, and cars",
+                })}
+              </p>
+            </div>
+          </div>
+          <ChevronRightIcon className="w-5 h-5 text-neutral-400 shrink-0" />
+        </Link>
+      )}
       <form onSubmit={handleSubmit} className="flex flex-col md:flex-row">
         <div className="flex-shrink-0 flex items-start">
           <div className="relative rounded-full overflow-hidden flex">

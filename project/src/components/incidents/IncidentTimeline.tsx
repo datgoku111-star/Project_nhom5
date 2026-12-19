@@ -87,24 +87,24 @@ export default function IncidentTimeline({
                         <p className="text-sm text-neutral-600 dark:text-neutral-300">
                           {isCreated ? (
                             <>
-                              Khởi tạo báo cáo với trạng thái{" "}
+                              {t("incTimelineCreated")}{" "}
                               <span className="font-semibold text-neutral-900 dark:text-white">
-                                {getIncidentStatusLabel(event.new_status || "")}
+                                {getIncidentStatusLabel(event.new_status || "", t)}
                               </span>
                             </>
                           ) : isNoteOnly ? (
                             <span className="font-medium text-neutral-900 dark:text-white">
-                              {isPublic ? "Phản hồi tới khách hàng" : "Ghi chú xử lý nội bộ"}
+                              {isPublic ? t("incTimelinePublicReply") : t("incTimelineInternalNote")}
                             </span>
                           ) : (
                             <>
-                              Chuyển trạng thái từ{" "}
+                              {t("incTimelineStatusChange")}{" "}
                               <span className="font-medium text-neutral-700 dark:text-neutral-200">
-                                {getIncidentStatusLabel(event.old_status || "")}
+                                {getIncidentStatusLabel(event.old_status || "", t)}
                               </span>{" "}
-                              sang{" "}
+                              {t("incTimelineTo")}{" "}
                               <span className="font-semibold text-neutral-900 dark:text-white">
-                                {getIncidentStatusLabel(event.new_status || "")}
+                                {getIncidentStatusLabel(event.new_status || "", t)}
                               </span>
                             </>
                           )}
@@ -118,14 +118,14 @@ export default function IncidentTimeline({
                                 : "bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700"
                             }`}
                           >
-                            {isPublic ? "Công khai cho khách" : "Nội bộ"}
+                            {isPublic ? t("incTimelinePublicBadge") : t("incTimelineInternalBadge")}
                           </span>
                         )}
                       </div>
 
                       {event.changed_by?.full_name && (
                         <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                          Người thực hiện:{" "}
+                          {t("incTimelineActor")}{" "}
                           <span className="font-semibold text-neutral-700 dark:text-neutral-200">
                             {event.changed_by.full_name}
                           </span>

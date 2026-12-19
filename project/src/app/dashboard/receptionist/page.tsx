@@ -27,10 +27,13 @@ import Input from "@/shared/Input";
 import type { Room, Booking, RoomType } from "@/types/hotel";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import { useCurrency } from "@/hooks/useCurrency";
+import { normalizeUnitPriceToVnd } from "@/lib/booking-meta";
 
 export default function ReceptionistDashboard() {
   const { user, isLoading } = useAuth();
   const { t, i18n } = useTranslation();
+  const { formatPrice: formatCurrencyPrice } = useCurrency();
   const language = isAppLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : DEFAULT_LANGUAGE;
   const formattingLocale = toFormattingLocale(language);
   const router = useRouter();
@@ -148,7 +151,14 @@ export default function ReceptionistDashboard() {
   const stats = dashboardData?.stats || {};
   const arrivals: Booking[] = dashboardData?.arrivals || [];
   const departures: Booking[] = dashboardData?.departures || [];
-  const roomsSummary = dashboardData?.roomsSummary || { AVAILABLE: 0, IN_USE: 0, DIRTY: 0, MAINTENANCE: 0, total: 0 };
+  const roomsSummary = dashboardData?.roomsSummary || {
+    AVAILABLE: 0,
+    IN_USE: 0,
+    DIRTY: 0,
+    CLEANING: 0,
+    MAINTENANCE: 0,
+    total: 0,
+  };
   const checkoutRequests = dashboardData?.checkoutRequests || [];
 
   const handleSendCleaner = async (bookingId: string) => {
@@ -171,7 +181,7 @@ export default function ReceptionistDashboard() {
   };
 
   const formatCurrency = (val: number) =>
-    new Intl.NumberFormat(formattingLocale, { style: "currency", currency: "VND" }).format(val || 0);
+    formatCurrencyPrice(normalizeUnitPriceToVnd(val), "VND");
 
   const handleOverrideStatus = async (roomId: string, newStatus: string) => {
     try {
@@ -222,7 +232,7 @@ export default function ReceptionistDashboard() {
             className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm flex items-center gap-2 shadow-md shadow-amber-600/20 transition-all"
           >
             <AlertTriangle className="w-4 h-4" />
-            <span>Sự cố phòng</span>
+            <span>{t("recIncTitle")}</span>
             {(dashboardData?.openIncidentsCount ?? 0) > 0 && (
               <span className="px-2 py-0.5 rounded-full bg-white text-amber-700 text-xs font-extrabold">
                 {dashboardData.openIncidentsCount}
@@ -297,6 +307,10 @@ export default function ReceptionistDashboard() {
             <div>
               <span className="text-2xl font-bold text-red-600 dark:text-red-400">{roomsSummary.DIRTY}</span>
               <span className="text-[11px] text-neutral-500 block">{t("adminRoomsStatusDirty")}</span>
+            </div>
+            <div>
+              <span className="text-2xl font-bold text-cyan-600 dark:text-cyan-400">{roomsSummary.CLEANING || 0}</span>
+              <span className="text-[11px] text-neutral-500 block">{t("adminRoomsStatusCleaning")}</span>
             </div>
             <div className="h-8 w-px bg-neutral-200 dark:bg-neutral-700" />
             <div>
@@ -436,9 +450,9 @@ export default function ReceptionistDashboard() {
               className="block w-full text-sm rounded-2xl border-neutral-700 focus:border-primary-500 focus:ring focus:ring-primary-500/30 bg-neutral-900 text-white h-11 px-3 font-medium"
             >
               <option value="">{t("receptionistAllRoomTypes")}</option>
-              {roomTypes.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} ({formatCurrency(t.base_price || (t as any).base_price_per_night || 0)} / {i18n.resolvedLanguage === "en" ? "night" : "đêm"})
+              {roomTypes.map((rt) => (
+                <option key={rt.id} value={rt.id}>
+                  {rt.name} ({formatCurrency(rt.base_price || (rt as any).base_price_per_night || 0)} / {t("incPerNightUnit")})
                 </option>
               ))}
             </select>
@@ -640,14 +654,14 @@ export default function ReceptionistDashboard() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="font-extrabold text-base text-neutral-900 dark:text-white">Sự cố phòng</h4>
+              <h4 className="font-extrabold text-base text-neutral-900 dark:text-white">{t("recIncTitle")}</h4>
               {(dashboardData?.openIncidentsCount ?? 0) > 0 && (
                 <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
-                  {dashboardData.openIncidentsCount} chờ xử lý
+                  {t("incPendingCount", { count: dashboardData.openIncidentsCount })}
                 </span>
               )}
             </div>
-            <p className="text-xs text-neutral-500 mt-0.5">Tiếp nhận, xử lý và cập nhật báo cáo sự cố từ khách</p>
+            <p className="text-xs text-neutral-500 mt-0.5">{t("incConsoleCardDesc")}</p>
           </div>
         </Link>
 

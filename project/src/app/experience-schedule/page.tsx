@@ -7,6 +7,8 @@ import DashboardLayout from "../dashboard/layout";
 import { Route } from "@/routers/types";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import { useCurrency } from "@/hooks/useCurrency";
+import { isExperienceBooking, parseBookingMeta } from "@/lib/booking-meta";
 
 export default function ExperienceSchedulePage() {
   const { user, isLoading } = useAuth();
@@ -16,6 +18,7 @@ export default function ExperienceSchedulePage() {
     ? i18n.resolvedLanguage
     : DEFAULT_LANGUAGE;
   const formattingLocale = toFormattingLocale(activeLanguage);
+  const { formatPrice } = useCurrency();
   const [experiences, setExperiences] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -35,15 +38,10 @@ export default function ExperienceSchedulePage() {
       const res = await fetch("/api/bookings");
       if (res.ok) {
         const data = await res.json();
-        const confirmedExps = data.filter((b: any) => {
-          if (b.status !== "CONFIRMED") return false;
-          try {
-            const parsed = JSON.parse(b.special_requests);
-            return parsed && parsed.isExperience === true;
-          } catch (e) {
-            return false;
-          }
-        });
+        const confirmedExps = data.filter(
+          (b: any) =>
+            b.status === "CONFIRMED" && isExperienceBooking(b.special_requests)
+        );
         setExperiences(confirmedExps);
       }
     } catch (err) {
@@ -55,8 +53,7 @@ export default function ExperienceSchedulePage() {
 
   const formatDate = (value: string) =>
     new Intl.DateTimeFormat(formattingLocale, { dateStyle: "medium" }).format(new Date(value));
-  const formatMoney = (value: number) =>
-    new Intl.NumberFormat(formattingLocale, { style: "currency", currency: "VND" }).format(value || 0);
+  const formatMoney = (value: number) => formatPrice(Number(value || 0), "USD");
 
   if (isLoading || loading) {
     return (
@@ -85,13 +82,10 @@ export default function ExperienceSchedulePage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {experiences.map((exp) => {
-              let title = t("experienceScheduleFallbackTitle");
-              let roomNumber = exp.room?.room_number || exp.room_id;
-              try {
-                const parsed = JSON.parse(exp.special_requests);
-                title = parsed.title || title;
-                roomNumber = parsed.room_id || roomNumber;
-              } catch(e) {}
+              const { meta: parsed } = parseBookingMeta(exp.special_requests);
+              const title = parsed?.title || t("experienceScheduleFallbackTitle");
+              const roomNumber =
+                parsed?.room_number || parsed?.room_id || exp.room?.room_number || exp.room_id;
               
               return (
                 <div key={exp.id} className="p-6 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-2xl shadow-sm">

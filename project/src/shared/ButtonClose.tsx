@@ -1,4 +1,7 @@
+"use client";
+
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { XMarkIcon } from "@heroicons/react/24/solid";
 import twFocusClass from "@/utils/twFocusClass";
 
@@ -11,6 +14,7 @@ const ButtonClose: React.FC<ButtonCloseProps> = ({
   className = "",
   onClick = () => {},
 }) => {
+  const { t } = useTranslation();
   return (
     <button
       className={
@@ -19,7 +23,7 @@ const ButtonClose: React.FC<ButtonCloseProps> = ({
       }
       onClick={onClick}
     >
-      <span className="sr-only">Close</span>
+      <span className="sr-only">{t("listingClose")}</span>
       <XMarkIcon className="w-5 h-5" />
     </button>
   );

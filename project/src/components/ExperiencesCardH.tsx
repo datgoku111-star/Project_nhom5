@@ -1,3 +1,5 @@
+"use client";
+
 import React, { FC } from "react";
 import GallerySlider from "@/components/GallerySlider";
 import { DEMO_EXPERIENCES_LISTINGS } from "@/data/listings";
@@ -9,6 +11,12 @@ import SaleOffBadge from "@/components/SaleOffBadge";
 import Badge from "@/shared/Badge";
 import Avatar from "@/shared/Avatar";
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
+import {
+  buildUniqueImageUrls,
+  inferExperienceCategory,
+  normalizeImageUrl,
+} from "@/lib/listing-utils";
 
 export interface ExperiencesCardHProps {
   className?: string;
@@ -22,6 +30,7 @@ const ExperiencesCardH: FC<ExperiencesCardHProps> = ({
   data = DEMO_DATA,
 }) => {
   const { formatPrice } = useCurrency();
+  const { t } = useTranslation();
   const {
     galleryImgs,
     address,
@@ -38,8 +47,17 @@ const ExperiencesCardH: FC<ExperiencesCardHProps> = ({
     listingCategory,
   } = data;
 
-  const imgUrl = typeof galleryImgs[0] === "string" ? galleryImgs[0] : (galleryImgs[0] as any).src || "";
-  const dynamicHref = `${href}?title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace('$', '').split(' ')[0])}&img=${encodeURIComponent(imgUrl)}&category=${encodeURIComponent(listingCategory?.name || "")}&address=${encodeURIComponent(address)}` as any;
+  const rawGallery = (galleryImgs || [])
+    .map((img) => (typeof img === "string" ? img : (img as any)?.src || ""))
+    .filter(Boolean);
+  const imgUrl = normalizeImageUrl(rawGallery[0]) || "";
+  const uniqueGallery = buildUniqueImageUrls(imgUrl, rawGallery.slice(1));
+  const safeCategory = inferExperienceCategory(title, listingCategory?.name);
+  const galleryQuery =
+    uniqueGallery.length > 1
+      ? `&gallery=${encodeURIComponent(JSON.stringify(uniqueGallery))}`
+      : "";
+  const dynamicHref = `${href}?title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace('$', '').split(' ')[0])}&img=${encodeURIComponent(imgUrl)}&category=${encodeURIComponent(safeCategory)}&address=${encodeURIComponent(address)}${galleryQuery}` as any;
 
   const renderSliderGallery = () => {
     return (
@@ -51,7 +69,9 @@ const ExperiencesCardH: FC<ExperiencesCardHProps> = ({
           href={dynamicHref}
         />
         <BtnLikeIcon isLiked={like} className="absolute right-3 top-3" />
-        {saleOff && <SaleOffBadge className="absolute left-3 top-3" />}
+        {saleOff && (
+          <SaleOffBadge desc={saleOff} className="absolute left-3 top-3" />
+        )}
       </div>
     );
   };
@@ -79,22 +99,20 @@ const ExperiencesCardH: FC<ExperiencesCardHProps> = ({
         </div>
         <div className="hidden sm:block text-sm text-neutral-500 dark:text-neutral-400 mt-4">
           <span className="line-clamp-2">
-            {`Making a cup of coffee in Vietnam is a whole process that you barely
-            have free time in the middle. But it's also not a really complicated
-            task to start the day with`}
+            {t("listingExpCardDefaultDesc")}
           </span>
         </div>
         <div className="flex items-center space-x-8 mt-4  ">
           <div className="flex items-center space-x-2">
             <i className="las la-clock text-lg"></i>
             <span className="text-sm text-neutral-500 dark:text-neutral-400">
-              3 hours
+              {t("listingHours", { count: 3 })}
             </span>
           </div>
           <div className="flex items-center space-x-2">
             <i className="las la-user text-lg"></i>
             <span className="text-sm text-neutral-500 dark:text-neutral-400">
-              Up to 6 people
+              {t("listingUpToPeople", { count: 6 })}
             </span>
           </div>
         </div>
@@ -103,7 +121,7 @@ const ExperiencesCardH: FC<ExperiencesCardHProps> = ({
           <div className="flex items-center space-x-3 text-sm text-neutral-700  dark:text-neutral-300">
             <Avatar imgUrl={author.avatar} userName={author.displayName} />
             <span className="hidden sm:inline-block">
-              <span className="hidden sm:inline">Hosted by</span>{" "}
+              <span className="hidden sm:inline">{t("listingHostedBy")}</span>{" "}
               {author.displayName}
             </span>
           </div>
@@ -111,7 +129,7 @@ const ExperiencesCardH: FC<ExperiencesCardHProps> = ({
             {formatPrice(parseFloat(price.toString().replace('$', '')) || 0, 'USD')}
             {` `}
             <span className="text-sm text-neutral-500 dark:text-neutral-400 font-normal">
-              /person
+              {t("listingPerPerson")}
             </span>
           </span>
         </div>

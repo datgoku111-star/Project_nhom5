@@ -6,8 +6,10 @@ import { useAuth } from "@/lib/auth-context";
 import Input from "@/shared/Input";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import Link from "next/link";
+import { useTranslation } from "react-i18next";
 
 export default function HSRMRegisterPage() {
+  const { t } = useTranslation();
   const [form, setForm] = useState({
     full_name: "",
     email: "",
@@ -34,7 +36,7 @@ export default function HSRMRegisterPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || "Registration failed");
+        throw new Error(data.error || t("signupRegistrationError"));
       }
 
       login(data.user);
@@ -49,7 +51,7 @@ export default function HSRMRegisterPage() {
   return (
     <div className="container mb-24 lg:mb-32">
       <h2 className="my-20 flex items-center text-3xl leading-[115%] md:text-5xl md:leading-[115%] font-semibold text-neutral-900 dark:text-neutral-100 justify-center">
-        Signup
+        {t("signUp")}
       </h2>
       <div className="max-w-md mx-auto space-y-6">
         <form className="grid grid-cols-1 gap-6" onSubmit={handleSubmit}>
@@ -60,7 +62,7 @@ export default function HSRMRegisterPage() {
           )}
           <label className="block">
             <span className="text-neutral-800 dark:text-neutral-200">
-              Full Name
+              {t("signupFullName")}
             </span>
             <Input
               type="text"
@@ -72,7 +74,7 @@ export default function HSRMRegisterPage() {
           </label>
           <label className="block">
             <span className="text-neutral-800 dark:text-neutral-200">
-              Email address
+              {t("signupEmailAddress")}
             </span>
             <Input
               type="email"
@@ -84,7 +86,7 @@ export default function HSRMRegisterPage() {
           </label>
           <label className="block">
             <span className="text-neutral-800 dark:text-neutral-200">
-              Phone Number
+              {t("authPhoneLabel")}
             </span>
             <Input
               type="tel"
@@ -95,7 +97,7 @@ export default function HSRMRegisterPage() {
           </label>
           <label className="block">
             <span className="flex justify-between items-center text-neutral-800 dark:text-neutral-200">
-              Password
+              {t("loginPassword")}
             </span>
             <Input
               type="password"
@@ -106,14 +108,14 @@ export default function HSRMRegisterPage() {
             />
           </label>
           <ButtonPrimary type="submit" loading={loading} disabled={loading}>
-            Continue
+            {t("loginContinue")}
           </ButtonPrimary>
         </form>
 
         <span className="block text-center text-neutral-700 dark:text-neutral-300">
-          Already have an account? {` `}
-          <Link href="/hsrm-login" className="font-semibold underline">
-            Sign in
+          {t("signupAlreadyHaveAccount")} {` `}
+          <Link href="/login" className="font-semibold underline">
+            {t("signupSignIn")}
           </Link>
         </span>
       </div>

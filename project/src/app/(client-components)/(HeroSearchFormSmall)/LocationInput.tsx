@@ -7,6 +7,7 @@ import ClearDataButton from "./ClearDataButton";
 import { useRef } from "react";
 import useOutsideAlerter from "@/hooks/useOutsideAlerter";
 import { MapPinIcon } from "@heroicons/react/24/outline";
+import { useTranslation } from "react-i18next";
 
 export interface LocationInputProps {
   onInputDone?: (value: string) => void;
@@ -20,11 +21,14 @@ export interface LocationInputProps {
 const LocationInput: FC<LocationInputProps> = ({
   autoFocus = false,
   onInputDone,
-  placeHolder = "Location",
-  desc = "Where are you going?",
+  placeHolder,
+  desc,
   className = "nc-flex-1.5",
   divHideVerticalLineClass = "left-10 -right-0.5",
 }) => {
+  const { t } = useTranslation();
+  const resolvedPlaceholder = placeHolder || t("homeSearchLocation");
+  const resolvedDesc = desc || t("homeSearchLocationPrompt");
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -60,7 +64,7 @@ const LocationInput: FC<LocationInputProps> = ({
     return (
       <>
         <h3 className="block mt-2 sm:mt-0 px-4 sm:px-8 font-semibold text-base text-neutral-800 dark:text-neutral-100">
-          Recent searches
+          {t("homeSearchRecentSearches")}
         </h3>
         <div className="mt-2">
           {[
@@ -124,14 +128,14 @@ const LocationInput: FC<LocationInputProps> = ({
         <div className="flex-1">
           <input
             className={`block w-full bg-transparent border-none focus:ring-0 p-0 focus:outline-none focus:placeholder-neutral-400 xl:text-base font-semibold placeholder-neutral-800 dark:placeholder-neutral-200 truncate`}
-            placeholder={placeHolder}
+            placeholder={resolvedPlaceholder}
             value={value}
             autoFocus={showPopover}
             onChange={(e) => setValue(e.currentTarget.value)}
             ref={inputRef}
           />
           <span className="block mt-0.5 text-sm text-neutral-400 font-light ">
-            <span className="line-clamp-1">{!!value ? placeHolder : desc}</span>
+            <span className="line-clamp-1">{!!value ? resolvedPlaceholder : resolvedDesc}</span>
           </span>
           {value && showPopover && (
             <ClearDataButton onClick={() => setValue("")} />

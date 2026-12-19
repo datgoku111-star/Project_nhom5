@@ -1,5 +1,8 @@
 import { CheckIcon } from "@heroicons/react/24/solid";
 import React, { FC } from "react";
+import { cookies } from "next/headers";
+import { getServerTranslator } from "@/lib/i18n-server";
+import { resolveAppLanguage } from "@/lib/locale";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import ButtonSecondary from "@/shared/ButtonSecondary";
 
@@ -52,6 +55,8 @@ const pricings: PricingItem[] = [
 ];
 
 const PageSubcription: FC<PageSubcriptionProps> = () => {
+  const language = resolveAppLanguage(cookies().get("site-language")?.value);
+  const t = getServerTranslator(language);
   const renderPricingItem = (pricing: PricingItem, index: number) => {
     return (
       <div
@@ -64,7 +69,7 @@ const PageSubcription: FC<PageSubcriptionProps> = () => {
       >
         {pricing.isPopular && (
           <span className="bg-primary-500 text-white px-3 py-1 tracking-widest text-xs absolute right-3 top-3 rounded-full z-10">
-            POPULAR
+            {t("subscriptionPopular")}
           </span>
         )}
         <div className="mb-8">
@@ -92,10 +97,10 @@ const PageSubcription: FC<PageSubcriptionProps> = () => {
         </nav>
         <div className="flex flex-col mt-auto">
           {pricing.isPopular ? (
-            <ButtonPrimary>Submit</ButtonPrimary>
+            <ButtonPrimary>{t("subscriptionSubmit")}</ButtonPrimary>
           ) : (
             <ButtonSecondary>
-              <span className="font-medium">Submit</span>
+              <span className="font-medium">{t("subscriptionSubmit")}</span>
             </ButtonSecondary>
           )}
           <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-3">
@@ -111,10 +116,10 @@ const PageSubcription: FC<PageSubcriptionProps> = () => {
       <header className="text-center max-w-2xl mx-auto my-20">
         <h2 className="flex items-center text-3xl leading-[115%] md:text-5xl md:leading-[115%] font-semibold text-neutral-900 dark:text-neutral-100 justify-center">
           <span className="mr-4 text-3xl md:text-4xl leading-none">💎</span>
-          Subscription
+          {t("subscriptionHeading")}
         </h2>
         <span className="block text-sm mt-2 text-neutral-700 sm:text-base dark:text-neutral-200">
-          Pricing to fit the needs of any companie size.
+          {t("subscriptionSubHeading")}
         </span>
       </header>
       <section className="text-neutral-600 text-sm md:text-base overflow-hidden">

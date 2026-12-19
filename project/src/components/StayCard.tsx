@@ -11,6 +11,7 @@ import Badge from "@/shared/Badge";
 import Link from "next/link";
 import GallerySlider from "./GallerySlider";
 import { useTranslation } from "react-i18next";
+import { localizeStayCategory } from "@/lib/listing-utils";
 
 export interface StayCardProps {
   className?: string;
@@ -49,7 +50,7 @@ const StayCard: FC<StayCardProps> = ({
       ? galleryImgs[0]
       : (galleryImgs[0] as any).src || "";
   const dynamicHref =
-    `${href}?title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace("$", "").split(" ")[0])}&img=${encodeURIComponent(imgUrl)}&category=${encodeURIComponent(listingCategory.name)}&address=${encodeURIComponent(address)}&beds=${bedrooms}&gallery=${encodeURIComponent(galleryImgs.join(","))}` as any;
+    `${href}?id=${encodeURIComponent(String(id))}&title=${encodeURIComponent(title)}&price=${encodeURIComponent(price.toString().replace("$", "").split(" ")[0])}&img=${encodeURIComponent(imgUrl)}&category=${encodeURIComponent(listingCategory.name)}&address=${encodeURIComponent(address)}&beds=${bedrooms}&gallery=${encodeURIComponent(galleryImgs.join(","))}` as any;
 
   const renderSliderGallery = () => {
     return (
@@ -77,7 +78,7 @@ const StayCard: FC<StayCardProps> = ({
       <div className={size === "default" ? "p-4 space-y-4" : "p-3 space-y-1"}>
         <div className={size === "default" ? "space-y-2" : "space-y-1"}>
           <div className="flex flex-wrap items-center justify-between gap-1 text-sm text-neutral-500 dark:text-neutral-400">
-            <span>{listingCategory.name}</span>
+            <span>{localizeStayCategory(listingCategory.name, t)}</span>
             {availableRooms !== undefined && (
               <span
                 className={`px-2 py-0.5 text-[11px] font-semibold rounded-md ${

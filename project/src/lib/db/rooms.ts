@@ -5,7 +5,8 @@ export async function getAvailableRooms(
   checkIn?: string,
   checkOut?: string,
   roomTypeId?: string,
-  currentUserId?: string
+  currentUserId?: string,
+  hotelRoomId?: string
 ) {
   // 1. Edge Case: Validate date range if dates are provided
   if (checkIn || checkOut) {
@@ -22,14 +23,18 @@ export async function getAvailableRooms(
     }
   }
 
-  // 2. Base Query: Only rooms not in maintenance, optionally filtered by room class (roomTypeId)
+  // 2. Base Query: Only rooms currently AVAILABLE (exclude DIRTY, CLEANING, IN_USE, MAINTENANCE), optionally filtered by room class (roomTypeId) or listing (hotelRoomId)
   let query = supabaseServer
     .from("rooms")
-    .select("*, room_type:room_types(*)")
-    .neq("status", "MAINTENANCE");
+    .select("*, room_type:room_types(*), hotel_room:hotel_rooms(id, title)")
+    .eq("status", "AVAILABLE");
 
   if (roomTypeId) {
     query = query.eq("room_type_id", roomTypeId);
+  }
+
+  if (hotelRoomId) {
+    query = query.eq("hotel_room_id", hotelRoomId);
   }
 
   // 3. Filter out overlapping bookings (Only active bookings block the room)
@@ -78,7 +83,7 @@ export async function getAvailableRooms(
 export async function getAllRooms() {
   const { data, error } = await supabaseServer
     .from("rooms")
-    .select("*, room_type:room_types(*)")
+    .select("*, room_type:room_types(*), hotel_room:hotel_rooms(id, title)")
     .order("floor")
     .order("room_number");
   if (error) throw error;

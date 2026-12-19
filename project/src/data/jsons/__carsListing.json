@@ -358,5 +358,365 @@
     "description": "Yamaha Exciter 135 is an agile underbone motorbike with responsive manual shifting, ideal for both city roads and coastal trips.",
     "type": "Motorbike",
     "description_vi": "Yamaha Exciter 135 là mẫu xe côn tay linh hoạt, bốc máy và ổn định, phù hợp cả đi phố lẫn các chuyến phượt ngắn."
+  },
+  {
+    "id": "carsListing-13-mazda-cx5",
+    "authorId": 6,
+    "date": "Jun 18, 2024",
+    "href": "/listing-car-detail",
+    "listingCategoryId": 12,
+    "title": "Mazda CX-5",
+    "featuredImage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Mazda_CX-5.jpg/960px-Mazda_CX-5.jpg",
+    "galleryImgs": [
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Mazda_CX-5.jpg/960px-Mazda_CX-5.jpg"
+    ],
+    "commentCount": 14,
+    "viewCount": 305,
+    "like": true,
+    "address": "Quận 1, TP. Hồ Chí Minh",
+    "reviewStart": 4.9,
+    "reviewCount": 57,
+    "price": "$58",
+    "gearshift": "Auto gearbox",
+    "seats": 5,
+    "saleOff": null,
+    "isAds": null,
+    "map": {
+      "lat": 10.7756,
+      "lng": 106.7019
+    },
+    "description": "Mazda CX-5 is a stylish 5-seat crossover offering a quiet cabin, refined handling, and generous cargo space for weekend escapes.",
+    "type": "SUV",
+    "description_vi": "Mazda CX-5 là mẫu crossover 5 chỗ thiết kế sang trọng, khoang lái cách âm tốt và cốp rộng cho các chuyến đi cuối tuần."
+  },
+  {
+    "id": "carsListing-14-toyota-corolla-cross",
+    "authorId": 5,
+    "date": "Jun 20, 2024",
+    "href": "/listing-car-detail",
+    "listingCategoryId": 12,
+    "title": "Toyota Corolla Cross 1.8G",
+    "featuredImage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Toyota_Corolla_Cross_1.8_G_2020.jpg/960px-Toyota_Corolla_Cross_1.8_G_2020.jpg",
+    "galleryImgs": [
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Toyota_Corolla_Cross_1.8_G_2020.jpg/960px-Toyota_Corolla_Cross_1.8_G_2020.jpg"
+    ],
+    "commentCount": 12,
+    "viewCount": 284,
+    "like": true,
+    "address": "Quận 3, TP. Hồ Chí Minh",
+    "reviewStart": 4.8,
+    "reviewCount": 41,
+    "price": "$52",
+    "gearshift": "Auto gearbox",
+    "seats": 5,
+    "saleOff": null,
+    "isAds": null,
+    "map": {
+      "lat": 10.7851,
+      "lng": 106.6862
+    },
+    "description": "Toyota Corolla Cross 1.8G combines compact city agility with SUV visibility and Toyota's dependable everyday comfort.",
+    "type": "SUV",
+    "description_vi": "Toyota Corolla Cross 1.8G kết hợp sự linh hoạt trong phố cùng tầm nhìn gầm cao và độ bền bỉ đặc trưng của Toyota."
+  },
+  {
+    "id": "carsListing-15-kia-seltos",
+    "authorId": 4,
+    "date": "Jun 22, 2024",
+    "href": "/listing-car-detail",
+    "listingCategoryId": 12,
+    "title": "Kia Seltos",
+    "featuredImage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Kia_Seltos_2024.jpg/960px-Kia_Seltos_2024.jpg",
+    "galleryImgs": [
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Kia_Seltos_2024.jpg/960px-Kia_Seltos_2024.jpg"
+    ],
+    "commentCount": 10,
+    "viewCount": 262,
+    "like": false,
+    "address": "Quận 7, TP. Hồ Chí Minh",
+    "reviewStart": 4.7,
+    "reviewCount": 33,
+    "price": "$46",
+    "gearshift": "Auto gearbox",
+    "seats": 5,
+    "saleOff": null,
+    "isAds": null,
+    "map": {
+      "lat": 10.7358,
+      "lng": 106.7195
+    },
+    "description": "Kia Seltos is a youthful 5-seat compact SUV with roomy rear seating, modern infotainment, and easy urban maneuverability.",
+    "type": "SUV",
+    "description_vi": "Kia Seltos là mẫu SUV đô thị 5 chỗ trẻ trung, hàng ghế sau rộng rãi, tiện nghi hiện đại và dễ lái trong thành phố."
+  },
+  {
+    "id": "carsListing-16-hyundai-tucson",
+    "authorId": 9,
+    "date": "Jun 24, 2024",
+    "href": "/listing-car-detail",
+    "listingCategoryId": 12,
+    "title": "Hyundai Tucson",
+    "featuredImage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hyundai_Tucson_facelift_%28front%29.jpg/960px-Hyundai_Tucson_facelift_%28front%29.jpg",
+    "galleryImgs": [
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hyundai_Tucson_facelift_%28front%29.jpg/960px-Hyundai_Tucson_facelift_%28front%29.jpg"
+    ],
+    "commentCount": 13,
+    "viewCount": 298,
+    "like": true,
+    "address": "Quận Bình Thạnh, TP. Hồ Chí Minh",
+    "reviewStart": 4.8,
+    "reviewCount": 46,
+    "price": "$56",
+    "gearshift": "Auto gearbox",
+    "seats": 5,
+    "saleOff": null,
+    "isAds": null,
+    "map": {
+      "lat": 10.8032,
+      "lng": 106.7131
+    },
+    "description": "Hyundai Tucson delivers a bold design, plush ride quality, and advanced driver assistance for relaxed highway trips.",
+    "type": "SUV",
+    "description_vi": "Hyundai Tucson nổi bật với thiết kế hiện đại, vận hành êm ái và nhiều công nghệ hỗ trợ lái an toàn trên đường dài."
+  },
+  {
+    "id": "carsListing-17-vinfast-vf6",
+    "authorId": 1,
+    "date": "Jun 26, 2024",
+    "href": "/listing-car-detail",
+    "listingCategoryId": 12,
+    "title": "VinFast VF 6",
+    "featuredImage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/VinFast_VF_6_DSC_8468.jpg/960px-VinFast_VF_6_DSC_8468.jpg",
+    "galleryImgs": [
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/VinFast_VF_6_DSC_8468.jpg/960px-VinFast_VF_6_DSC_8468.jpg"
+    ],
+    "commentCount": 17,
+    "viewCount": 374,
+    "like": true,
+    "address": "TP. Thủ Đức, TP. Hồ Chí Minh",
+    "reviewStart": 4.8,
+    "reviewCount": 52,
+    "price": "$45",
+    "gearshift": "Auto gearbox",
+    "seats": 5,
+    "saleOff": null,
+    "isAds": null,
+    "map": {
+      "lat": 10.8468,
+      "lng": 106.7495
+    },
+    "description": "VinFast VF 6 is a quiet all-electric 5-seat compact SUV with instant torque, zero tailpipe emissions, and low travel costs.",
+    "type": "SUV",
+    "description_vi": "VinFast VF 6 là mẫu SUV điện 5 chỗ êm ái, tăng tốc mượt mà, không phát thải và tiết kiệm chi phí di chuyển."
+  },
+  {
+    "id": "carsListing-18-ford-everest",
+    "authorId": 3,
+    "date": "Jun 28, 2024",
+    "href": "/listing-car-detail",
+    "listingCategoryId": 12,
+    "title": "Ford Everest Titanium",
+    "featuredImage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/2022_Ford_Everest_Titanium_4WD_06.jpg/960px-2022_Ford_Everest_Titanium_4WD_06.jpg",
+    "galleryImgs": [
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/2022_Ford_Everest_Titanium_4WD_06.jpg/960px-2022_Ford_Everest_Titanium_4WD_06.jpg"
+    ],
+    "commentCount": 15,
+    "viewCount": 330,
+    "like": true,
+    "address": "Quận Tân Bình, TP. Hồ Chí Minh",
+    "reviewStart": 4.9,
+    "reviewCount": 48,
+    "price": "$72",
+    "gearshift": "Auto gearbox",
+    "seats": 7,
+    "saleOff": null,
+    "isAds": null,
+    "map": {
+      "lat": 10.8029,
+      "lng": 106.6548
+    },
+    "description": "Ford Everest Titanium is a commanding 7-seat ladder-frame SUV ready for mountain passes, family road trips, and long highway cruises.",
+    "type": "SUV",
+    "description_vi": "Ford Everest Titanium là dòng SUV 7 chỗ gầm cao mạnh mẽ, lý tưởng cho cung đường đèo núi và các chuyến du lịch gia đình."
+  },
+  {
+    "id": "carsListing-19-kia-carnival",
+    "authorId": 2,
+    "date": "Jul 01, 2024",
+    "href": "/listing-car-detail",
+    "listingCategoryId": 10,
+    "title": "Kia Carnival",
+    "featuredImage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Kia_Carnival_Qualinet_KA4.jpg/960px-Kia_Carnival_Qualinet_KA4.jpg",
+    "galleryImgs": [
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Kia_Carnival_Qualinet_KA4.jpg/960px-Kia_Carnival_Qualinet_KA4.jpg"
+    ],
+    "commentCount": 20,
+    "viewCount": 388,
+    "like": true,
+    "address": "Quận 1, TP. Hồ Chí Minh",
+    "reviewStart": 4.9,
+    "reviewCount": 61,
+    "price": "$85",
+    "gearshift": "Auto gearbox",
+    "seats": 7,
+    "saleOff": null,
+    "isAds": null,
+    "map": {
+      "lat": 10.7745,
+      "lng": 106.7034
+    },
+    "description": "Kia Carnival is a spacious executive 7-seat MPV with power sliding doors, lounge-like comfort, and ample space for suitcases.",
+    "type": "Van",
+    "description_vi": "Kia Carnival là dòng MPV 7 chỗ cỡ lớn cao cấp với cửa lùa điện, khoang ghế thương gia rộng rãi và cốp chứa nhiều hành lý."
+  },
+  {
+    "id": "carsListing-20-suzuki-xl7",
+    "authorId": 8,
+    "date": "Jul 03, 2024",
+    "href": "/listing-car-detail",
+    "listingCategoryId": 10,
+    "title": "Suzuki XL7",
+    "featuredImage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/2020_Suzuki_XL7_GLX.jpg/960px-2020_Suzuki_XL7_GLX.jpg",
+    "galleryImgs": [
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/2020_Suzuki_XL7_GLX.jpg/960px-2020_Suzuki_XL7_GLX.jpg"
+    ],
+    "commentCount": 11,
+    "viewCount": 229,
+    "like": false,
+    "address": "Quận 5, TP. Hồ Chí Minh",
+    "reviewStart": 4.6,
+    "reviewCount": 31,
+    "price": "$44",
+    "gearshift": "Auto gearbox",
+    "seats": 7,
+    "saleOff": null,
+    "isAds": null,
+    "map": {
+      "lat": 10.7556,
+      "lng": 106.6649
+    },
+    "description": "Suzuki XL7 is an affordable 7-seat crossover MPV with low fuel consumption, light steering, and flexible folding rear seats.",
+    "type": "Large",
+    "description_vi": "Suzuki XL7 là mẫu xe gia đình 7 chỗ tiết kiệm xăng, tay lái nhẹ và hàng ghế linh hoạt cho các chuyến đi đông người."
+  },
+  {
+    "id": "carsListing-21-mercedes-c200",
+    "authorId": 7,
+    "date": "Jul 05, 2024",
+    "href": "/listing-car-detail",
+    "listingCategoryId": 8,
+    "title": "Mercedes-Benz C 200",
+    "featuredImage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/MERCEDES-BENZ_C-CLASS_LWB_%28W206%29_China_%2817%29.jpg/960px-MERCEDES-BENZ_C-CLASS_LWB_%28W206%29_China_%2817%29.jpg",
+    "galleryImgs": [
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/MERCEDES-BENZ_C-CLASS_LWB_%28W206%29_China_%2817%29.jpg/960px-MERCEDES-BENZ_C-CLASS_LWB_%28W206%29_China_%2817%29.jpg"
+    ],
+    "commentCount": 18,
+    "viewCount": 425,
+    "like": true,
+    "address": "Quận 1, TP. Hồ Chí Minh",
+    "reviewStart": 4.9,
+    "reviewCount": 54,
+    "price": "$98",
+    "gearshift": "Auto gearbox",
+    "seats": 5,
+    "saleOff": null,
+    "isAds": null,
+    "map": {
+      "lat": 10.7782,
+      "lng": 106.7012
+    },
+    "description": "Mercedes-Benz C 200 is a refined executive sedan featuring mild-hybrid efficiency, ambient cabin lighting, and composed highway poise.",
+    "type": "Luxury",
+    "description_vi": "Mercedes-Benz C 200 là mẫu sedan hạng sang thanh lịch với động cơ mild-hybrid êm ái, nội thất hiện đại phù hợp công tác và sự kiện."
+  },
+  {
+    "id": "carsListing-22-honda-lead-125",
+    "authorId": 1,
+    "date": "Jul 07, 2024",
+    "href": "/listing-car-detail",
+    "listingCategoryId": 3,
+    "title": "Honda Lead 125",
+    "featuredImage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/2021_Honda_Lead_125.jpg/960px-2021_Honda_Lead_125.jpg",
+    "galleryImgs": [
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/2021_Honda_Lead_125.jpg/960px-2021_Honda_Lead_125.jpg"
+    ],
+    "commentCount": 15,
+    "viewCount": 318,
+    "like": true,
+    "address": "Quận Phú Nhuận, TP. Hồ Chí Minh",
+    "reviewStart": 4.8,
+    "reviewCount": 71,
+    "price": "$8",
+    "gearshift": "Auto scooter",
+    "seats": 2,
+    "saleOff": null,
+    "isAds": null,
+    "map": {
+      "lat": 10.7981,
+      "lng": 106.6789
+    },
+    "description": "Honda Lead 125 is a practical automatic scooter famed for its huge 37-liter under-seat storage and smooth daily commuting.",
+    "type": "Motorbike",
+    "description_vi": "Honda Lead 125 nổi tiếng với cốp xe siêu rộng 37L, tiết kiệm nhiên liệu và rất tiện dụng khi dạo phố hay mua sắm."
+  },
+  {
+    "id": "carsListing-23-yamaha-grande",
+    "authorId": 5,
+    "date": "Jul 09, 2024",
+    "href": "/listing-car-detail",
+    "listingCategoryId": 3,
+    "title": "Yamaha Grande 125",
+    "featuredImage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/2022_Yamaha_Grand_Filano_Hybrid_Connected_ABS.jpg/960px-2022_Yamaha_Grand_Filano_Hybrid_Connected_ABS.jpg",
+    "galleryImgs": [
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/2022_Yamaha_Grand_Filano_Hybrid_Connected_ABS.jpg/960px-2022_Yamaha_Grand_Filano_Hybrid_Connected_ABS.jpg"
+    ],
+    "commentCount": 12,
+    "viewCount": 272,
+    "like": false,
+    "address": "Quận 3, TP. Hồ Chí Minh",
+    "reviewStart": 4.8,
+    "reviewCount": 49,
+    "price": "$9",
+    "gearshift": "Auto scooter",
+    "seats": 2,
+    "saleOff": null,
+    "isAds": null,
+    "map": {
+      "lat": 10.7834,
+      "lng": 106.6871
+    },
+    "description": "Yamaha Grande 125 Hybrid is an ultra-economical, elegant city scooter with front fuel cap access and lightweight handling.",
+    "type": "Motorbike",
+    "description_vi": "Yamaha Grande 125 Hybrid là mẫu xe tay ga thanh lịch siêu tiết kiệm xăng, nắp bình xăng phía trước tiện lợi và dễ dắt."
+  },
+  {
+    "id": "carsListing-24-piaggio-liberty",
+    "authorId": 7,
+    "date": "Jul 11, 2024",
+    "href": "/listing-car-detail",
+    "listingCategoryId": 3,
+    "title": "Piaggio Liberty 125",
+    "featuredImage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Piaggio_Liberty_125cc_ABS.jpg/960px-Piaggio_Liberty_125cc_ABS.jpg",
+    "galleryImgs": [
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Piaggio_Liberty_125cc_ABS.jpg/960px-Piaggio_Liberty_125cc_ABS.jpg"
+    ],
+    "commentCount": 11,
+    "viewCount": 244,
+    "like": true,
+    "address": "Quận 10, TP. Hồ Chí Minh",
+    "reviewStart": 4.7,
+    "reviewCount": 39,
+    "price": "$11",
+    "gearshift": "Auto scooter",
+    "seats": 2,
+    "saleOff": null,
+    "isAds": null,
+    "map": {
+      "lat": 10.7738,
+      "lng": 106.6682
+    },
+    "description": "Piaggio Liberty 125 features tall 16-inch front wheels, front ABS braking, and crisp Italian styling for confident city rides.",
+    "type": "Motorbike",
+    "description_vi": "Piaggio Liberty 125 sở hữu bánh trước 16 inch cao ráo, phanh ABS bánh trước và kiểu dáng Ý gọn đẹp cho di chuyển nội thành."
   }
 ]
