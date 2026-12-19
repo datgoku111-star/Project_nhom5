@@ -9,6 +9,8 @@ import { useCurrency } from "@/hooks/useCurrency";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import TechnicalIssueCard from "@/components/shared/TechnicalIssueCard";
+import { stripEmptyParentheses } from "@/lib/technical-issue";
 
 export interface RoomTurnover {
   id: string;
@@ -68,7 +70,14 @@ export default function HousekeepingDashboardHub() {
     
     const totalCharge = allDamages.reduce((sum, item) => sum + item.price, 0);
     const description = allDamages
-      .map((d) => `${d.name} (${d.price.toLocaleString(formattingLocale)} VND)`)
+      .map((d) => {
+        const cleanName = stripEmptyParentheses(d.name);
+        if (d.price > 0) {
+          return `${cleanName} (${d.price.toLocaleString(formattingLocale)} VND)`;
+        }
+        return cleanName;
+      })
+      .filter(Boolean)
       .join(", ");
     
     setIsSubmittingDamage(true);
@@ -263,7 +272,7 @@ export default function HousekeepingDashboardHub() {
             <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-neutral-900 dark:text-white flex flex-wrap items-center gap-2 sm:gap-3">
               <span>{t("housekeepingTitle")}</span>
               <span className="text-[11px] sm:text-xs font-semibold px-2.5 sm:px-3 py-1 rounded-full bg-primary-50 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 border border-primary-100 dark:border-primary-800/60">
-                {t("housekeepingSpecializedFlows")}
+                {t("housekeepingSpecializedFlows", { count: 5 })}
               </span>
             </h1>
             <p className="text-neutral-500 dark:text-neutral-400 text-xs sm:text-sm mt-1">
@@ -558,10 +567,11 @@ export default function HousekeepingDashboardHub() {
 
                   <div className="space-y-2">
                     {room.notes && (
-                      <div className="bg-white dark:bg-neutral-800 p-3 rounded-2xl text-xs text-neutral-700 dark:text-neutral-200 border border-neutral-200/80 dark:border-neutral-700 flex items-start gap-2">
-                        <ShieldAlert className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                        <div><strong>{t("housekeepingRequestsNotes")}:</strong> {room.notes}</div>
-                      </div>
+                      <TechnicalIssueCard
+                        raw={room.notes}
+                        variant="compact"
+                        plainLabel={t("housekeepingRequestsNotes")}
+                      />
                     )}
                     <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 shrink-0" /> {t("housekeepingLastCleaned")}: {room.last_cleaned || t("housekeepingYesterday")}
@@ -655,12 +665,19 @@ export default function HousekeepingDashboardHub() {
                     </span>
                   </div>
 
-                  <div className="bg-white dark:bg-neutral-800 p-3.5 rounded-2xl text-xs sm:text-sm text-neutral-800 dark:text-neutral-200 border border-rose-200/70 dark:border-rose-700/50 flex items-start gap-2.5">
-                    <Wrench className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-                    <div>
-                      <strong className="font-bold text-rose-700 dark:text-rose-300">{t("housekeepingTechnicalIncident")}:</strong> {room.notes || t("housekeepingCheckingUtilities")}
+                  {room.notes?.trim() ? (
+                    <TechnicalIssueCard raw={room.notes} variant="full" />
+                  ) : (
+                    <div className="bg-white dark:bg-neutral-800 p-3.5 rounded-2xl text-xs sm:text-sm text-neutral-800 dark:text-neutral-200 border border-rose-200/70 dark:border-rose-700/50 flex items-start gap-2.5">
+                      <Wrench className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                      <div>
+                        <strong className="font-bold text-rose-700 dark:text-rose-300 mr-1">
+                          {t("housekeepingTechnicalIncident")}:
+                        </strong>
+                        {t("housekeepingCheckingUtilities")}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   <div className="flex items-center gap-3 pt-2">
                     {user?.role === "HOUSEKEEPING" ? (
@@ -721,10 +738,11 @@ export default function HousekeepingDashboardHub() {
                   </div>
 
                   {room.notes && (
-                    <div className="bg-white dark:bg-neutral-800 p-3 rounded-2xl text-xs text-neutral-700 dark:text-neutral-200 border border-neutral-200/80 dark:border-neutral-700 flex items-start gap-2">
-                      <ClipboardList className="w-4 h-4 text-primary-6000 dark:text-primary-400 shrink-0 mt-0.5" />
-                      <div><strong>{t("housekeepingGuestRequest")}:</strong> {room.notes}</div>
-                    </div>
+                    <TechnicalIssueCard
+                      raw={room.notes}
+                      variant="compact"
+                      plainLabel={t("housekeepingGuestRequest")}
+                    />
                   )}
 
                   <div className="flex flex-wrap items-center gap-2.5 pt-2">
@@ -798,7 +816,13 @@ export default function HousekeepingDashboardHub() {
                       <Clock className="w-3.5 h-3.5 shrink-0" />
                       <span>{t("housekeepingLastInspection")}: {room.last_cleaned || t("housekeepingThisMorning")}</span>
                     </div>
-                    {room.notes && <div className="text-secondary-700 dark:text-secondary-300 font-medium">✓ {room.notes}</div>}
+                    {room.notes && (
+                      <TechnicalIssueCard
+                        raw={room.notes}
+                        variant="compact"
+                        plainLabel={t("housekeepingRequestsNotes")}
+                      />
+                    )}
                   </div>
 
                   {user?.role === "HOUSEKEEPING" ? (

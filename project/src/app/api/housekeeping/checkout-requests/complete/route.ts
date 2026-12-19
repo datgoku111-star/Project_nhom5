@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/auth-server";
+import { stripEmptyParentheses } from "@/lib/technical-issue";
 
 export async function POST(req: Request) {
   try {
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
         reported_by_user_id: user.sub,
         incident_type: "DAMAGE",
         severity: "HIGH",
-        description: damageDescription,
+        description: stripEmptyParentheses(String(damageDescription || "")),
         status: "REPORTED",
         is_chargeable: true,
         estimated_charge: estimatedCharge || 0,

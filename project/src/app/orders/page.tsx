@@ -9,6 +9,7 @@ import useRealtimeOrders from "@/hooks/useRealtimeOrders";
 import { Clock, CheckCircle2, ChefHat, Bell, BellOff, Utensils, Filter } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import CompletedOrdersSection from "@/components/orders/CompletedOrdersSection";
 
 export default function OrdersQueuePage() {
   const { t, i18n } = useTranslation();
@@ -19,6 +20,7 @@ export default function OrdersQueuePage() {
   const [loading, setLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<"ALL" | "FOOD_BEVERAGE">("ALL");
   const [soundAlert, setSoundAlert] = useState(true);
+  const [completedRefreshKey, setCompletedRefreshKey] = useState(0);
   const prevPendingCount = useRef<number>(-1);
 
   // Auto switch to FOOD_BEVERAGE segmentation if logged-in user role is KITCHEN (Chef)
@@ -57,7 +59,7 @@ export default function OrdersQueuePage() {
 
   const fetchOrders = useCallback(async () => {
     try {
-      const url = `/api/orders?status=PENDING,IN_PROGRESS,COMPLETED${
+      const url = `/api/orders?status=PENDING,IN_PROGRESS${
         categoryFilter === "FOOD_BEVERAGE" ? "&category=FOOD,BEVERAGE" : ""
       }`;
       const res = await fetch(url);
@@ -132,19 +134,19 @@ export default function OrdersQueuePage() {
         newNotes = newNotes ? `${newNotes}\n${extraNote}` : extraNote;
       }
 
-      await fetch(`/api/orders/${id}`, {
+      const res = await fetch(`/api/orders/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status, notes: newNotes }),
       });
+      if (res.ok && status === "COMPLETED") {
+        setCompletedRefreshKey((k) => k + 1);
+      }
       // Realtime subscription will handle the UI refresh, but optimistic update is nice too
-      setOrders(
-        orders.map((o) => {
-          if (o.id === id) {
-             return { ...o, status, notes: newNotes };
-          }
-          return o;
-        })
+      setOrders((prev) =>
+        status === "COMPLETED" || status === "CANCELLED"
+          ? prev.filter((o) => o.id !== id)
+          : prev.map((o) => (o.id === id ? { ...o, status, notes: newNotes } : o))
       );
       fetchOrders();
     } catch (err) {
@@ -157,7 +159,6 @@ export default function OrdersQueuePage() {
 
   const pendingOrders = orders.filter((o) => o.status === "PENDING");
   const inProgressOrders = orders.filter((o) => o.status === "IN_PROGRESS");
-  const completedOrders = orders.filter((o) => o.status === "COMPLETED");
   const activeLanguage = isAppLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : DEFAULT_LANGUAGE;
   const formattingLocale = toFormattingLocale(activeLanguage);
   const statusLabels: Record<string, string> = {
@@ -388,24 +389,12 @@ export default function OrdersQueuePage() {
 
         {/* Completed Column */}
         {(user?.role === "RECEPTIONIST" || user?.role === "ADMIN") && (
-          <div className="bg-neutral-50 dark:bg-neutral-800/50 p-6 rounded-3xl min-h-[500px]">
-            <h3 className="text-xl font-semibold mb-6 flex items-center justify-between">
-              <span>{t("ordersCompleted")}</span>
-              <span className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm">
-                {completedOrders.length}
-              </span>
-            </h3>
-            <div className="space-y-4">
-              {completedOrders.map((order) => (
-                <OrderCard key={order.id} order={order} />
-              ))}
-              {completedOrders.length === 0 && (
-                <div className="text-center text-neutral-500 py-10">
-                  {t("ordersNoCompleted")}
-                </div>
-              )}
-            </div>
-          </div>
+          <CompletedOrdersSection
+            category={categoryFilter === "FOOD_BEVERAGE" ? "FOOD,BEVERAGE" : undefined}
+            layout="column"
+            refreshKey={completedRefreshKey}
+            className="min-h-[500px]"
+          />
         )}
       </div>
     </div>

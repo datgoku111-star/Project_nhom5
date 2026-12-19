@@ -27,17 +27,179 @@ interface NotificationsResponse {
   unreadCount: number;
 }
 
+interface NotificationStoreState {
+  userId: string | null;
+  notifications: NotificationRecord[];
+  unreadCount: number;
+  isLoading: boolean;
+  error: string;
+  lastFetchedAt: number;
+}
+
 const REFRESH_INTERVAL_MS = 30_000;
+const DEDUPE_WINDOW_MS = 2_000;
+
+// Shared store so multiple responsive header mounts (MainNav1/MainNav2 render
+// separate desktop/tablet/mobile NotifyDropdown nodes) only trigger one fetch,
+// one polling timer, and one focus listener, while staying in sync.
+let sharedState: NotificationStoreState = {
+  userId: null,
+  notifications: [],
+  unreadCount: 0,
+  isLoading: false,
+  error: "",
+  lastFetchedAt: 0,
+};
+let inFlightFetch: Promise<void> | null = null;
+let inFlightUserId: string | null = null;
+let sharedIntervalId: number | null = null;
+let sharedFocusHandler: (() => void) | null = null;
+let activeSubscribers = 0;
+const subscribers = new Set<(state: NotificationStoreState) => void>();
+
+function notifySubscribers() {
+  subscribers.forEach((listener) => listener(sharedState));
+}
+
+function setSharedState(partial: Partial<NotificationStoreState>) {
+  sharedState = { ...sharedState, ...partial };
+  notifySubscribers();
+}
+
+function resetSharedState(userId: string | null = null) {
+  inFlightFetch = null;
+  inFlightUserId = null;
+  sharedState = {
+    userId,
+    notifications: [],
+    unreadCount: 0,
+    isLoading: false,
+    error: "",
+    lastFetchedAt: 0,
+  };
+  notifySubscribers();
+}
+
+function fetchSharedNotifications(
+  userId: string,
+  options: { showLoading?: boolean; force?: boolean } = {}
+): Promise<void> {
+  const { showLoading = false, force = false } = options;
+  if (!userId) {
+    resetSharedState(null);
+    return Promise.resolve();
+  }
+
+  if (sharedState.userId !== userId) {
+    sharedState = {
+      userId,
+      notifications: [],
+      unreadCount: 0,
+      isLoading: false,
+      error: "",
+      lastFetchedAt: 0,
+    };
+  }
+
+  if (inFlightFetch && inFlightUserId === userId) {
+    return inFlightFetch;
+  }
+
+  if (
+    !force &&
+    sharedState.lastFetchedAt > 0 &&
+    Date.now() - sharedState.lastFetchedAt < DEDUPE_WINDOW_MS
+  ) {
+    return Promise.resolve();
+  }
+
+  if (showLoading && sharedState.notifications.length === 0) {
+    setSharedState({ isLoading: true });
+  }
+
+  inFlightUserId = userId;
+  const requestPromise = (async () => {
+    try {
+      const response = await fetch("/api/notifications", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      if (sharedState.userId !== userId) return;
+      if (!response.ok) throw new Error("notification-load-failed");
+
+      const data = (await response.json()) as NotificationsResponse;
+      setSharedState({
+        notifications: data.notifications || [],
+        unreadCount: data.unreadCount || 0,
+        error: "",
+        lastFetchedAt: Date.now(),
+        isLoading: false,
+      });
+    } catch {
+      if (sharedState.userId !== userId) return;
+      setSharedState({
+        error: "notificationLoadError",
+        isLoading: false,
+        lastFetchedAt: Date.now(),
+      });
+    } finally {
+      if (inFlightUserId === userId) {
+        inFlightFetch = null;
+        inFlightUserId = null;
+      }
+    }
+  })();
+
+  inFlightFetch = requestPromise;
+  return requestPromise;
+}
+
+function stopSharedPolling() {
+  if (typeof window === "undefined") return;
+  if (sharedIntervalId !== null) {
+    window.clearInterval(sharedIntervalId);
+    sharedIntervalId = null;
+  }
+  if (sharedFocusHandler) {
+    window.removeEventListener("focus", sharedFocusHandler);
+    sharedFocusHandler = null;
+  }
+}
+
+function ensureSharedPolling() {
+  if (typeof window === "undefined") return;
+  if (sharedIntervalId !== null) return;
+
+  const refresh = () => {
+    if (sharedState.userId) {
+      void fetchSharedNotifications(sharedState.userId, { showLoading: false });
+    }
+  };
+  sharedFocusHandler = refresh;
+  sharedIntervalId = window.setInterval(refresh, REFRESH_INTERVAL_MS);
+  window.addEventListener("focus", refresh);
+}
 
 const NotifyDropdown: FC<Props> = ({ className = "" }) => {
   const router = useRouter();
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
-  const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
+  const [storeState, setStoreState] = useState<NotificationStoreState>(
+    () =>
+      user?.id && sharedState.userId === user.id
+        ? sharedState
+        : {
+            userId: user?.id || null,
+            notifications: [],
+            unreadCount: 0,
+            isLoading: false,
+            error: "",
+            lastFetchedAt: 0,
+          }
+  );
   const [isMarkingAll, setIsMarkingAll] = useState(false);
-  const [error, setError] = useState("");
+
+  const { notifications, unreadCount, isLoading, error } = storeState;
 
   const activeLanguage = isAppLanguage(i18n.language)
     ? i18n.language
@@ -51,43 +213,53 @@ const NotifyDropdown: FC<Props> = ({ className = "" }) => {
     [activeLanguage]
   );
 
-  const loadNotifications = useCallback(async (showLoading = false) => {
-    if (showLoading) setIsLoading(true);
-    try {
-      const response = await fetch("/api/notifications", {
-        cache: "no-store",
-        credentials: "same-origin",
-      });
-      if (!response.ok) throw new Error("notification-load-failed");
-
-      const data = (await response.json()) as NotificationsResponse;
-      setNotifications(data.notifications || []);
-      setUnreadCount(data.unreadCount || 0);
-      setError("");
-    } catch {
-      setError("notificationLoadError");
-    } finally {
-      if (showLoading) setIsLoading(false);
-    }
-  }, []);
+  const loadNotifications = useCallback(
+    async (showLoading = false, force = false) => {
+      if (!user?.id) {
+        resetSharedState(null);
+        return;
+      }
+      await fetchSharedNotifications(user.id, { showLoading, force });
+    },
+    [user?.id]
+  );
 
   useEffect(() => {
+    const listener = (next: NotificationStoreState) => setStoreState(next);
+    subscribers.add(listener);
+    activeSubscribers += 1;
+
     if (!user?.id) {
-      setNotifications([]);
-      setUnreadCount(0);
-      return;
+      if (sharedState.userId !== null || sharedState.notifications.length > 0) {
+        resetSharedState(null);
+      } else {
+        setStoreState(sharedState);
+      }
+    } else {
+      setStoreState(
+        sharedState.userId === user.id
+          ? sharedState
+          : {
+              userId: user.id,
+              notifications: [],
+              unreadCount: 0,
+              isLoading: false,
+              error: "",
+              lastFetchedAt: 0,
+            }
+      );
+      ensureSharedPolling();
+      void fetchSharedNotifications(user.id, { showLoading: true });
     }
 
-    void loadNotifications(true);
-    const refresh = () => void loadNotifications(false);
-    const intervalId = window.setInterval(refresh, REFRESH_INTERVAL_MS);
-    window.addEventListener("focus", refresh);
-
     return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener("focus", refresh);
+      subscribers.delete(listener);
+      activeSubscribers = Math.max(0, activeSubscribers - 1);
+      if (activeSubscribers === 0) {
+        stopSharedPolling();
+      }
     };
-  }, [loadNotifications, user?.id]);
+  }, [user?.id]);
 
   const markAllAsRead = async () => {
     if (unreadCount === 0 || isMarkingAll) return;
@@ -99,13 +271,16 @@ const NotifyDropdown: FC<Props> = ({ className = "" }) => {
       });
       if (!response.ok) throw new Error("notification-update-failed");
 
-      setNotifications((current) =>
-        current.map((notification) => ({ ...notification, is_read: true }))
-      );
-      setUnreadCount(0);
-      setError("");
+      setSharedState({
+        notifications: sharedState.notifications.map((notification) => ({
+          ...notification,
+          is_read: true,
+        })),
+        unreadCount: 0,
+        error: "",
+      });
     } catch {
-      setError("notificationUpdateError");
+      setSharedState({ error: "notificationUpdateError" });
     } finally {
       setIsMarkingAll(false);
     }
@@ -123,14 +298,14 @@ const NotifyDropdown: FC<Props> = ({ className = "" }) => {
         );
         if (!response.ok) throw new Error("notification-update-failed");
 
-        setNotifications((current) =>
-          current.map((item) =>
+        setSharedState({
+          notifications: sharedState.notifications.map((item) =>
             item.id === notification.id ? { ...item, is_read: true } : item
-          )
-        );
-        setUnreadCount((current) => Math.max(0, current - 1));
+          ),
+          unreadCount: Math.max(0, sharedState.unreadCount - 1),
+        });
       } catch {
-        setError("notificationUpdateError");
+        setSharedState({ error: "notificationUpdateError" });
         return;
       }
     }

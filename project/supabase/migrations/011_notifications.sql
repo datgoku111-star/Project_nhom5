@@ -50,3 +50,6 @@ CREATE POLICY "Users can update own notifications"
 
 GRANT SELECT ON public.notifications TO authenticated;
 GRANT UPDATE (is_read) ON public.notifications TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.notifications TO service_role;
+
+NOTIFY pgrst, 'reload schema';

@@ -199,4 +199,36 @@ describe("notifications data module", () => {
       )
     ).toBe("booking-2");
   });
+
+  it("returns empty results gracefully on PGRST205 missing table errors", async () => {
+    const missingTableError = {
+      code: "PGRST205",
+      details: null,
+      hint: null,
+      message:
+        "Could not find the table 'public.notifications' in the schema cache",
+    };
+    const listBuilder = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue({ data: null, error: missingTableError }),
+    };
+    const countBuilder = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn(),
+    };
+    countBuilder.eq
+      .mockReturnValueOnce(countBuilder)
+      .mockResolvedValueOnce({ count: null, error: missingTableError });
+    from
+      .mockReturnValueOnce(listBuilder as any)
+      .mockReturnValueOnce(countBuilder as any);
+
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const result = await subject.getNotificationsForUser("customer-1");
+    expect(result).toEqual({ notifications: [], unreadCount: 0 });
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    warnSpy.mockRestore();
+  });
 });

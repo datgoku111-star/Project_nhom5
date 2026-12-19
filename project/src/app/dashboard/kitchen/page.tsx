@@ -7,6 +7,7 @@ import ButtonThird from "@/shared/ButtonThird";
 import useRealtimeOrders from "@/hooks/useRealtimeOrders";
 import { useTranslation } from "react-i18next";
 import { useCurrency } from "@/hooks/useCurrency";
+import CompletedOrdersSection from "@/components/orders/CompletedOrdersSection";
 
 export interface KitchenOrder {
   id: string;
@@ -40,6 +41,7 @@ export default function KitchenDashboardHub() {
   const [soundAlert, setSoundAlert] = useState(true);
   const [selectedOrderForPrep, setSelectedOrderForPrep] = useState<KitchenOrder | null>(null);
   const [estimatedPrepTime, setEstimatedPrepTime] = useState<string>(() => t("kitchenMinutesValue", { count: 15 }));
+  const [completedRefreshKey, setCompletedRefreshKey] = useState(0);
   const prevPendingCount = useRef<number>(-1);
 
   const playBellSound = useCallback(() => {
@@ -72,7 +74,7 @@ export default function KitchenDashboardHub() {
   const fetchOrders = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/orders?status=PENDING,IN_PROGRESS,COMPLETED&category=FOOD,BEVERAGE");
+      const res = await fetch("/api/orders?status=PENDING,IN_PROGRESS&category=FOOD,BEVERAGE");
       if (!res.ok) throw new Error(t("kitchenLoadOrdersError"));
       const data = await res.json();
       if (Array.isArray(data)) {
@@ -118,24 +120,30 @@ export default function KitchenDashboardHub() {
   }, [fetchOrders]);
 
   const updateStatus = async (orderId: string, newStatus: KitchenOrder["status"], notesTag?: string) => {
-    // Optimistic UI update — retain order in list with COMPLETED status
-    setOrders((prev) =>
-      prev.map((o) => {
+    // Optimistic UI update — remove completed/cancelled orders from active queue immediately
+    setOrders((prev) => {
+      if (newStatus === "COMPLETED" || newStatus === "CANCELLED") {
+        return prev.filter((o) => o.id !== orderId);
+      }
+      return prev.map((o) => {
         if (o.id !== orderId) return o;
         const updatedNotes = notesTag ? ((o.notes || "") + " " + notesTag).trim() : o.notes;
         return { ...o, status: newStatus, notes: updatedNotes };
-      })
-    );
+      });
+    });
 
     if (!orderId.startsWith("ORDER-K")) {
       try {
         const currentOrder = orders.find((o) => o.id === orderId);
         const updatedNotes = notesTag ? ((currentOrder?.notes || "") + " " + notesTag).trim() : currentOrder?.notes;
-        await fetch(`/api/orders/${orderId}`, {
+        const res = await fetch(`/api/orders/${orderId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status: newStatus, notes: updatedNotes }),
         });
+        if (res.ok && newStatus === "COMPLETED") {
+          setCompletedRefreshKey((k) => k + 1);
+        }
       } catch (err) {
         console.error("Error updating order status:", err);
       }
@@ -144,10 +152,9 @@ export default function KitchenDashboardHub() {
 
   const pendingOrders = orders.filter((o) => o.status === "PENDING");
   const inProgressOrders = orders.filter((o) => o.status === "IN_PROGRESS");
-  const completedOrders = orders.filter((o) => o.status === "COMPLETED");
 
   return (
-    <div className="p-6 md:p-8 space-y-8 bg-neutral-50/60 dark:bg-neutral-900 min-h-screen text-neutral-900 dark:text-white rounded-2xl">
+    <div className="p-4 sm:p-6 md:p-8 pb-24 space-y-8 bg-neutral-50/60 dark:bg-neutral-900 min-h-screen text-neutral-900 dark:text-white rounded-2xl">
       {/* Top Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-neutral-800 p-6 rounded-3xl border border-neutral-200 dark:border-neutral-700 shadow-sm dark:shadow-xl">
         <div className="flex items-center gap-4">
@@ -337,43 +344,12 @@ export default function KitchenDashboardHub() {
         </div>
       </div>
 
-      {/* COMPLETED ORDERS HISTORY SECTION */}
-      {completedOrders.length > 0 && (
-        <div className="bg-white dark:bg-neutral-800 p-6 rounded-3xl border border-emerald-500/30 shadow-sm space-y-4">
-          <h2 className="text-lg font-bold flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="w-5 h-5" />
-            ✅ {t("kitchenCompletedSection", { count: completedOrders.length })}
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {completedOrders.map((order) => (
-              <div key={order.id} className="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-900/80 border border-emerald-500/30 dark:border-emerald-500/40 flex flex-col justify-between gap-3">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-extrabold text-sm text-neutral-900 dark:text-white">
-                      {t("kitchenRoom")} {order.booking?.room?.room_number || "P101"}
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 dark:border-emerald-500/40">
-                      ✅ {t("kitchenStatusCompleted")}
-                    </span>
-                  </div>
-                  <div className="space-y-1 text-xs">
-                    {order.items?.map((it: any, idx: number) => (
-                      <div key={idx} className="flex justify-between text-neutral-700 dark:text-neutral-300 font-medium">
-                        <span>• {it.service?.name || t("kitchenFallbackServiceItem")}</span>
-                        <span className="font-bold text-emerald-600 dark:text-emerald-400">x{it.quantity}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="text-[11px] text-neutral-500 dark:text-neutral-400 border-t border-neutral-200 dark:border-neutral-800 pt-2 flex justify-between">
-                  <span>{t("kitchenOrderCode")}: #{order.id.slice(-6)}</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatPrice(Number(order.total_amount || 0), "VND")}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* SCALED COMPLETED ORDERS SECTION (Today / paginated +10) */}
+      <CompletedOrdersSection
+        category="FOOD,BEVERAGE"
+        layout="grid"
+        refreshKey={completedRefreshKey}
+      />
 
       {/* ESTIMATED PREP TIME SELECTION MODAL */}
       {selectedOrderForPrep && (

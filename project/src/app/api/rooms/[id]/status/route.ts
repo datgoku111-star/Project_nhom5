@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { updateRoomStatus, getRoomById } from "@/lib/db/rooms";
 import { getCurrentUser } from "@/lib/auth-server";
 import { supabaseServer } from "@/lib/supabase";
+import { stripEmptyParentheses } from "@/lib/technical-issue";
 
 
 export async function PATCH(
@@ -56,7 +57,10 @@ export async function PATCH(
     const nowIso = new Date().toISOString();
     const updatePayload: any = { status, updated_at: nowIso, status_updated_at: nowIso };
     if (notes !== undefined) {
-      updatePayload.notes = notes;
+      updatePayload.notes =
+        typeof notes === "string" && !notes.includes("{")
+          ? stripEmptyParentheses(notes)
+          : notes;
     }
 
     let { data: room, error } = await supabaseServer

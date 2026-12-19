@@ -32,6 +32,9 @@ import { normalizeUnitPriceToVnd } from "@/lib/booking-meta";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LANGUAGE, isAppLanguage, toFormattingLocale } from "@/lib/locale";
+import TechnicalIssueCard from "@/components/shared/TechnicalIssueCard";
+import CompletedOrdersSection from "@/components/orders/CompletedOrdersSection";
+import { getTechnicalIssueSummary, parseTechnicalIssue } from "@/lib/technical-issue";
 
 export default function ReceptionistServiceHub() {
   const { t, i18n } = useTranslation();
@@ -64,7 +67,7 @@ export default function ReceptionistServiceHub() {
       const [roomsRes, servicesRes, ordersRes, carRes, bookingsRes] = await Promise.all([
         fetch("/api/rooms?all=true"),
         fetch("/api/services?all=true"),
-        fetch("/api/orders?status=PENDING,IN_PROGRESS,COMPLETED"),
+        fetch("/api/orders?status=PENDING,IN_PROGRESS"),
         fetch("/api/car-bookings"),
         fetch("/api/bookings"),
       ]);
@@ -485,10 +488,11 @@ export default function ReceptionistServiceHub() {
                   </div>
 
                   {room.notes && (
-                    <div className="bg-white/80 dark:bg-neutral-900/80 p-3 rounded-2xl text-xs font-medium text-neutral-700 dark:text-neutral-300 border border-neutral-200/60 dark:border-neutral-700 flex items-start gap-2">
-                      <User className="w-4 h-4 text-primary-6000 shrink-0 mt-0.5" />
-                      <div>{room.notes}</div>
-                    </div>
+                    <TechnicalIssueCard
+                      raw={room.notes}
+                      variant="compact"
+                      plainLabel={t("housekeepingRequestsNotes")}
+                    />
                   )}
 
                   {/* Actions based on status */}
@@ -583,99 +587,103 @@ export default function ReceptionistServiceHub() {
 
       {/* SUB-TAB 2: ACTIVE ORDERS QUEUE */}
       {activeSubTab === "ORDERS" && (
-        <div className="bg-white dark:bg-neutral-800 rounded-3xl p-6 md:p-8 shadow-sm border border-neutral-100 dark:border-neutral-700 space-y-6">
-          <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-700 pb-4">
-            <h3 className="text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-              <Clock className="w-6 h-6 text-primary-6000" />
-              {t("serviceHubOrdersTitle", { count: activeOrders.length })}
-            </h3>
+        <div className="space-y-6">
+          <div className="bg-white dark:bg-neutral-800 rounded-3xl p-6 md:p-8 shadow-sm border border-neutral-100 dark:border-neutral-700 space-y-6">
+            <div className="flex items-center justify-between border-b border-neutral-100 dark:border-neutral-700 pb-4">
+              <h3 className="text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                <Clock className="w-6 h-6 text-primary-6000" />
+                {t("serviceHubOrdersTitle", { count: activeOrders.length })}
+              </h3>
+            </div>
+
+            {activeOrders.length === 0 ? (
+              <div className="p-12 text-center text-neutral-500">
+                {t("serviceHubOrdersEmpty")}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {activeOrders.map((order) => {
+                  const isForwarded = order.notes && order.notes.includes("[FORWARDED_TO_KITCHEN]");
+                  const estMatch = order.notes ? order.notes.match(/\[EST_TIME:\s*([^\]]+)\]/) : null;
+
+                  let statusColor = "bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-900/40 dark:text-amber-300";
+                  let statusText = `⏳ ${t("serviceHubOrderPendingApproval")}`;
+
+                  if (order.status === "PENDING" && isForwarded) {
+                    statusColor = "bg-orange-100 text-orange-800 border border-orange-300 dark:bg-orange-900/40 dark:text-orange-300";
+                    statusText = `👨‍🍳 ${t("serviceHubOrderForwarded")}`;
+                  } else if (order.status === "IN_PROGRESS") {
+                    statusColor = "bg-blue-100 text-blue-800 border border-blue-300 dark:bg-blue-900/40 dark:text-blue-300";
+                    statusText = estMatch
+                      ? `🔥 ${t("serviceHubOrderCookingEta", { time: estMatch[1] })}`
+                      : `🔥 ${t("serviceHubOrderCooking")}`;
+                  } else if (order.status === "COMPLETED") {
+                    statusColor = "bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300";
+                    statusText = `✅ ${t("serviceHubOrderCompleted")}`;
+                  }
+
+                  return (
+                    <div key={order.id} className="p-6 rounded-3xl bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 flex flex-col gap-4">
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <span className="bg-primary-6000 text-white font-black px-3 py-1 rounded-xl text-sm">
+                              {t("serviceHubRoom", { room: order.booking?.room?.room_number || order.room_number || "—" })}
+                            </span>
+                            <span className="text-xs font-bold text-neutral-500">{t("serviceHubOrderCode")}: #{order.id}</span>
+                            <span className={`px-3 py-1 rounded-full text-xs font-bold ${statusColor}`}>
+                              {statusText}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            {order.items?.map((it: any, i: number) => (
+                              <span key={i} className="bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 px-3 py-1.5 rounded-xl font-bold text-sm text-neutral-800 dark:text-neutral-200">
+                                {it.service?.name || it.service_name} <strong className="text-primary-6000">x{it.quantity}</strong>
+                              </span>
+                            ))}
+                          </div>
+
+                          {order.notes && (
+                            <div className="text-xs text-neutral-500 italic">
+                              📝 {t("serviceHubNote")}: {order.notes.replace(/\[FORWARDED_TO_KITCHEN\]/g, "").replace(/\[EST_TIME:[^\]]+\]/g, "").trim() || t("serviceHubNoNote")}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="text-right">
+                          <div className="text-xs text-neutral-400">{t("serviceHubRoomDebt")}</div>
+                          <div className="text-xl font-black text-primary-6000 dark:text-primary-400">
+                            {formatVnd(order.total_amount)}
+                          </div>
+                          <div className="text-xs text-neutral-400 mt-1">{t("serviceHubOrderedAt")}: {new Date(order.created_at).toLocaleTimeString(formattingLocale, { hour: "2-digit", minute: "2-digit" })}</div>
+                        </div>
+                      </div>
+
+                      {order.status === "PENDING" && !isForwarded && (
+                        <div className="flex flex-wrap gap-2 pt-3 border-t border-neutral-200 dark:border-neutral-700 justify-end items-center">
+                          <button
+                            onClick={() => handleCancelOrder(order.id)}
+                            className="px-4 py-2 bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-xl text-xs font-bold hover:bg-neutral-300 transition-colors"
+                          >
+                            ❌ {t("serviceHubRejectOrder")}
+                          </button>
+                          <button
+                            onClick={() => handleForwardToKitchen(order)}
+                            className="px-5 py-2 bg-primary-6000 text-white rounded-xl text-xs font-bold shadow-md hover:bg-primary-700 transition-all flex items-center gap-1.5"
+                          >
+                            <CheckCircle2 className="w-4 h-4" /> ✅ {t("serviceHubApproveForward")}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          {activeOrders.length === 0 ? (
-            <div className="p-12 text-center text-neutral-500">
-              {t("serviceHubOrdersEmpty")}
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {activeOrders.map((order) => {
-                const isForwarded = order.notes && order.notes.includes("[FORWARDED_TO_KITCHEN]");
-                const estMatch = order.notes ? order.notes.match(/\[EST_TIME:\s*([^\]]+)\]/) : null;
-
-                let statusColor = "bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-900/40 dark:text-amber-300";
-                let statusText = `⏳ ${t("serviceHubOrderPendingApproval")}`;
-
-                if (order.status === "PENDING" && isForwarded) {
-                  statusColor = "bg-orange-100 text-orange-800 border border-orange-300 dark:bg-orange-900/40 dark:text-orange-300";
-                  statusText = `👨‍🍳 ${t("serviceHubOrderForwarded")}`;
-                } else if (order.status === "IN_PROGRESS") {
-                  statusColor = "bg-blue-100 text-blue-800 border border-blue-300 dark:bg-blue-900/40 dark:text-blue-300";
-                  statusText = estMatch
-                    ? `🔥 ${t("serviceHubOrderCookingEta", { time: estMatch[1] })}`
-                    : `🔥 ${t("serviceHubOrderCooking")}`;
-                } else if (order.status === "COMPLETED") {
-                  statusColor = "bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300";
-                  statusText = `✅ ${t("serviceHubOrderCompleted")}`;
-                }
-
-                return (
-                  <div key={order.id} className="p-6 rounded-3xl bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 flex flex-col gap-4">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap items-center gap-3">
-                          <span className="bg-primary-6000 text-white font-black px-3 py-1 rounded-xl text-sm">
-                            {t("serviceHubRoom", { room: order.booking?.room?.room_number || order.room_number || "—" })}
-                          </span>
-                          <span className="text-xs font-bold text-neutral-500">{t("serviceHubOrderCode")}: #{order.id}</span>
-                          <span className={`px-3 py-1 rounded-full text-xs font-bold ${statusColor}`}>
-                            {statusText}
-                          </span>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2 pt-1">
-                          {order.items?.map((it: any, i: number) => (
-                            <span key={i} className="bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 px-3 py-1.5 rounded-xl font-bold text-sm text-neutral-800 dark:text-neutral-200">
-                              {it.service?.name || it.service_name} <strong className="text-primary-6000">x{it.quantity}</strong>
-                            </span>
-                          ))}
-                        </div>
-
-                        {order.notes && (
-                          <div className="text-xs text-neutral-500 italic">
-                            📝 {t("serviceHubNote")}: {order.notes.replace(/\[FORWARDED_TO_KITCHEN\]/g, "").replace(/\[EST_TIME:[^\]]+\]/g, "").trim() || t("serviceHubNoNote")}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="text-right">
-                        <div className="text-xs text-neutral-400">{t("serviceHubRoomDebt")}</div>
-                        <div className="text-xl font-black text-primary-6000 dark:text-primary-400">
-                          {formatVnd(order.total_amount)}
-                        </div>
-                        <div className="text-xs text-neutral-400 mt-1">{t("serviceHubOrderedAt")}: {new Date(order.created_at).toLocaleTimeString(formattingLocale, { hour: "2-digit", minute: "2-digit" })}</div>
-                      </div>
-                    </div>
-
-                    {order.status === "PENDING" && !isForwarded && (
-                      <div className="flex flex-wrap gap-2 pt-3 border-t border-neutral-200 dark:border-neutral-700 justify-end items-center">
-                        <button
-                          onClick={() => handleCancelOrder(order.id)}
-                          className="px-4 py-2 bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-xl text-xs font-bold hover:bg-neutral-300 transition-colors"
-                        >
-                          ❌ {t("serviceHubRejectOrder")}
-                        </button>
-                        <button
-                          onClick={() => handleForwardToKitchen(order)}
-                          className="px-5 py-2 bg-primary-6000 text-white rounded-xl text-xs font-bold shadow-md hover:bg-primary-700 transition-all flex items-center gap-1.5"
-                        >
-                          <CheckCircle2 className="w-4 h-4" /> ✅ {t("serviceHubApproveForward")}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <CompletedOrdersSection layout="grid" />
         </div>
       )}
 
@@ -1079,7 +1087,13 @@ export default function ReceptionistServiceHub() {
                   {t("serviceHubModalTitle", { room: selectedRoomForService.room_number })}
                 </h3>
                 <p className="text-xs text-neutral-400 mt-0.5">
-                  {t("serviceHubCustomer")}: {selectedRoomForService.notes?.split(":")?.[1] || t("serviceHubVipGuest")} — {t("serviceHubChargesAdded")}
+                  {t("serviceHubCustomer")}:{" "}
+                  {parseTechnicalIssue(selectedRoomForService.notes).kind === "structured"
+                    ? t("serviceHubVipGuest")
+                    : getTechnicalIssueSummary(selectedRoomForService.notes)
+                        .split(":")[1]
+                        ?.trim() || t("serviceHubVipGuest")}{" "}
+                  — {t("serviceHubChargesAdded")}
                 </p>
               </div>
               <button onClick={() => setIsOrderModalOpen(false)} className="text-neutral-400 hover:text-white p-1">

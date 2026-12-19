@@ -8,6 +8,7 @@ import {
 } from '@/contains/incident';
 import { supabaseServer as supabase } from '@/lib/supabase';
 import { getCurrentUser } from '@/lib/auth-server';
+import { stripEmptyParentheses } from '@/lib/technical-issue';
 import {
   CUSTOMER_INCIDENT_SELECT_QUERY,
   hydrateIncidents,
@@ -202,7 +203,7 @@ export async function POST(request: Request) {
           assigned_to_user_id: null,
           incident_type: data.incident_type,
           severity: data.severity,
-          description: data.description,
+          description: stripEmptyParentheses(data.description),
           detailed_note: null,
           estimated_charge: 0,
           approved_charge: 0,
@@ -302,8 +303,8 @@ export async function POST(request: Request) {
         assigned_to_user_id: data.assigned_to_user_id || null,
         incident_type: data.incident_type,
         severity: data.severity,
-        description: data.description,
-        detailed_note: data.detailed_note || null,
+        description: stripEmptyParentheses(data.description),
+        detailed_note: data.detailed_note ? stripEmptyParentheses(data.detailed_note) : null,
         estimated_charge: data.estimated_charge,
         is_chargeable: data.is_chargeable,
         expected_completion_at: data.expected_completion_at,

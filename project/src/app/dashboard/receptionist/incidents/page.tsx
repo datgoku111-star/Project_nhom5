@@ -35,6 +35,8 @@ import {
 } from "@/utils/incident-helper";
 import type { RoomIncident } from "@/types/incident";
 import IncidentTimeline from "@/components/incidents/IncidentTimeline";
+import TechnicalIssueCard from "@/components/shared/TechnicalIssueCard";
+import { parseTechnicalIssue, stripEmptyParentheses } from "@/lib/technical-issue";
 
 export default function ReceptionistIncidentsPage() {
   const { t, i18n } = useTranslation();
@@ -553,9 +555,13 @@ export default function ReceptionistIncidentsPage() {
                   <p className="text-xs font-semibold text-primary-6000 dark:text-primary-400">
                     {t("recIncTypePrefix")} {getIncidentTypeLabel(selectedIncident.incident_type, t)}
                   </p>
-                  <p className="text-sm text-neutral-800 dark:text-neutral-200 whitespace-pre-line">
-                    {selectedIncident.description}
-                  </p>
+                  {parseTechnicalIssue(selectedIncident.description).kind === "structured" ? (
+                    <TechnicalIssueCard raw={selectedIncident.description} variant="full" />
+                  ) : (
+                    <p className="text-sm text-neutral-800 dark:text-neutral-200 whitespace-pre-line">
+                      {stripEmptyParentheses(selectedIncident.description || "")}
+                    </p>
+                  )}
                 </div>
 
                 {selectedIncident.detailed_note && (
@@ -564,7 +570,7 @@ export default function ReceptionistIncidentsPage() {
                       {t("recIncInitialNote")}
                     </p>
                     <p className="text-sm text-neutral-800 dark:text-neutral-200">
-                      {selectedIncident.detailed_note}
+                      {stripEmptyParentheses(selectedIncident.detailed_note)}
                     </p>
                   </div>
                 )}

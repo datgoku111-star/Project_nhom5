@@ -5,6 +5,8 @@ import { BedDouble, Plus, Edit2, Trash2, RefreshCw, Tag, Home } from "lucide-rea
 import { useTranslation } from "react-i18next";
 import { supabaseBrowser } from "@/lib/supabase";
 import { useCurrency, type CurrencyType } from "@/hooks/useCurrency";
+import { parseTechnicalIssue } from "@/lib/technical-issue";
+import TechnicalIssueCard from "@/components/shared/TechnicalIssueCard";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import ButtonThird from "@/shared/ButtonThird";
 import Input from "@/shared/Input";
@@ -97,10 +99,13 @@ export default function AdminRoomsPage() {
     }
   };
   const getVisibleNote = (note?: string) => {
-    if (!note) return null;
-    return /(?:^|\|)\s*DAMAGE\s*:/i.test(note)
-      ? t("adminRoomsDamageReportRecorded")
-      : note;
+    const parsed = parseTechnicalIssue(note);
+    if (parsed.kind === "empty") return null;
+    if (parsed.kind === "bed_type") return parsed.scope;
+    if (parsed.kind === "structured") {
+      return parsed.description || t("adminRoomsDamageReportRecorded");
+    }
+    return parsed.description;
   };
 
   const [activeTab, setActiveTab] = useState<"ROOMS" | "TYPES">("ROOMS");
@@ -550,7 +555,15 @@ export default function AdminRoomsPage() {
                           <span className={`px-3 py-1.5 rounded-xl font-bold text-xs ${ROOM_STATUS_COLORS[room.status]}`}>
                             {getStatusLabel(room.status)}
                           </span>
-                          {visibleNote && <div className="text-xs text-neutral-400 mt-1">{visibleNote}</div>}
+                          {room.notes && parseTechnicalIssue(room.notes).kind === "structured" ? (
+                            <TechnicalIssueCard
+                              raw={room.notes}
+                              variant="compact"
+                              className="mt-2 max-w-xs"
+                            />
+                          ) : (
+                            visibleNote && <div className="text-xs text-neutral-400 mt-1">{visibleNote}</div>
+                          )}
                         </td>
                         <td className="py-4 px-6 text-right space-x-2">
                           <button
