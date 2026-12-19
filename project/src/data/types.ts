@@ -142,7 +142,7 @@ export interface CarDataType {
   description?: string;
   description_vi?: string;
   carType?: string;
-  type?: "Small" | "Medium" | "Large" | "SUV" | "Van" | "Luxury";
+  type?: "Small" | "Medium" | "Large" | "SUV" | "Van" | "Luxury" | "Motorbike";
   map: {
     lat: number;
     lng: number;

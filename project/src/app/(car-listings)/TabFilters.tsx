@@ -18,6 +18,7 @@ const typeOfCar = [
   { name: "SUV", description: "Sport utility vehicles" },
   { name: "Van", description: "Passenger vans" },
   { name: "Luxury", description: "Premium and luxury" },
+  { name: "Motorbike", description: "Scooters and motorcycles" },
 ];
 
 const carSpecifications = [
