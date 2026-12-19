@@ -11,7 +11,11 @@ import Pagination from "@/shared/Pagination";
 import TabFilters from "./TabFilters";
 import StayCard2 from "@/components/StayCard2";
 import { supabaseBrowser } from "@/lib/supabase";
-import { getRoomFeaturedImage, getRoomGalleryImages } from "@/lib/room-galleries";
+import {
+  getRoomDisplayTitle,
+  getRoomFeaturedImage,
+  getRoomGalleryImages,
+} from "@/lib/room-galleries";
 import { StayDataType } from "@/data/types";
 import { DEMO_AUTHORS } from "@/data/authors";
 import { DEMO_STAY_CATEGORIES } from "@/data/taxonomies";
@@ -81,7 +85,7 @@ const SectionGridHasMap: FC<SectionGridHasMapProps> = () => {
             date: "May 20, 2021",
             href: "/listing-stay-detail" as any,
             listingCategoryId: DEMO_STAY_CATEGORIES[index % 5].id,
-            title: h.title,
+            title: getRoomDisplayTitle(h.title),
             featuredImage: getRoomFeaturedImage(h.title, h.image_url),
             galleryImgs: getRoomGalleryImages(h.title, [
               h.image_url,

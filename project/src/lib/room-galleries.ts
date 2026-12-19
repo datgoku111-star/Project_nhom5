@@ -57,19 +57,13 @@ export const FAMILY_ROOM_WINDMILL_GALLERY: string[] = [
 export function isPresidentialSuiteUnicorn(title?: string | null): boolean {
   if (!title) return false;
   const normalized = title.toLowerCase();
-  return (
-    normalized.includes("unicorn") ||
-    normalized.includes("presidential suite")
-  );
+  return normalized.includes("unicorn");
 }
 
 export function isPremiumDeluxeHolidayInn(title?: string | null): boolean {
   if (!title) return false;
   const normalized = title.toLowerCase();
-  return (
-    normalized.includes("holiday inn") ||
-    normalized.includes("premium deluxe")
-  );
+  return normalized.includes("holiday inn");
 }
 
 export function isStandardCedars(title?: string | null): boolean {
@@ -80,19 +74,13 @@ export function isStandardCedars(title?: string | null): boolean {
 export function isExecutiveSuiteHalfMoon(title?: string | null): boolean {
   if (!title) return false;
   const normalized = title.toLowerCase();
-  return (
-    normalized.includes("half moon") ||
-    normalized.includes("executive suite")
-  );
+  return normalized.includes("half moon");
 }
 
 export function isFamilySuiteWhiteHorse(title?: string | null): boolean {
   if (!title) return false;
   const normalized = title.toLowerCase();
-  return (
-    normalized.includes("white horse") ||
-    normalized.includes("family suite")
-  );
+  return normalized.includes("white horse");
 }
 
 export function isDeluxeBell(title?: string | null): boolean {
@@ -112,10 +100,36 @@ export function isStandardShipAndCastle(title?: string | null): boolean {
 export function isFamilyRoomWindmill(title?: string | null): boolean {
   if (!title) return false;
   const normalized = title.toLowerCase();
-  return (
-    normalized.includes("windmill") ||
-    normalized.includes("family room")
-  );
+  return normalized.includes("windmill");
+}
+
+export function getRoomDisplayTitle(title?: string | null): string {
+  if (!title) return "";
+  if (isPresidentialSuiteUnicorn(title)) {
+    return "Phòng Presidential Suite - Unicorn (Fis Hotel)";
+  }
+  if (isStandardCedars(title)) {
+    return "Phòng Premium Deluxe - Cedars (Fis Hotel)";
+  }
+  if (isFamilySuiteWhiteHorse(title)) {
+    return "Phòng Executive Ocean Suite - White Horse (Fis Hotel)";
+  }
+  if (isFamilyRoomWindmill(title)) {
+    return "Phòng Deluxe Sea View - Windmill (Fis Hotel)";
+  }
+  if (isDeluxeBell(title)) {
+    return "Phòng Family Room - Bell (Fis Hotel)";
+  }
+  if (isStandardShipAndCastle(title)) {
+    return "Phòng Superior Twin - Ship & Castle (Fis Hotel)";
+  }
+  if (isExecutiveSuiteHalfMoon(title)) {
+    return "Phòng Standard Twin - Half Moon (Fis Hotel)";
+  }
+  if (isPremiumDeluxeHolidayInn(title)) {
+    return "Phòng Standard - Holiday Inn (Fis Hotel)";
+  }
+  return title;
 }
 
 function getCustomGalleryForTitle(title?: string | null): string[] | null {
