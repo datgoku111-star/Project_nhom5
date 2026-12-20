@@ -3,7 +3,6 @@
 import React, { Fragment, useState, useEffect, FC } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog, Popover, Transition } from "@headlessui/react";
-import NcInputNumber from "@/components/NcInputNumber";
 import ButtonPrimary from "@/shared/ButtonPrimary";
 import ButtonThird from "@/shared/ButtonThird";
 import ButtonClose from "@/shared/ButtonClose";
@@ -18,8 +17,7 @@ import {
   getCurrencySymbol,
 } from "@/lib/currency-range";
 
-// DEMO DATA
-const typeOfPaces = [
+const typeOfPlaces = [
   {
     name: "Single Room",
     labelKey: "listingRoomTypeSingle",
@@ -47,52 +45,11 @@ const typeOfPaces = [
   },
 ];
 
-const moreFilter1 = [
-  { name: "Kitchen", labelKey: "listingFilterKitchen", defaultChecked: true },
-  { name: "Air conditioning", labelKey: "listingFilterAirConditioning", defaultChecked: true },
-  { name: "Heating", labelKey: "listingFilterHeating" },
-  { name: "Dryer", labelKey: "listingFilterDryer" },
-  { name: "Washer", labelKey: "listingFilterWasher" },
-  { name: "Wifi", labelKey: "listingFilterWifi" },
-  { name: "Indoor fireplace", labelKey: "listingFilterIndoorFireplace" },
-  { name: "Breakfast", labelKey: "listingFilterBreakfast" },
-  { name: "Hair dryer", labelKey: "listingFilterHairDryer" },
-  { name: " Dedicated workspace", labelKey: "listingFilterWorkspace" },
-];
-
-const moreFilter2 = [
-  { name: " Free parking on premise", labelKey: "listingFilterFreeParking" },
-  { name: "Hot tub", labelKey: "listingFilterHotTub" },
-  { name: "Gym", labelKey: "listingFilterGym" },
-  { name: " Pool", labelKey: "listingFilterPool" },
-  { name: " EV charger", labelKey: "listingFilterEvCharger" },
-];
-
-const moreFilter3 = [
-  { name: " House", labelKey: "listingFilterHouse" },
-  { name: "Bed and breakfast", labelKey: "listingFilterBedBreakfast" },
-  { name: "Apartment", labelKey: "listingFilterApartment", defaultChecked: true },
-  { name: " Boutique hotel", labelKey: "listingFilterBoutiqueHotel" },
-  { name: " Bungalow", labelKey: "listingFilterBungalow" },
-  { name: " Chalet", labelKey: "listingFilterChalet", defaultChecked: true },
-  { name: " Condominium", labelKey: "listingFilterCondominium", defaultChecked: true },
-  { name: " Cottage", labelKey: "listingFilterCottage" },
-  { name: " Guest suite", labelKey: "listingFilterGuestSuite" },
-  { name: " Guesthouse", labelKey: "listingFilterGuesthouse" },
-];
-
-const moreFilter4 = [
-  { name: " Pets allowed", labelKey: "listingFilterPetsAllowed" },
-  { name: "Smoking allowed", labelKey: "listingFilterSmokingAllowed" },
-];
-
 export interface TabFiltersProps {
   typeOfPlace?: string[];
   setTypeOfPlace?: (val: string[]) => void;
   rangePrices?: number[];
   setRangePrices?: (val: number[]) => void;
-  location?: string;
-  setLocation?: (val: string) => void;
   maxUsd?: number;
 }
 
@@ -101,8 +58,6 @@ const TabFilters: FC<TabFiltersProps> = ({
   setTypeOfPlace = () => {},
   rangePrices = [],
   setRangePrices = () => {},
-  location = "",
-  setLocation = () => {},
   maxUsd = 2000,
 }) => {
   const { t } = useTranslation();
@@ -114,37 +69,53 @@ const TabFilters: FC<TabFiltersProps> = ({
   );
   const symbol = getCurrencySymbol(currency);
 
-  const [isOpenMoreFilter, setisOpenMoreFilter] = useState(false);
   const [isOpenMoreFilterMobile, setisOpenMoreFilterMobile] = useState(false);
 
-  // Local state initialized with props and kept synced when parent resets filters or currency changes
+  // Local state kept synced when parent resets filters or currency changes
   const [localTypeOfPlace, setLocalTypeOfPlace] =
     useState<string[]>(typeOfPlace);
-  const [localDisplayRange, setLocalDisplayRange] = useState<[number, number]>(() =>
-    convertUsdRangeToDisplay(rangePrices, currency, EXCHANGE_RATE, sliderConfig)
+  const [localDisplayRange, setLocalDisplayRange] = useState<[number, number]>(
+    () =>
+      convertUsdRangeToDisplay(
+        rangePrices,
+        currency,
+        EXCHANGE_RATE,
+        sliderConfig
+      )
   );
-  const [localLocation, setLocalLocation] = useState<string>(location);
-
   useEffect(() => {
     setLocalTypeOfPlace(typeOfPlace);
   }, [typeOfPlace]);
 
   useEffect(() => {
     setLocalDisplayRange(
-      convertUsdRangeToDisplay(rangePrices, currency, EXCHANGE_RATE, sliderConfig)
+      convertUsdRangeToDisplay(
+        rangePrices,
+        currency,
+        EXCHANGE_RATE,
+        sliderConfig
+      )
     );
   }, [rangePrices, currency, EXCHANGE_RATE, sliderConfig.max, sliderConfig.step]);
 
-  useEffect(() => {
-    setLocalLocation(location);
-  }, [location]);
-
-  //
-  const closeModalMoreFilter = () => setisOpenMoreFilter(false);
-  const openModalMoreFilter = () => setisOpenMoreFilter(true);
-  //
   const closeModalMoreFilterMobile = () => setisOpenMoreFilterMobile(false);
   const openModalMoreFilterMobile = () => setisOpenMoreFilterMobile(true);
+
+  const activeFilterCount =
+    (typeOfPlace.length > 0 ? 1 : 0) + (rangePrices.length === 2 ? 1 : 0);
+
+  const clearAllFilters = () => {
+    setLocalTypeOfPlace([]);
+    setTypeOfPlace([]);
+    setLocalDisplayRange([sliderConfig.min, sliderConfig.max]);
+    setRangePrices([]);
+  };
+
+  const toggleTypeOfPlace = (name: string, checked: boolean) => {
+    setLocalTypeOfPlace((prev) =>
+      checked ? (prev.includes(name) ? prev : [...prev, name]) : prev.filter((item) => item !== name)
+    );
+  };
 
   const renderXClear = (onClick?: (e: React.MouseEvent) => void) => {
     return (
@@ -176,18 +147,18 @@ const TabFilters: FC<TabFiltersProps> = ({
   const renderTabsTypeOfPlace = () => {
     return (
       <Popover className="relative">
-        {({ open, close }) => (
+        {({ close }) => (
           <>
             <Popover.Button
-              className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border border-neutral-300 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-6000 focus:outline-none ${
-                localTypeOfPlace.length > 0
+              className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border focus:outline-none ${
+                typeOfPlace.length > 0
                   ? "border-primary-500 bg-primary-50 text-primary-700"
-                  : ""
+                  : "border-neutral-300 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-6000"
               }`}
             >
               <span>
-                {localTypeOfPlace.length > 0
-                  ? `${t("listingTypeOfPlaceLabel")} (${localTypeOfPlace.length})`
+                {typeOfPlace.length > 0
+                  ? `${t("listingTypeOfPlaceLabel")} (${typeOfPlace.length})`
                   : t("listingTypeOfPlaceLabel")}
               </span>
               <i className="las la-angle-down ml-2"></i>
@@ -204,28 +175,23 @@ const TabFilters: FC<TabFiltersProps> = ({
               <Popover.Panel className="absolute z-10 w-screen max-w-sm px-4 mt-3 left-0 sm:px-0 lg:max-w-md">
                 <div className="overflow-hidden rounded-2xl shadow-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700">
                   <div className="relative flex flex-col px-5 py-6 space-y-5">
-                    {typeOfPaces.map((item) => (
-                      <div key={item.name} className="">
-                        <Checkbox
-                          name={item.name}
-                          label={t(item.labelKey)}
-                          subLabel={t(item.descKey)}
-                          defaultChecked={localTypeOfPlace.includes(item.name)}
-                          onChange={(checked) => {
-                            if (checked) {
-                              setLocalTypeOfPlace([
-                                ...localTypeOfPlace,
-                                item.name,
-                              ]);
-                            } else {
-                              setLocalTypeOfPlace(
-                                localTypeOfPlace.filter((t) => t !== item.name),
-                              );
+                    {typeOfPlaces.map((item) => {
+                      const isChecked = localTypeOfPlace.includes(item.name);
+                      return (
+                        <div key={item.name}>
+                          <Checkbox
+                            key={`desktop-${item.name}-${isChecked}`}
+                            name={`desktop-${item.name}`}
+                            label={t(item.labelKey)}
+                            subLabel={t(item.descKey)}
+                            defaultChecked={isChecked}
+                            onChange={(checked) =>
+                              toggleTypeOfPlace(item.name, checked)
                             }
-                          }}
-                        />
-                      </div>
-                    ))}
+                          />
+                        </div>
+                      );
+                    })}
                   </div>
                   <div className="p-5 bg-neutral-50 dark:bg-neutral-900 dark:border-t dark:border-neutral-800 flex items-center justify-between">
                     <ButtonThird
@@ -241,78 +207,6 @@ const TabFilters: FC<TabFiltersProps> = ({
                     <ButtonPrimary
                       onClick={() => {
                         setTypeOfPlace(localTypeOfPlace);
-                        close();
-                      }}
-                      sizeClass="px-4 py-2 sm:px-5"
-                    >
-                      {t("listingApply")}
-                    </ButtonPrimary>
-                  </div>
-                </div>
-              </Popover.Panel>
-            </Transition>
-          </>
-        )}
-      </Popover>
-    );
-  };
-
-  const renderTabsLocation = () => {
-    return (
-      <Popover className="relative">
-        {({ open, close }) => (
-          <>
-            <Popover.Button
-              className={`flex items-center justify-center px-4 py-2 text-sm rounded-full border border-neutral-300 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-6000 focus:outline-none ${
-                localLocation
-                  ? "border-primary-500 bg-primary-50 text-primary-700"
-                  : ""
-              }`}
-            >
-              <span>
-                {localLocation
-                  ? `${t("listingLocationLabel")}: ${localLocation}`
-                  : t("listingLocationLabel")}
-              </span>
-              <i className="las la-angle-down ml-2"></i>
-            </Popover.Button>
-            <Transition
-              as={Fragment}
-              enter="transition ease-out duration-200"
-              enterFrom="opacity-0 translate-y-1"
-              enterTo="opacity-100 translate-y-0"
-              leave="transition ease-in duration-150"
-              leaveFrom="opacity-100 translate-y-0"
-              leaveTo="opacity-0 translate-y-1"
-            >
-              <Popover.Panel className="absolute z-10 w-screen max-w-sm px-4 mt-3 left-0 sm:px-0 lg:max-w-md">
-                <div className="overflow-hidden rounded-2xl shadow-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700">
-                  <div className="relative flex flex-col px-5 py-6 space-y-5">
-                    <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">
-                      {t("listingLocationInputLabel")}
-                    </label>
-                    <input
-                      type="text"
-                      placeholder={t("listingLocationPlaceholder")}
-                      className="block w-full px-4 py-3 text-sm rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 focus:outline-none focus:ring-primary-500 focus:border-primary-500 text-neutral-900 dark:text-white"
-                      value={localLocation}
-                      onChange={(e) => setLocalLocation(e.target.value)}
-                    />
-                  </div>
-                  <div className="p-5 bg-neutral-50 dark:bg-neutral-900 dark:border-t dark:border-neutral-800 flex items-center justify-between">
-                    <ButtonThird
-                      onClick={() => {
-                        setLocalLocation("");
-                        setLocation("");
-                        close();
-                      }}
-                      sizeClass="px-4 py-2 sm:px-5"
-                    >
-                      {t("listingClear")}
-                    </ButtonThird>
-                    <ButtonPrimary
-                      onClick={() => {
-                        setLocation(localLocation);
                         close();
                       }}
                       sizeClass="px-4 py-2 sm:px-5"
@@ -376,7 +270,10 @@ const TabFilters: FC<TabFiltersProps> = ({
                 const parsed = parseFloat(e.target.value);
                 const minVal = Number.isNaN(parsed)
                   ? sliderConfig.min
-                  : Math.max(sliderConfig.min, Math.min(sliderConfig.max, parsed));
+                  : Math.max(
+                      sliderConfig.min,
+                      Math.min(sliderConfig.max, parsed)
+                    );
                 setLocalDisplayRange([
                   Math.min(minVal, localDisplayRange[1]),
                   localDisplayRange[1],
@@ -409,7 +306,10 @@ const TabFilters: FC<TabFiltersProps> = ({
                 const parsed = parseFloat(e.target.value);
                 const maxVal = Number.isNaN(parsed)
                   ? sliderConfig.max
-                  : Math.max(sliderConfig.min, Math.min(sliderConfig.max, parsed));
+                  : Math.max(
+                      sliderConfig.min,
+                      Math.min(sliderConfig.max, parsed)
+                    );
                 setLocalDisplayRange([
                   localDisplayRange[0],
                   Math.max(maxVal, localDisplayRange[0]),
@@ -503,160 +403,24 @@ const TabFilters: FC<TabFiltersProps> = ({
     );
   };
 
-  const renderMoreFilterItem = (
-    data: {
-      name: string;
-      labelKey: string;
-      defaultChecked?: boolean;
-    }[],
-  ) => {
-    const list1 = data.filter((_, i) => i < data.length / 2);
-    const list2 = data.filter((_, i) => i >= data.length / 2);
-    return (
-      <div className="grid grid-cols-2 gap-8">
-        <div className="flex flex-col space-y-5">
-          {list1.map((item) => (
-            <Checkbox
-              key={item.name}
-              name={item.name}
-              label={t(item.labelKey)}
-              defaultChecked={!!item.defaultChecked}
-            />
-          ))}
-        </div>
-        <div className="flex flex-col space-y-5">
-          {list2.map((item) => (
-            <Checkbox
-              key={item.name}
-              name={item.name}
-              label={t(item.labelKey)}
-              defaultChecked={!!item.defaultChecked}
-            />
-          ))}
-        </div>
-      </div>
-    );
-  };
-
-  const renderTabMoreFilter = () => {
-    return (
-      <div>
-        <div
-          className="flex items-center justify-center px-4 py-2 text-sm rounded-full border border-neutral-300 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-6000 focus:outline-none cursor-pointer"
-          onClick={openModalMoreFilter}
-        >
-          <span>{t("listingMoreFilters")}</span>
-        </div>
-
-        <Transition appear show={isOpenMoreFilter} as={Fragment}>
-          <Dialog
-            as="div"
-            className="fixed inset-0 z-50 overflow-y-auto"
-            onClose={closeModalMoreFilter}
-          >
-            <div className="min-h-screen text-center">
-              <Transition.Child
-                as={Fragment}
-                enter="ease-out duration-300"
-                enterFrom="opacity-0"
-                enterTo="opacity-100"
-                leave="ease-in duration-200"
-                leaveFrom="opacity-100"
-                leaveTo="opacity-0"
-              >
-                <Dialog.Overlay className="fixed inset-0 bg-black bg-opacity-40 dark:bg-opacity-60" />
-              </Transition.Child>
-
-              {/* This element is to trick the browser into centering the modal contents. */}
-              <span
-                className="inline-block h-screen align-middle"
-                aria-hidden="true"
-              >
-                &#8203;
-              </span>
-              <Transition.Child
-                className="inline-block py-8 px-2 h-screen w-full max-w-4xl"
-                enter="ease-out duration-300"
-                enterFrom="opacity-0 scale-95"
-                enterTo="opacity-100 scale-100"
-                leave="ease-in duration-200"
-                leaveFrom="opacity-100 scale-100"
-                leaveTo="opacity-0 scale-95"
-              >
-                <div className="inline-flex flex-col w-full max-w-4xl text-left align-middle transition-all transform overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 dark:border dark:border-neutral-700 dark:text-neutral-100 shadow-xl h-full">
-                  <div className="relative flex-shrink-0 px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 text-center">
-                    <Dialog.Title
-                      as="h3"
-                      className="text-lg font-medium leading-6 text-gray-900"
-                    >
-                      {t("listingMoreFiltersTitle")}
-                    </Dialog.Title>
-                    <span className="absolute left-3 top-3">
-                      <ButtonClose onClick={closeModalMoreFilter} />
-                    </span>
-                  </div>
-
-                  <div className="flex-grow overflow-y-auto">
-                    <div className="px-10 divide-y divide-neutral-200 dark:divide-neutral-800">
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">{t("listingAmenities")}</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(moreFilter1)}
-                        </div>
-                      </div>
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">{t("listingFacilities")}</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(moreFilter2)}
-                        </div>
-                      </div>
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">{t("listingPropertyType")}</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(moreFilter3)}
-                        </div>
-                      </div>
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">{t("listingHouseRules")}</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(moreFilter4)}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-6 flex-shrink-0 bg-neutral-50 dark:bg-neutral-900 dark:border-t dark:border-neutral-800 flex items-center justify-between">
-                    <ButtonThird
-                      onClick={closeModalMoreFilter}
-                      sizeClass="px-4 py-2 sm:px-5"
-                    >
-                      {t("listingClear")}
-                    </ButtonThird>
-                    <ButtonPrimary
-                      onClick={closeModalMoreFilter}
-                      sizeClass="px-4 py-2 sm:px-5"
-                    >
-                      {t("listingApply")}
-                    </ButtonPrimary>
-                  </div>
-                </div>
-              </Transition.Child>
-            </div>
-          </Dialog>
-        </Transition>
-      </div>
-    );
-  };
-
   const renderTabMoreFilterMobile = () => {
+    const hasActive = activeFilterCount > 0;
     return (
       <div>
         <div
-          className={`flex lg:hidden items-center justify-center px-4 py-2 text-sm rounded-full border border-primary-500 bg-primary-50 text-primary-700 focus:outline-none cursor-pointer`}
+          className={`flex lg:hidden items-center justify-center px-4 py-2 text-sm rounded-full border focus:outline-none cursor-pointer ${
+            hasActive
+              ? "border-primary-500 bg-primary-50 text-primary-700"
+              : "border-neutral-300 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-6000"
+          }`}
           onClick={openModalMoreFilterMobile}
         >
-          <span>{t("listingMoreFilters")}</span>
-          {renderXClear()}
+          <span>
+            {hasActive
+              ? `${t("listingMoreFilters")} (${activeFilterCount})`
+              : t("listingMoreFilters")}
+          </span>
+          {hasActive && renderXClear(clearAllFilters)}
         </div>
 
         <Transition appear show={isOpenMoreFilterMobile} as={Fragment}>
@@ -665,7 +429,7 @@ const TabFilters: FC<TabFiltersProps> = ({
             className="fixed inset-0 z-50 overflow-y-auto"
             onClose={closeModalMoreFilterMobile}
           >
-            <div className="min-h-screen text-center">
+            <div className="min-h-screen px-2 py-8 flex items-center justify-center text-center">
               <Transition.Child
                 as={Fragment}
                 enter="ease-out duration-300"
@@ -678,15 +442,8 @@ const TabFilters: FC<TabFiltersProps> = ({
                 <Dialog.Overlay className="fixed inset-0 bg-black bg-opacity-40 dark:bg-opacity-60" />
               </Transition.Child>
 
-              {/* This element is to trick the browser into centering the modal contents. */}
-              <span
-                className="inline-block h-screen align-middle"
-                aria-hidden="true"
-              >
-                &#8203;
-              </span>
               <Transition.Child
-                className="inline-block py-8 px-2 h-screen w-full max-w-4xl"
+                className="relative z-10 w-full max-w-lg max-h-[90dvh] flex flex-col"
                 enter="ease-out duration-300"
                 enterFrom="opacity-0 scale-95"
                 enterTo="opacity-100 scale-100"
@@ -694,11 +451,11 @@ const TabFilters: FC<TabFiltersProps> = ({
                 leaveFrom="opacity-100 scale-100"
                 leaveTo="opacity-0 scale-95"
               >
-                <div className="inline-flex flex-col w-full max-w-4xl text-left align-middle transition-all transform overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 dark:border dark:border-neutral-700 dark:text-neutral-100 shadow-xl h-full">
+                <div className="flex flex-col w-full max-h-[90dvh] text-left align-middle transition-all transform overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 dark:border dark:border-neutral-700 dark:text-neutral-100 shadow-xl">
                   <div className="relative flex-shrink-0 px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 text-center">
                     <Dialog.Title
                       as="h3"
-                      className="text-lg font-medium leading-6 text-gray-900"
+                      className="text-lg font-medium leading-6 text-gray-900 dark:text-neutral-100"
                     >
                       {t("listingMoreFiltersTitle")}
                     </Dialog.Title>
@@ -709,71 +466,39 @@ const TabFilters: FC<TabFiltersProps> = ({
 
                   <div className="flex-grow overflow-y-auto">
                     <div className="px-4 sm:px-6 divide-y divide-neutral-200 dark:divide-neutral-800">
-                      {/* ---- */}
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">
+                      {/* Type of room */}
+                      <div className="py-6">
+                        <h3 className="text-lg font-medium">
                           {t("listingTypeOfPlaceLabel")}
                         </h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(typeOfPaces)}
+                        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {typeOfPlaces.map((item) => {
+                            const isChecked = localTypeOfPlace.includes(
+                              item.name
+                            );
+                            return (
+                              <Checkbox
+                                key={`mobile-${item.name}-${isChecked}`}
+                                name={`mobile-${item.name}`}
+                                label={t(item.labelKey)}
+                                subLabel={t(item.descKey)}
+                                defaultChecked={isChecked}
+                                onChange={(checked) =>
+                                  toggleTypeOfPlace(item.name, checked)
+                                }
+                              />
+                            );
+                          })}
                         </div>
                       </div>
 
-                      {/* ---- */}
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">
+                      {/* Price range */}
+                      <div className="py-6">
+                        <h3 className="text-lg font-medium">
                           {t("listingRangePrices")}
                         </h3>
-                        <div className="mt-6 relative">
+                        <div className="mt-5 relative">
                           {renderPriceSliderBlock("stay-mobile")}
-                        </div>
-                      </div>
-
-                      {/* ---- */}
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">
-                          {t("listingLocationLabel")}
-                        </h3>
-                        <div className="mt-6 relative">
-                          <input
-                            type="text"
-                            placeholder={t("listingLocationPlaceholder")}
-                            className="block w-full px-4 py-3 text-sm rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 focus:outline-none focus:ring-primary-500 focus:border-primary-500 text-neutral-900 dark:text-white"
-                            value={localLocation}
-                            onChange={(e) => setLocalLocation(e.target.value)}
-                          />
-                        </div>
-                      </div>
-
-                      {/* ---- */}
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">{t("listingAmenities")}</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(moreFilter1)}
-                        </div>
-                      </div>
-
-                      {/* ---- */}
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">{t("listingFacilities")}</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(moreFilter2)}
-                        </div>
-                      </div>
-
-                      {/* ---- */}
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">{t("listingPropertyType")}</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(moreFilter3)}
-                        </div>
-                      </div>
-
-                      {/* ---- */}
-                      <div className="py-7">
-                        <h3 className="text-xl font-medium">{t("listingHouseRules")}</h3>
-                        <div className="mt-6 relative ">
-                          {renderMoreFilterItem(moreFilter4)}
                         </div>
                       </div>
                     </div>
@@ -782,10 +507,7 @@ const TabFilters: FC<TabFiltersProps> = ({
                   <div className="p-4 sm:p-6 flex-shrink-0 bg-neutral-50 dark:bg-neutral-900 dark:border-t dark:border-neutral-800 flex items-center justify-between">
                     <ButtonThird
                       onClick={() => {
-                        setLocalLocation("");
-                        setLocation("");
-                        setLocalDisplayRange([sliderConfig.min, sliderConfig.max]);
-                        setRangePrices([]);
+                        clearAllFilters();
                         closeModalMoreFilterMobile();
                       }}
                       sizeClass="px-4 py-2 sm:px-5"
@@ -794,7 +516,7 @@ const TabFilters: FC<TabFiltersProps> = ({
                     </ButtonThird>
                     <ButtonPrimary
                       onClick={() => {
-                        setLocation(localLocation);
+                        setTypeOfPlace(localTypeOfPlace);
                         setRangePrices(
                           convertDisplayRangeToUsd(
                             localDisplayRange,
@@ -823,7 +545,6 @@ const TabFilters: FC<TabFiltersProps> = ({
       <div className="hidden lg:flex flex-wrap items-center gap-3">
         {renderTabsTypeOfPlace()}
         {renderTabsPriceRage()}
-        {renderTabMoreFilter()}
       </div>
       <div className="flex lg:hidden items-center gap-3">
         {renderTabMoreFilterMobile()}

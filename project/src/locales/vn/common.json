@@ -3232,5 +3232,10 @@
   "techIssuePreviewEvidence": "Xem ảnh minh chứng",
   "techIssueClosePreview": "Đóng ảnh xem trước",
   "techIssueNoteLabel": "Ghi chú",
-  "techIssueFallbackDescription": "Ghi nhận sự cố hư hỏng hoặc bảo trì"
+  "techIssueFallbackDescription": "Ghi nhận sự cố hư hỏng hoặc bảo trì",
+  "chatQuickAvailability": "Kiểm tra phòng ngày mai",
+  "chatQuickGuide": "Cách đặt phòng & thanh toán?",
+  "chatQuickMyBookings": "Đơn đặt của tôi",
+  "chatQuickPolicies": "Giờ check-in & chính sách",
+  "chatSendButton": "Gửi tin nhắn"
 }

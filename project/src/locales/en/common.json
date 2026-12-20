@@ -3232,5 +3232,10 @@
   "techIssuePreviewEvidence": "Preview evidence photo",
   "techIssueClosePreview": "Close preview",
   "techIssueNoteLabel": "Note",
-  "techIssueFallbackDescription": "Damage or maintenance issue recorded"
+  "techIssueFallbackDescription": "Damage or maintenance issue recorded",
+  "chatQuickAvailability": "Check rooms for tomorrow",
+  "chatQuickGuide": "How to book & pay?",
+  "chatQuickMyBookings": "My bookings",
+  "chatQuickPolicies": "Check-in & policies",
+  "chatSendButton": "Send message"
 }

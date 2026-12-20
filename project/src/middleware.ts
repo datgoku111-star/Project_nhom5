@@ -31,7 +31,6 @@ const publicPaths = [
 const templatePaths = [
   "/home-2",
   "/home-3",
-  "/listing-stay",
   "/listing-stay-map",
   "/listing-stay-detail",
   "/listing-car",

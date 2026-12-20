@@ -244,8 +244,6 @@ const SectionGridFilterCardContent: FC<SectionGridFilterCardProps> = ({
           setTypeOfPlace={handleTypeOfPlaceChange}
           rangePrices={rangePrices}
           setRangePrices={handleRangePricesChange}
-          location={location}
-          setLocation={handleLocationChange}
           maxUsd={maxCatalogUsd}
         />
       </div>

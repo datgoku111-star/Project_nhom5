@@ -538,7 +538,7 @@ test.describe("Account Savelists Page E2E Tests (Mocked API)", () => {
       });
     });
 
-    await page.goto("/listing-stay");
+    await page.goto("/listing-stay-map");
 
     await expect(page.getByText("E2E Wishlist Stay Card")).toBeVisible();
 

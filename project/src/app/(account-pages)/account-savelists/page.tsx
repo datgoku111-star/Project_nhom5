@@ -262,7 +262,7 @@ const AccountSavelists = () => {
       exploreLabel: t("savelistsExploreStays", {
         defaultValue: "Explore stays",
       }),
-      exploreHref: "/listing-stay" as Route,
+      exploreHref: "/listing-stay-map" as Route,
     },
     {
       type: "experience",
@@ -462,7 +462,7 @@ const AccountSavelists = () => {
             })}
           </p>
           <div className="pt-2 flex flex-wrap justify-center gap-3">
-            <Link href={"/listing-stay" as Route}>
+            <Link href={"/listing-stay-map" as Route}>
               <ButtonPrimary type="button">
                 {t("savelistsExploreStays", { defaultValue: "Explore stays" })}
               </ButtonPrimary>

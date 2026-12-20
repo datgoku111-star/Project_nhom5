@@ -79,13 +79,35 @@ const ListingStayDetailPage: FC<ListingStayDetailPageProps> = ({}) => {
     searchParams.get("gallery")?.split(",") || PHOTOS
   );
 
-  const [startDate, setStartDate] = useState<Date | null>(new Date());
-  const [endDate, setEndDate] = useState<Date | null>(new Date(Date.now() + 5 * 24 * 60 * 60 * 1000));
-  const [guests, setGuests] = useState<GuestsObject>({
-    guestAdults: 2,
-    guestChildren: 1,
-    guestInfants: 1,
-  });
+  const parseDateQueryParam = (value: string | null): Date | null => {
+    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    const [year, month, day] = value.split("-").map(Number);
+    const parsed = new Date(year, month - 1, day);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  };
+  const checkInQuery = parseDateQueryParam(searchParams.get("checkIn"));
+  const checkOutQuery = parseDateQueryParam(searchParams.get("checkOut"));
+  const hasValidDateRange =
+    Boolean(checkInQuery && checkOutQuery && checkOutQuery > checkInQuery);
+
+  const [startDate, setStartDate] = useState<Date | null>(
+    () => (hasValidDateRange ? checkInQuery : new Date())
+  );
+  const [endDate, setEndDate] = useState<Date | null>(
+    () =>
+      hasValidDateRange
+        ? checkOutQuery
+        : new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)
+  );
+  const [guests, setGuests] = useState<GuestsObject>(() => ({
+    guestAdults: Math.max(1, Number(searchParams.get("adults")) || 2),
+    guestChildren: searchParams.has("children")
+      ? Math.max(0, Number(searchParams.get("children")) || 0)
+      : 1,
+    guestInfants: searchParams.has("infants")
+      ? Math.max(0, Number(searchParams.get("infants")) || 0)
+      : 1,
+  }));
   const [availableRooms, setAvailableRooms] = useState<any[]>([]);
   const [checkingAvailability, setCheckingAvailability] = useState(false);
   const [selectedRoomId, setSelectedRoomId] = useState<string>("");

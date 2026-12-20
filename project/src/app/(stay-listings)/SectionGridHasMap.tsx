@@ -11,6 +11,7 @@ import ButtonClose from "@/shared/ButtonClose";
 import ButtonSecondary from "@/shared/ButtonSecondary";
 import Checkbox from "@/shared/Checkbox";
 import Pagination from "@/shared/Pagination";
+import HeaderFilter from "@/components/HeaderFilter";
 import TabFilters from "./TabFilters";
 import StayCard2 from "@/components/StayCard2";
 import { supabaseBrowser } from "@/lib/supabase";
@@ -27,6 +28,16 @@ import { matchesSearchQuery } from "@/lib/search-utils";
 import { Route } from "next";
 
 export interface SectionGridHasMapProps {}
+
+const CATEGORY_TABS = ["ALL", "Standard", "Deluxe", "Suite", "Family"];
+
+function deriveRoomCategoryTab(title: string): string {
+  const titleLower = title.toLowerCase();
+  if (titleLower.includes("family")) return "Family";
+  if (titleLower.includes("suite")) return "Suite";
+  if (titleLower.includes("deluxe")) return "Deluxe";
+  return "Standard";
+}
 
 function parsePageParam(raw: string | null): number {
   const num = Number(raw);
@@ -47,10 +58,16 @@ const SectionGridHasMapContent: FC<SectionGridHasMapProps> = () => {
     parsePageParam(searchParams.get("page"))
   );
 
-  const [stayData, setStayData] = useState<StayDataType[]>(DEMO_STAY_LISTINGS);
+  const [stayData, setStayData] = useState<StayDataType[]>(() =>
+    DEMO_STAY_LISTINGS.map((item) => ({
+      ...item,
+      city: deriveRoomCategoryTab(item.title),
+    }))
+  );
+  const [activeTab, setActiveTab] = useState<string>("ALL");
+  const allTabLabel = t("allServices");
   const [typeOfPlace, setTypeOfPlace] = useState<string[]>([]);
   const [rangePrices, setRangePrices] = useState<number[]>([]);
-  const [location, setLocation] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>(
     () => searchParams.get("q") || ""
   );
@@ -81,9 +98,9 @@ const SectionGridHasMapContent: FC<SectionGridHasMapProps> = () => {
 
   const handleClearFilters = () => {
     setCurrentPage(1);
+    setActiveTab("ALL");
     setTypeOfPlace([]);
     setRangePrices([]);
-    setLocation("");
     setSearchQuery("");
     const params = new URLSearchParams(searchParams?.toString() || "");
     params.delete("page");
@@ -179,6 +196,7 @@ const SectionGridHasMapContent: FC<SectionGridHasMapProps> = () => {
             viewCount: 602,
             like: false,
             address: h.location,
+            city: deriveRoomCategoryTab(h.title),
             reviewStart: h.rating,
             reviewCount: 28,
             price: `$${resolveCanonicalRoomPriceUsd(
@@ -208,6 +226,11 @@ const SectionGridHasMapContent: FC<SectionGridHasMapProps> = () => {
   }, []);
 
   const filteredStays = stayData.filter((stay) => {
+    // 0. Category pill tab (Standard / Deluxe / Suite / Family)
+    if (activeTab !== "ALL" && stay.city !== activeTab) {
+      return false;
+    }
+
     // 1. Price (canonical USD)
     if (rangePrices.length === 2) {
       const priceUsd = parsePriceUsd(stay.price);
@@ -216,15 +239,7 @@ const SectionGridHasMapContent: FC<SectionGridHasMapProps> = () => {
       }
     }
 
-    // 2. Location
-    if (location.trim() !== "") {
-      const address = stay.address || "";
-      if (!address.toLowerCase().includes(location.toLowerCase().trim())) {
-        return false;
-      }
-    }
-
-    // 3. Type of place
+    // 2. Type of place
     if (typeOfPlace.length > 0) {
       const categoryName = stay.listingCategory?.name || "";
       const isMatch = typeOfPlace.some((t) => {
@@ -273,29 +288,40 @@ const SectionGridHasMapContent: FC<SectionGridHasMapProps> = () => {
     updatePageParam(1);
   };
 
-  const handleLocationChange = (value: string) => {
+  const handleTabChange = (label: string) => {
     setCurrentPage(1);
-    setLocation(value);
+    setActiveTab(label === allTabLabel ? "ALL" : label);
     updatePageParam(1);
   };
 
   return (
     <div ref={gridTopRef} className="scroll-mt-24">
-      <div className="relative flex min-h-screen">
+      <div className={hideMap ? "relative" : "relative flex min-h-screen"}>
         {/* CARDSSSS */}
         <div
-          className={`min-h-screen w-full flex-shrink-0 pt-10 lg:pt-16 xl:px-8 ${
-            hideMap ? "" : "xl:w-[60%] 2xl:w-[60%] max-w-[1184px]"
-          }`}
+          className={
+            hideMap
+              ? "w-full pt-10 lg:pt-16"
+              : "min-h-screen w-full flex-shrink-0 pt-10 lg:pt-16 xl:px-8 xl:w-[60%] 2xl:w-[60%] max-w-[1184px]"
+          }
         >
-          <div className="mb-8 lg:mb-11">
+          {hideMap && (
+            <HeaderFilter
+              tabActive={activeTab === "ALL" ? allTabLabel : activeTab}
+              subHeading={t("homeFeaturedRoomsSubHeading")}
+              tabs={CATEGORY_TABS.map((tab) =>
+                tab === "ALL" ? allTabLabel : tab
+              )}
+              heading={t("homeFeaturedRoomsHeading")}
+              onClickTab={handleTabChange}
+            />
+          )}
+          <div className={hideMap ? "mb-6 md:mb-8" : "mb-8 lg:mb-11"}>
             <TabFilters
               typeOfPlace={typeOfPlace}
               setTypeOfPlace={handleTypeOfPlaceChange}
               rangePrices={rangePrices}
               setRangePrices={handleRangePricesChange}
-              location={location}
-              setLocation={handleLocationChange}
               maxUsd={maxCatalogUsd}
             />
           </div>
@@ -304,8 +330,8 @@ const SectionGridHasMapContent: FC<SectionGridHasMapProps> = () => {
               <p className="text-neutral-500 dark:text-neutral-400">
                 {t("listingNoStaysMatch")}
               </p>
-              {(rangePrices.length === 2 ||
-                location.trim() !== "" ||
+              {(activeTab !== "ALL" ||
+                rangePrices.length === 2 ||
                 typeOfPlace.length > 0 ||
                 searchQuery.trim() !== "") && (
                 <ButtonSecondary onClick={handleClearFilters}>
@@ -314,7 +340,13 @@ const SectionGridHasMapContent: FC<SectionGridHasMapProps> = () => {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-5 2xl:gap-x-6 gap-y-8">
+            <div
+              className={
+                hideMap
+                  ? "grid grid-cols-1 gap-6 md:gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                  : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-5 2xl:gap-x-6 gap-y-8"
+              }
+            >
               {paginatedStays.map((item) => (
                 <div
                   key={item.id}

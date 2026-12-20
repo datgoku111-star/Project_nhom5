@@ -19,7 +19,7 @@ const solutions: SolutionItem[] = [
   {
     nameKey: "headerTravelerStays",
     descriptionKey: "headerTravelerStaysDesc",
-    href: "/listing-stay",
+    href: "/listing-stay-map",
     active: true,
     icon: IconOne,
   },
